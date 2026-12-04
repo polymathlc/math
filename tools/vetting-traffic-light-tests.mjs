@@ -42,6 +42,8 @@ function cut(text, from, to, what) {
 }
 // The import signature, the real one — the light's "changed since" rests on it.
 const sigSrc = cut(core, "export function signature(q) {", "\n}\n", "signature").replace("export function signature", "function mathImportSignature") + "\n}\n";
+// 🩺 the real failure reader, so an outage is read on the card exactly as Rapid add reads it.
+const faultSrc = cut(src, "const AI_ENGINE_LABELS = {", "\n/* A refusal that only means", "the 🩺 failure reader");
 const aicSrc = cut(src, "var AIC_KEEP = 12;", "\n// =====================================================================\n// 🔍 ANSWER KEY CROSS-CHECK", "the 🚦 block");
 
 function harness(o = {}) {
@@ -76,6 +78,7 @@ function harness(o = {}) {
       try { return aicEntryFromResult(await state.checker(q), q); }
       finally { state.inFlight--; }
     }
+    ${faultSrc}
     ${sigSrc}
     ${aicSrc}
     return {
@@ -211,6 +214,45 @@ test("a failed check is shown on the card and saves nothing", async () => {
   ok(h.api.aicCardHtml(h.api.list[0]).includes("daily limit reached"), "the reason is on the card");
 });
 
+// The morning this was written: ChatGPT's daily allowance used, Gemini's
+// prepaid credits empty, Kimi's server key never set (v1.120.0).
+function outageError() {
+  const e = new Error("openai: ChatGPT: this account's daily limit (3000 calls) has been reached — it resets at midnight, Singapore time. | gemini: [429] Your prepayment credits are depleted. | kimi: No Kimi key is configured on the server.");
+  e.engineFailures = [
+    { engine: "openai", message: "ChatGPT: this account's daily limit (3000 calls) has been reached — it resets at midnight, Singapore time.", code: "functions/resource-exhausted", details: { reason: "daily-cap", cap: 3000 } },
+    { engine: "gemini", message: "[429] Your prepayment credits are depleted.", code: "", details: null },
+    { engine: "kimi", message: "No Kimi key is configured on the server.", code: "functions/failed-precondition", details: null }
+  ];
+  return e;
+}
+test("an outage names each engine and its fix on the card, and says the question is fine", async () => {
+  const h = harness({ vetting: [Q("a")], checker: async () => { throw outageError(); } });
+  ok(await h.api.aicCheckVetting("a") === false, "reported as failed");
+  const html = h.api.aicCardHtml(h.api.list[0]);
+  ok(html.includes("vet-tl-outage") && html.includes("The question is fine"), "the card says the question is not to blame");
+  ok(/ChatGPT<\/b> — Daily allowance used up/.test(html), "ChatGPT: daily allowance");
+  ok(/Gemini<\/b> — Out of credit/.test(html) && html.includes("ai.studio/projects"), "Gemini: out of credit, and where to top up");
+  ok(/Kimi<\/b> — Not switched on/.test(html) && html.includes("MOONSHOT_API_KEY"), "Kimi: not switched on, and which secret to set");
+  ok(h.saves.length === 0, "nothing saved");
+  // A fresh check clears the old outage off the card.
+  h.state.checker = async () => ({ verdict: "green" });
+  await h.api.aicCheckVetting("a");
+  ok(!h.api.aicCardHtml(h.api.list[0]).includes("vet-tl-outage"), "a check that works takes the outage away");
+});
+test("an ordinary failure is not dressed up as an outage", async () => {
+  const h = harness({ vetting: [Q("a")], checker: async () => { throw new Error("the JSON could not be read"); } });
+  await h.api.aicCheckVetting("a");
+  ok(!h.api.aicCardHtml(h.api.list[0]).includes("vet-tl-outage"), "no engine list for a single unreadable reply");
+});
+test("a bulk run stops at the first outage instead of failing every question", async () => {
+  const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
+  const h = harness({ vetting: ids.map(id => Q(id)), checker: async () => { await new Promise(r => setTimeout(r, 2)); throw outageError(); } });
+  await h.api.aicCheckMany(ids);
+  ok(h.state.calls <= h.api.AIC_PAR, "only the checks already in flight ran (" + h.state.calls + ")");
+  ok(h.api.bulk === null, "the run is over");
+  ok(h.toasts.some(t => /^Stopped after \d+ — No AI engine could answer/.test(t[0])), "and it says why it stopped");
+});
+
 test("only an admin may check, and not while the AI is starting", async () => {
   const h = harness({ admin: false, vetting: [Q("a")] });
   ok(await h.api.aicCheckVetting("a") === false && !h.state.calls, "a non-admin is refused before any AI call");
@@ -334,6 +376,7 @@ test("the wiring in index.html", () => {
   ok(src.includes("${aicCardHtml(q)}") && src.includes("aicBindCard(list);") && src.includes("aicBindQuickEdit(list);"), "every vetting card carries a light, bound");
   ok(src.includes("const shown = vetVisibleList();") && /vetVisibleList\(\)\.forEach\(q => \{ if \(on\) _vetSelected\.add/.test(src), "the list and Select all follow the filter");
   ok(src.includes("aicBindBulk();"), "the bulk bar's 🚦 buttons are bound");
+  ok(/const outage = aicOutageOf\(e\);\n    setCheckAiState\("error", \{ msg: aiErrorMessage\(e\), issues: outage \?/.test(src), "the editor's 🚦 lists each engine's fix on an outage");
 });
 
 test("the 👁 peek's pictures get − / + / Auto from THIS tab, not from a script the sandbox blocks", () => {
