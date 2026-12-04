@@ -1465,6 +1465,8 @@ body.drawing-active { overscroll-behavior: none; touch-action: none; }
 .vet-tl-issues, .vet-tl-row ul { margin: 7px 0 0; padding-left: 18px; font-size: 0.82rem; color: var(--text); line-height: 1.5; }
 .vet-tl-stale, .vet-tl-err { margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
 .vet-tl-err { color: var(--accent-red); }
+.vet-tl-outage { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #fff8e6; border: 1px solid #f3d58a; font-size: 0.8rem; line-height: 1.5; color: var(--text); }
+.vet-tl-outage .ai-fault-list { margin: 8px 0 4px; }
 .vet-tl-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .vet-tl-x { margin-left: auto; border: 0; background: transparent; color: var(--text-light); cursor: pointer; font-size: 0.78rem; padding: 2px 6px; border-radius: 6px; }
 .vet-tl-x:hover { color: var(--accent-red); background: rgba(217,79,79,0.08); }
@@ -5192,7 +5194,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.119.0"></script>
+<script src="explanation-apps.js?v=1.120.0"></script>
 </head>
 <body>
 
@@ -25110,7 +25112,8 @@ async function checkQuestionWithAI() {
     aicRenderEditorHistory();
   } catch (e) {
     console.error(e);
-    setCheckAiState("error", { msg: aiErrorMessage(e) });
+    const outage = aicOutageOf(e);
+    setCheckAiState("error", { msg: aiErrorMessage(e), issues: outage ? outage.engines.filter(x => x.engine).map(x => x.label + " — " + x.title + ": " + x.fix) : undefined });
     toast("Check failed: " + aiErrorMessage(e), "error");
   } finally {
     setCheckAiBusy(false);
@@ -25164,6 +25167,20 @@ var AIC_PAR = 2;              // checks in flight at once from the bulk buttons
 var editorAiChecks = [];      // the history of the question open in the editor
 var _aicRunning = new Set();  // vetting ids being checked right now
 var _aicErrors = new Map();   // vetting id -> last failure message (not saved)
+// vetting id -> aiFailureReport of that failure, when NO engine could answer
+// (v1.120.0). The card then lists each engine and what fixes it, instead of
+// one long sentence the teacher has to decode.
+var _aicOutages = new Map();
+// The 🚦 card's view of an outage: every engine, its reason and its fix.
+function aicOutageHtml(report) {
+  if (!report || !report.outage || typeof aiFailureHtml !== "function") return "";
+  return `<div class="vet-tl-outage"><b>${escapeHtml(report.headline)}.</b> The question is fine — nothing was checked. What brings each engine back:${aiFailureHtml(report)}</div>`;
+}
+// Read a failure apart, or null when it cannot be (never throws).
+function aicOutageOf(e) {
+  try { const r = aiFailureReport(e); return r && r.outage && r.engines.some(x => x.engine) ? r : null; }
+  catch (_) { return null; }
+}
 var _aicBulk = null;          // { ids, done, failed, stop } while a bulk run is going
 var _vetLightFilter = "all";  // all | red | amber | green | none | stale
 var _vetQuickEdit = new Map(); // vetting id -> draft fields while ✏️ Quick edit is open
@@ -25278,6 +25295,7 @@ function aicCardHtml(q) {
   const id = escapeHtml(q.id);
   const running = _aicRunning.has(q.id);
   const err = _aicErrors.get(q.id);
+  const outage = _aicOutages.get(q.id) || null;
   const hist = aicHistory(q);
   const last = hist.length ? hist[hist.length - 1] : null;
   const stale = aicIsStale(q, last);
@@ -25294,7 +25312,7 @@ function aicCardHtml(q) {
     ? `<ul class="vet-tl-issues">${last.issues.map(t => `<li>${escapeHtml(t)}</li>`).join("")}</ul>` : "";
   const aspects = last && !running ? aicAspectsHtml(last.checks) : "";
   const staleNote = stale && !running ? `<div class="vet-tl-stale">⚪ The question has changed since this light — check again to be sure.</div>` : "";
-  const errNote = err && !running ? `<div class="vet-tl-err">Couldn't finish the check: ${escapeHtml(err)}</div>` : "";
+  const errNote = err && !running ? `<div class="vet-tl-err">Couldn't finish the check: ${escapeHtml(err)}</div>${aicOutageHtml(outage)}` : "";
   const earlier = hist.slice(0, -1).reverse();
   const open = _aicHistoryOpen.has(q.id);
   const history = earlier.length
@@ -25388,6 +25406,7 @@ async function aicCheckVetting(id, opts = {}) {
   if (!q) return false;
   _aicRunning.add(id);
   _aicErrors.delete(id);
+  _aicOutages.delete(id);
   aicRepaintCard(id);
   let ok = false;
   try {
@@ -25406,6 +25425,11 @@ async function aicCheckVetting(id, opts = {}) {
   } catch (e) {
     console.error(e);
     _aicErrors.set(id, aiErrorMessage(e));
+    const outage = aicOutageOf(e);
+    if (outage) _aicOutages.set(id, outage);
+    // A bulk run stops at the first outage: every question after it would
+    // fail the same way, each one a round trip to three refusing engines.
+    if (outage && _aicBulk && !_aicBulk.stop) { _aicBulk.stop = true; _aicBulk.outage = outage; }
     if (!opts.quiet) toast("Check failed: " + aiErrorMessage(e), "error");
   } finally {
     _aicRunning.delete(id);
@@ -25460,7 +25484,9 @@ async function aicCheckMany(ids) {
   const r = _aicBulk;
   _aicBulk = null;
   renderVettingList();
-  if (r) {
+  if (r && r.outage) {
+    toast(`Stopped after ${r.done} — ${r.outage.sentence} The fix for each engine is on the card.`, "error");
+  } else if (r) {
     const counts = { red: 0, amber: 0, green: 0 };
     r.ids.forEach(id => { const q = aicFindVetting(id); const l = q ? aicLightOf(q) : ""; if (counts[l] != null) counts[l]++; });
     toast(`${r.stop ? "Stopped. " : ""}Checked ${r.done - r.failed} — 🔴 ${counts.red} · 🟠 ${counts.amber} · 🟢 ${counts.green}` + (r.failed ? ` · ${r.failed} could not be checked` : ""), r.failed ? "error" : "success");
@@ -38598,7 +38624,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.119.0 · 2026-11-18";
+const APP_VERSION = "v1.120.0 · 2026-12-04";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)

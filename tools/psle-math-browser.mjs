@@ -229,6 +229,10 @@ async function run(role, viewport, label) {
     await page.click('[data-psle-act="list"]');
     await page.click('.psle-sheet-rows [data-psle-act="edit"]');
     await page.waitForSelector('#psleEditOverlay.show');
+    // psleOpenEdit moves focus into the dialog 30 ms after it opens. Typing
+    // before that lands races the focus move, and the keystrokes can end up
+    // in the Marks box instead ("Marks should be between 1 and 6").
+    await page.waitForFunction(() => ['psleEdMarks', 'psleEdN'].includes(document.activeElement && document.activeElement.id));
     await page.fill('#psleEdN', '2');
     await page.click('#psleEditSave');
     assert.match(await page.textContent('#psleEditErr'), /already filed/);

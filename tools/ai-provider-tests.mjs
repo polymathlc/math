@@ -405,7 +405,7 @@ function allowance({ start = Date.parse('2026-10-25T10:00:00Z') } = {}) {
       set: (uid, data) => store.set(uid, { ...(store.get(uid) || {}), ...data })
     }) },
     Date: class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } },
-    MIN_OPENAI_INTERVAL_MS: 1500, DAILY_OPENAI_CAP: 120, DAILY_OPENAI_STAFF_CAP: 3000,
+    MIN_OPENAI_INTERVAL_MS: 1500, DAILY_OPENAI_CAP: 120, DAILY_OPENAI_STAFF_CAP: 3000, DAILY_OPENAI_ADMIN_CAP: 10000,
     Number, Math, String
   });
   vm.runInContext(cut(server, 'const BACKUP_DAY_OFFSET_MS', '\nconst OPENAI_SLOT = {') + '\n' + cut(server, 'const OPENAI_SLOT = {', '\nfunction reserveOpenAiSlot') + '\nglobalThis.api = { reserveBackupSlot, backupAllowance, isStaffAuth, backupDayKey, backupDayResetsAt, OPENAI_SLOT };', context);
@@ -429,7 +429,10 @@ test('the teacher is staff by claim AND by verified address; an unverified addre
 test('pupils keep 120 a day and the gap; staff get their own allowance and no gap', () => {
   const a = allowance().api;
   assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, PUPIL) }, { staff: false, cap: 120, interval: 1500 });
-  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, TEACHER) }, { staff: true, cap: 3000, interval: 0 });
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, TEACHER) }, { staff: true, cap: 10000, interval: 0 }, 'the admin who pays the bill gets the admin allowance');
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, TEACHER_NO_CLAIM) }, { staff: true, cap: 10000, interval: 0 }, 'a verified admin address without the claim is still the admin');
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, EMPLOYEE) }, { staff: true, cap: 3000, interval: 0 }, 'an employee keeps the staff allowance');
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, SPOOF) }, { staff: false, cap: 120, interval: 1500 }, 'an unverified copy of the admin address is a pupil');
   assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, undefined) }, { staff: false, cap: 120, interval: 1500 }, 'no auth must fail SAFE, as a pupil');
 });
 test('two of the teacher\'s calls in the same instant both go through (two PDF pages in parallel)', async () => {
@@ -459,9 +462,17 @@ test('the 121st pupil call is refused; the teacher\'s 121st is not', async () =>
 });
 test('the staff cap still holds — a runaway loop is bounded', async () => {
   const h = allowance();
-  h.store.set('teacher', { openAiDay: '2026-10-25', openAiCount: 3000, lastOpenAiAt: 0 });
-  const err = await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER).then(() => null, e => e);
+  h.store.set('emp', { openAiDay: '2026-10-25', openAiCount: 3000, lastOpenAiAt: 0 });
+  const err = await h.api.reserveBackupSlot('emp', h.api.OPENAI_SLOT, EMPLOYEE).then(() => null, e => e);
   assert.equal(err.details.reason, 'daily-cap'); assert.equal(err.details.staff, true); assert.equal(err.details.cap, 3000);
+});
+test('the admin passes 3000 (the whole family shares one counter) and is still bounded at the admin cap', async () => {
+  const h = allowance();
+  h.store.set('teacher', { openAiDay: '2026-10-25', openAiCount: 3000, lastOpenAiAt: 0 });
+  assert.equal(await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER), 3001);
+  h.store.set('teacher', { openAiDay: '2026-10-25', openAiCount: 10000, lastOpenAiAt: 0 });
+  const err = await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER).then(() => null, e => e);
+  assert.equal(err.details.reason, 'daily-cap'); assert.equal(err.details.cap, 10000);
 });
 test('the day is SINGAPORE\'S: it turns over at midnight here, not 8 am', async () => {
   const h = allowance();
@@ -494,5 +505,7 @@ test('the backup engines still count on SEPARATE fields, and staff never get les
   const num = n => Number((new RegExp('const ' + n + ' = (\\d+);').exec(server) || [])[1]);
   assert.ok(num('DAILY_OPENAI_STAFF_CAP') >= num('DAILY_OPENAI_CAP'));
   assert.ok(num('DAILY_KIMI_STAFF_CAP') >= num('DAILY_KIMI_CAP'));
+  assert.ok(num('DAILY_OPENAI_ADMIN_CAP') >= num('DAILY_OPENAI_STAFF_CAP'));
+  assert.ok(num('DAILY_KIMI_ADMIN_CAP') >= num('DAILY_KIMI_STAFF_CAP'));
   assert.ok(num('DAILY_OPENAI_IMAGE_STAFF_CAP') >= num('DAILY_OPENAI_IMAGE_CAP'));
 });

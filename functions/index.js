@@ -1598,6 +1598,9 @@ const MIN_OPENAI_INTERVAL_MS = 1500;
 const DAILY_OPENAI_CAP = 120;
 // THE TEACHER'S OWN ALLOWANCE (v1.109.0) — see 🧑‍🏫 STAFF ARE NOT PUPILS below.
 const DAILY_OPENAI_STAFF_CAP = 3000;
+// THE CENTRE'S ADMINS get a larger allowance again (v1.120.0) — see
+// 👑 THE ACCOUNT THAT PAYS THE BILL below.
+const DAILY_OPENAI_ADMIN_CAP = 10000;
 
 // =====================================================================
 // 🧑‍🏫 STAFF ARE NOT PUPILS — the throttle asks WHO is calling (v1.109.0)
@@ -1656,11 +1659,34 @@ function isStaffAuth(auth) {
 }
 // The allowance this caller gets on this slot. Split out so the rule can be
 // read (and tested) without a database.
+// =====================================================================
+// 👑 THE ACCOUNT THAT PAYS THE BILL (v1.120.0)
+// ---------------------------------------------------------------------
+// The counter is per ACCOUNT, and this callable is the ChatGPT route for the
+// whole family — the Science portal (its Red Light Fixer, its PSLE key
+// checker, its Rapid add), Ans Key, Study Buddy, Scan and this app all spend
+// the SAME teacher's `openAiCount`. 3000 a day was set when only this app's
+// Rapid add was counted; a day of bulk traffic-light checks across the
+// portals ran the teacher through it by lunchtime, and every check after
+// that fell to Gemini and Kimi — which, on the day this was written, were
+// out of credit and not switched on, so 🚦 said "No AI engine could answer".
+// An ADMIN (the claim, or a VERIFIED address on ADMIN_EMAILS) now gets
+// `adminCap`. Employees keep the staff allowance; pupils keep theirs. The
+// cap is still there to stop a runaway loop — OpenAI's own spending limit is
+// what bounds the bill.
+// =====================================================================
+function isOwnerAuth(auth) {
+  const token = (auth && auth.token) || {};
+  if (token.admin === true) return true;
+  const email = String(token.email || "").toLowerCase();
+  return token.email_verified === true && !!email && ADMIN_EMAILS.includes(email);
+}
 function backupAllowance(f, auth) {
   const staff = isStaffAuth(auth);
+  const owner = staff && isOwnerAuth(auth) && Number.isFinite(f.adminCap);
   return {
     staff,
-    cap: staff && Number.isFinite(f.staffCap) ? f.staffCap : f.cap,
+    cap: owner ? f.adminCap : staff && Number.isFinite(f.staffCap) ? f.staffCap : f.cap,
     interval: staff && Number.isFinite(f.staffInterval) ? f.staffInterval : f.interval
   };
 }
@@ -1704,7 +1730,7 @@ const OPENAI_SLOT = {
   engine: "openai", label: "ChatGPT",
   day: "openAiDay", count: "openAiCount", last: "lastOpenAiAt",
   interval: MIN_OPENAI_INTERVAL_MS, cap: DAILY_OPENAI_CAP,
-  staffInterval: 0, staffCap: DAILY_OPENAI_STAFF_CAP
+  staffInterval: 0, staffCap: DAILY_OPENAI_STAFF_CAP, adminCap: DAILY_OPENAI_ADMIN_CAP
 };
 function reserveOpenAiSlot(uid, auth) { return reserveBackupSlot(uid, OPENAI_SLOT, auth); }
 
@@ -2172,11 +2198,12 @@ const KIMI_MAX_OUTPUT = 32000;
 const MIN_KIMI_INTERVAL_MS = 1500;
 const DAILY_KIMI_CAP = 120;
 const DAILY_KIMI_STAFF_CAP = 3000;
+const DAILY_KIMI_ADMIN_CAP = 10000;   // 👑 the same reasoning as DAILY_OPENAI_ADMIN_CAP
 const KIMI_SLOT = {
   engine: "kimi", label: "Kimi",
   day: "kimiDay", count: "kimiCount", last: "lastKimiAt",
   interval: MIN_KIMI_INTERVAL_MS, cap: DAILY_KIMI_CAP,
-  staffInterval: 0, staffCap: DAILY_KIMI_STAFF_CAP
+  staffInterval: 0, staffCap: DAILY_KIMI_STAFF_CAP, adminCap: DAILY_KIMI_ADMIN_CAP
 };
 
 export const askKimi = onCall(KIMI_OPTS, async (request) => {
