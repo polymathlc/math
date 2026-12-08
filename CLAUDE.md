@@ -2,6 +2,22 @@
 
 Guidance for Claude when working in this repo.
 
+## 🪪 The teacher billed as a pupil — the server checks its own records (v1.121.0)
+
+Reported (2026-12-08) as Rapid add's amber card *Not read yet — this screenshot · ChatGPT daily allowance used up
+(**120** calls a day on this account)* on the teacher's own account. 120 is the PUPIL cap: the token reached
+`askOpenAi` with no `admin` claim and no verified allow-listed address, while the page still showed every admin tool
+through `enterApp`'s `clientAdminFallback` (an email-and-password sign-in never verified, a claim wiped, a stale token).
+PR #263 (v1.120.0) had also sat unmerged since 2026-12-04, so even a recognised admin was still on 3000.
+- **`serverAllowanceRole(uid)`** (above `BACKUP_DAY_OFFSET_MS`) asks the server's own records when the token alone
+  does not earn the owner allowance: `config/mathAdmin.uid` first, then the Auth user record's current claims and
+  VERIFIED address (`roleFromUserRecord`). Cached per uid for 5 minutes; any failure answers null (old behaviour).
+- **`backupAllowance(f, auth, serverRole)`** — the role can only RAISE an allowance; a pupil stays a pupil. A token
+  that already says admin (`tokenIsOwner`) skips the lookup. A refusal's `details` now carries `owner` too.
+- **The card says it in words** (`aiAllowanceMismatchNote`): a `daily-cap` refusal with `staff: false` shown to a page
+  that believes it is admin/employee tells the teacher to sign back in with Google, naming the address.
+- Tests: `node --test tools/ai-provider-tests.mjs` (the `recordsLookup` harness stubs Auth + Firestore).
+
 ## 🚦 "No AI engine could answer" on a traffic light — the admin allowance and the outage card (v1.120.0)
 
 Reported (2026-12-04) as a vetting card reading *Couldn't finish the check: No AI engine could answer — ChatGPT

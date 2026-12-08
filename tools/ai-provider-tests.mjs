@@ -393,8 +393,9 @@ test('a daily-cap refusal is NOT waited out — it goes straight to the next eng
 });
 
 // ── the server's allowance ────────────────────────────────────────────
-function allowance({ start = Date.parse('2026-10-25T10:00:00Z') } = {}) {
+function allowance({ start = Date.parse('2026-10-25T10:00:00Z'), roles = null } = {}) {
   const store = new Map();
+  const lookups = [];
   let now = start;
   const context = vm.createContext({
     ADMIN_EMAILS: ['chungzhikai@gmail.com', 'abigail.yew@stanfordmanpower.com'], EMPLOYEE_EMAILS: ['pkeertana21@gmail.com'],
@@ -406,10 +407,13 @@ function allowance({ start = Date.parse('2026-10-25T10:00:00Z') } = {}) {
     }) },
     Date: class extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } },
     MIN_OPENAI_INTERVAL_MS: 1500, DAILY_OPENAI_CAP: 120, DAILY_OPENAI_STAFF_CAP: 3000, DAILY_OPENAI_ADMIN_CAP: 10000,
-    Number, Math, String
+    Number, Math, String,
+    // 🪪 the server's own records, stubbed: uid -> "owner" | "staff". Left out
+    // (roles null), the lookup is absent and the token alone decides.
+    ...(roles ? { serverAllowanceRole: async uid => { lookups.push(uid); if (roles === 'throw') throw new Error('auth down'); return roles[uid] || null; } } : {})
   });
-  vm.runInContext(cut(server, 'const BACKUP_DAY_OFFSET_MS', '\nconst OPENAI_SLOT = {') + '\n' + cut(server, 'const OPENAI_SLOT = {', '\nfunction reserveOpenAiSlot') + '\nglobalThis.api = { reserveBackupSlot, backupAllowance, isStaffAuth, backupDayKey, backupDayResetsAt, OPENAI_SLOT };', context);
-  return { api: context.api, store, tick: ms => { now += ms; }, set: t => { now = t; } };
+  vm.runInContext(cut(server, 'const BACKUP_DAY_OFFSET_MS', '\nconst OPENAI_SLOT = {') + '\n' + cut(server, 'const OPENAI_SLOT = {', '\nfunction reserveOpenAiSlot') + '\nglobalThis.api = { reserveBackupSlot, backupAllowance, isStaffAuth, tokenIsOwner, backupDayKey, backupDayResetsAt, OPENAI_SLOT };', context);
+  return { api: context.api, store, lookups, tick: ms => { now += ms; }, set: t => { now = t; } };
 }
 const PUPIL = { uid: 'pupil', token: { email: 'kid@example.com', email_verified: true } };
 const TEACHER = { uid: 'teacher', token: { admin: true, email: 'chungzhikai@gmail.com', email_verified: true } };
@@ -474,6 +478,96 @@ test('the admin passes 3000 (the whole family shares one counter) and is still b
   const err = await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER).then(() => null, e => e);
   assert.equal(err.details.reason, 'daily-cap'); assert.equal(err.details.cap, 10000);
 });
+// ── 🪪 v1.121.0: the token is not the only witness ─────────────────────
+// The teacher signed in with an UNVERIFIED email-and-password session: the
+// page let them in as admin (clientAdminFallback) but the token carried no
+// claim and no verified address, so the server billed them as a pupil.
+const TEACHER_UNVERIFIED = { uid: 'teacher', token: { email: 'chungzhikai@gmail.com', email_verified: false } };
+test('the 121st call of a teacher the TOKEN calls a pupil goes through when the server records say admin', async () => {
+  const h = allowance({ roles: { teacher: 'owner' } });
+  h.store.set('teacher', { openAiDay: '2026-10-25', openAiCount: 120, lastOpenAiAt: 0 });
+  assert.equal(await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER_UNVERIFIED), 121);
+  h.store.set('teacher', { openAiDay: '2026-10-25', openAiCount: 9999, lastOpenAiAt: 0 });
+  assert.equal(await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER_UNVERIFIED), 10000, 'the admin allowance, not the staff one');
+});
+test('server records can raise an allowance but never lower one', () => {
+  const a = allowance().api;
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, TEACHER_UNVERIFIED, 'owner') }, { staff: true, cap: 10000, interval: 0 });
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, PUPIL, 'staff') }, { staff: true, cap: 3000, interval: 0 });
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, TEACHER, null) }, { staff: true, cap: 10000, interval: 0 }, 'a null record must not demote a claimed admin');
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, PUPIL, 'admin-please') }, { staff: false, cap: 120, interval: 1500 }, 'only the two known roles count');
+  assert.deepEqual({ ...a.backupAllowance(a.OPENAI_SLOT, PUPIL) }, { staff: false, cap: 120, interval: 1500 });
+});
+test('a pupil the records know nothing about is still a pupil at 120', async () => {
+  const h = allowance({ roles: {} });
+  h.store.set('pupil', { openAiDay: '2026-10-25', openAiCount: 120, lastOpenAiAt: 0 });
+  const err = await h.api.reserveBackupSlot('pupil', h.api.OPENAI_SLOT, PUPIL).then(() => null, e => e);
+  assert.equal(err.details.reason, 'daily-cap'); assert.equal(err.details.cap, 120);
+  assert.equal(err.details.staff, false); assert.equal(err.details.owner, false);
+});
+test('a failed records lookup falls back to the token, never to an error', async () => {
+  const h = allowance({ roles: 'throw' });
+  assert.equal(await h.api.reserveBackupSlot('pupil', h.api.OPENAI_SLOT, PUPIL), 1);
+  h.store.set('teacher', { openAiDay: '2026-10-25', openAiCount: 120, lastOpenAiAt: 0 });
+  assert.equal(await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER), 121);
+});
+test('a token that already says admin is believed without a lookup', async () => {
+  const h = allowance({ roles: {} });
+  await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER);
+  await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER_NO_CLAIM);
+  assert.deepEqual(h.lookups, [], 'the admin\'s calls must not pay for a records lookup');
+  await h.api.reserveBackupSlot('pupil', h.api.OPENAI_SLOT, PUPIL);
+  assert.deepEqual(h.lookups, ['pupil']);
+  assert.equal(h.api.tokenIsOwner(EMPLOYEE), false, 'an employee token is checked: the records might say more');
+});
+test('the refusal tells the page whether the caller counted as the owner', async () => {
+  const h = allowance({ roles: { teacher: 'owner' } });
+  h.store.set('teacher', { openAiDay: '2026-10-25', openAiCount: 10000, lastOpenAiAt: 0 });
+  const err = await h.api.reserveBackupSlot('teacher', h.api.OPENAI_SLOT, TEACHER_UNVERIFIED).then(() => null, e => e);
+  assert.equal(err.details.owner, true); assert.equal(err.details.staff, true); assert.equal(err.details.cap, 10000);
+});
+// The server half that reads the records, run against stubbed Auth + Firestore.
+function recordsLookup({ adminUid = null, users = {}, failAuth = false } = {}) {
+  const calls = { cfg: 0, users: [] };
+  let now = Date.parse('2026-12-08T13:00:00Z');
+  const context = vm.createContext({
+    ADMIN_EMAILS: ['chungzhikai@gmail.com', 'abigail.yew@stanfordmanpower.com'], EMPLOYEE_EMAILS: ['pkeertana21@gmail.com'],
+    db: { doc: path => ({ get: async () => { calls.cfg++; assert.equal(path, 'config/mathAdmin'); return { exists: !!adminUid, data: () => ({ uid: adminUid }) }; } }) },
+    getAuth: () => ({ getUser: async uid => { calls.users.push(uid); if (failAuth) throw new Error('auth down'); if (!users[uid]) throw new Error('no user'); return users[uid]; } }),
+    Date: class extends Date { static now() { return now; } },
+    Map, String, console: { warn() {}, info() {} }
+  });
+  vm.runInContext(cut(server, 'const ALLOWANCE_ROLE_TTL_MS', '\nconst BACKUP_DAY_OFFSET_MS') + '\nglobalThis.api = { serverAllowanceRole, roleFromUserRecord };', context);
+  return { api: context.api, calls, tick: ms => { now += ms; } };
+}
+test('records: the registered mathAdmin uid is the owner, whatever its token says', async () => {
+  const r = recordsLookup({ adminUid: 'teacher' });
+  assert.equal(await r.api.serverAllowanceRole('teacher'), 'owner');
+  assert.deepEqual(r.calls.users, [], 'no Auth lookup needed once the pointer matches');
+});
+test('records: the user record\'s own claims and VERIFIED address count; an unverified address does not', () => {
+  const r = recordsLookup();
+  assert.equal(r.api.roleFromUserRecord({ customClaims: { admin: true } }), 'owner');
+  assert.equal(r.api.roleFromUserRecord({ email: 'ChungZhiKai@gmail.com', emailVerified: true }), 'owner');
+  assert.equal(r.api.roleFromUserRecord({ email: 'chungzhikai@gmail.com', emailVerified: false }), null, 'an unverified copy of the address is nobody');
+  assert.equal(r.api.roleFromUserRecord({ customClaims: { employee: true } }), 'staff');
+  assert.equal(r.api.roleFromUserRecord({ email: 'pkeertana21@gmail.com', emailVerified: true }), 'staff');
+  assert.equal(r.api.roleFromUserRecord({ email: 'kid@example.com', emailVerified: true }), null);
+  assert.equal(r.api.roleFromUserRecord(null), null);
+});
+test('records: answers are cached per uid, and a failing Auth answers null', async () => {
+  const r = recordsLookup({ adminUid: 'teacher', users: { kid: { email: 'kid@example.com', emailVerified: true } } });
+  assert.equal(await r.api.serverAllowanceRole('kid'), null);
+  assert.equal(await r.api.serverAllowanceRole('kid'), null);
+  assert.deepEqual(r.calls.users, ['kid'], 'the second call inside the window is served from the cache');
+  assert.equal(r.calls.cfg, 1);
+  r.tick(6 * 60 * 1000);
+  await r.api.serverAllowanceRole('kid');
+  assert.deepEqual(r.calls.users, ['kid', 'kid'], 'the cache expires');
+  const down = recordsLookup({ failAuth: true });
+  assert.equal(await down.api.serverAllowanceRole('kid'), null);
+  assert.equal(await down.api.serverAllowanceRole(''), null);
+});
 test('the day is SINGAPORE\'S: it turns over at midnight here, not 8 am', async () => {
   const h = allowance();
   assert.equal(h.api.backupDayKey(Date.parse('2026-10-25T15:59:59Z')), '2026-10-25');   // 23:59:59 SGT
@@ -508,4 +602,21 @@ test('the backup engines still count on SEPARATE fields, and staff never get les
   assert.ok(num('DAILY_OPENAI_ADMIN_CAP') >= num('DAILY_OPENAI_STAFF_CAP'));
   assert.ok(num('DAILY_KIMI_ADMIN_CAP') >= num('DAILY_KIMI_STAFF_CAP'));
   assert.ok(num('DAILY_OPENAI_IMAGE_STAFF_CAP') >= num('DAILY_OPENAI_IMAGE_CAP'));
+});
+
+// ── 🪪 v1.121.0: the outage card names a page/server disagreement ──────
+function mismatchNote(user, d) {
+  const context = vm.createContext({ currentUser: user, String });
+  vm.runInContext(cut(app, 'function aiAllowanceMismatchNote(d) {', '\nconst AI_FAULT_FIX = {') + '\nglobalThis.note = aiAllowanceMismatchNote;', context);
+  return context.note(d);
+}
+test('the card says so when the page thinks admin but the server billed a pupil', () => {
+  const admin = { uid: 'teacher', email: 'chungzhikai@gmail.com', role: 'admin' };
+  const said = mismatchNote(admin, { reason: 'daily-cap', cap: 120, staff: false });
+  assert.match(said, /counted this sign-in \(chungzhikai@gmail\.com\) as a pupil/);
+  assert.match(said, /Continue with Google/);
+  assert.equal(mismatchNote(admin, { reason: 'daily-cap', cap: 10000, staff: true }), '', 'the real admin cap is not a mismatch');
+  assert.equal(mismatchNote({ uid: 'kid', email: 'kid@example.com', role: 'student' }, { cap: 120, staff: false }), '', 'a pupil at the pupil cap is told nothing extra');
+  assert.equal(mismatchNote(admin, undefined), '');
+  assert.equal(mismatchNote(null, { staff: false }), '');
 });
