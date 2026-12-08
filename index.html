@@ -5194,7 +5194,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.120.0"></script>
+<script src="explanation-apps.js?v=1.121.0"></script>
 </head>
 <body>
 
@@ -7803,10 +7803,27 @@ function aiFaultKind(message, code, details) {
   if (/unavailable|deadline-exceeded/.test(c)) return 'network';
   return 'unreadable';
 }
+// 🪪 THE PAGE AND THE SERVER DISAGREED ABOUT WHO THIS IS (v1.121.0). The
+// page lets an allow-listed address in as admin even when the server never
+// granted the claim (`clientAdminFallback`), and the server then billed that
+// teacher at the PUPILS' allowance. The server now checks its own records
+// too, but if a refusal still says "pupil" (`staff: false`) to a page that
+// believes it is the admin, the card says so in words, with the one thing
+// that fixes it, instead of leaving "120 calls a day" to be puzzled over.
+function aiAllowanceMismatchNote(d) {
+  try {
+    if (!d || d.staff !== false) return '';
+    const me = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : null;
+    if (!me || (me.role !== 'admin' && me.role !== 'employee')) return '';
+    return ' ⚠ The server counted this sign-in (' + (me.email || 'this account')
+      + ') as a pupil, not as staff, so it got the pupils’ allowance. Sign out, then sign back in with “Continue with Google” on the teacher’s account, and press ↻ Retry.';
+  } catch (e) { return ''; }
+}
 const AI_FAULT_FIX = {
   'daily-cap': (who, d) => who + '’s allowance resets at midnight, Singapore time'
     + (d && d.cap ? ' (' + d.cap + ' calls a day on this account)' : '')
-    + '. A key pasted into 🧠 AI Engine on this device is not counted against it.',
+    + '. A key pasted into 🧠 AI Engine on this device is not counted against it.'
+    + aiAllowanceMismatchNote(d),
   'billing': {
     openai: 'Top up the OpenAI account: platform.openai.com → Settings → Billing.',
     gemini: 'Top up the prepaid credits for the mathgen--app project in Google AI Studio: ai.studio/projects → Billing.',
@@ -38624,7 +38641,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.120.0 · 2026-12-04";
+const APP_VERSION = "v1.121.0 · 2026-12-08";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)

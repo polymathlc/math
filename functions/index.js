@@ -1638,6 +1638,75 @@ const DAILY_OPENAI_ADMIN_CAP = 10000;
 //    seconds and ask again" from "this account is done for the day" without
 //    reading English back out of a sentence.
 // =====================================================================
+// =====================================================================
+// 🪪 THE TOKEN IS NOT THE ONLY WITNESS (v1.121.0)
+// ---------------------------------------------------------------------
+// v1.109.0 and v1.120.0 decide the allowance from the caller's ID TOKEN: the
+// `admin` / `employee` claim, or a VERIFIED address on the lists. On
+// 2026-12-08 the teacher's own Rapid add still came back "Daily allowance used
+// up (120 calls a day on this account)" — the PUPIL allowance — while the page
+// itself showed every admin tool. The page has a fallback the server never
+// had: when `grantAdminRole` cannot hand out the claim (an email-and-password
+// sign-in whose address was never verified, a claim another app's
+// setCustomUserClaims wiped, a token minted before the claim) `enterApp`
+// still treats an allow-listed address as admin (`clientAdminFallback`). So
+// the teacher saw the teacher's screens and was billed as a pupil, and on a
+// day Gemini was out of credit and Kimi had no key, nothing could read a
+// screenshot after the 120th call.
+//
+// So before a token is held to the pupil allowance, the server asks its own
+// records, which no browser can write:
+//  • `config/mathAdmin.uid` — the account `grantAdminRole` registered as the
+//    teacher (it only ever does so for a verified, allow-listed address);
+//  • the Auth USER RECORD — its current custom claims (fresher than any
+//    token) and its verified address against ADMIN_EMAILS / EMPLOYEE_EMAILS.
+// The answer is cached per uid for a few minutes so a pupil's ChatGPT call
+// costs at most one extra lookup in that window. It can only raise an
+// allowance — a pupil stays a pupil — and any failure answers null, which is
+// the old behaviour.
+// =====================================================================
+const ALLOWANCE_ROLE_TTL_MS = 5 * 60 * 1000;
+const ALLOWANCE_ROLE_MAX = 2000;
+const _allowanceRoleCache = new Map();   // uid -> { role, at }
+let _mathAdminUidCache = { uid: null, at: 0 };
+async function registeredAdminUid() {
+  const now = Date.now();
+  if (now - _mathAdminUidCache.at < ALLOWANCE_ROLE_TTL_MS) return _mathAdminUidCache.uid;
+  let uid = null;
+  try {
+    const cfg = await db.doc("config/mathAdmin").get();
+    uid = cfg.exists ? (cfg.data() || {}).uid || null : null;
+  } catch (e) { console.warn("allowance: mathAdmin lookup failed", e.message || e); }
+  _mathAdminUidCache = { uid, at: now };
+  return uid;
+}
+// The role a uid's SERVER-SIDE records earn: "owner", "staff" or null.
+function roleFromUserRecord(rec) {
+  if (!rec) return null;
+  const claims = rec.customClaims || {};
+  const email = String(rec.email || "").toLowerCase();
+  const verified = rec.emailVerified === true && !!email;
+  if (claims.admin === true || (verified && ADMIN_EMAILS.includes(email))) return "owner";
+  if (claims.employee === true || (verified && EMPLOYEE_EMAILS.includes(email))) return "staff";
+  return null;
+}
+async function serverAllowanceRole(uid) {
+  if (!uid) return null;
+  const now = Date.now();
+  const hit = _allowanceRoleCache.get(uid);
+  if (hit && now - hit.at < ALLOWANCE_ROLE_TTL_MS) return hit.role;
+  let role = null;
+  if (uid === await registeredAdminUid()) role = "owner";
+  if (!role) {
+    try { role = roleFromUserRecord(await getAuth().getUser(uid)); }
+    catch (e) { console.warn("allowance: user lookup failed", uid, e.message || e); }
+  }
+  if (_allowanceRoleCache.size >= ALLOWANCE_ROLE_MAX) _allowanceRoleCache.clear();
+  _allowanceRoleCache.set(uid, { role, at: now });
+  if (role) console.info("allowance: token said pupil, server records say", role, uid);
+  return role;
+}
+
 const BACKUP_DAY_OFFSET_MS = 8 * 60 * 60 * 1000;   // Asia/Singapore is UTC+8, all year round
 const DAY_MS = 24 * 60 * 60 * 1000;
 function backupDayKey(now = Date.now()) {
@@ -1681,15 +1750,23 @@ function isOwnerAuth(auth) {
   const email = String(token.email || "").toLowerCase();
   return token.email_verified === true && !!email && ADMIN_EMAILS.includes(email);
 }
-function backupAllowance(f, auth) {
-  const staff = isStaffAuth(auth);
-  const owner = staff && isOwnerAuth(auth) && Number.isFinite(f.adminCap);
+// `serverRole` is what the SERVER'S OWN RECORDS say about this uid ("owner",
+// "staff" or null) — see 🪪 THE TOKEN IS NOT THE ONLY WITNESS below. It can
+// only ever RAISE the allowance a token earns, never lower it.
+function backupAllowance(f, auth, serverRole) {
+  const role = serverRole === "owner" || serverRole === "staff" ? serverRole : null;
+  const staff = isStaffAuth(auth) || !!role;
+  const ownerByToken = isStaffAuth(auth) && isOwnerAuth(auth);
+  const owner = (ownerByToken || role === "owner") && Number.isFinite(f.adminCap);
   return {
     staff,
     cap: owner ? f.adminCap : staff && Number.isFinite(f.staffCap) ? f.staffCap : f.cap,
     interval: staff && Number.isFinite(f.staffInterval) ? f.staffInterval : f.interval
   };
 }
+// True when the token ALONE already earns the biggest allowance there is, so
+// the server's records need not be asked.
+function tokenIsOwner(auth) { return isStaffAuth(auth) && isOwnerAuth(auth); }
 
 // EVERY BACKUP ENGINE COUNTS ON ITS OWN FIELDS. Sharing `dailyKey`/
 // `dailyCount` with the marking cap would let a scanned paper spend a
@@ -1703,7 +1780,14 @@ function backupAllowance(f, auth) {
 // passes none is treated as a pupil, which is the safe direction to fail.
 async function reserveBackupSlot(uid, f, auth) {
   const ref = statsRef(uid);
-  const { staff, cap, interval } = backupAllowance(f, auth);
+  // 🪪 A token that already says "admin" is believed outright. Anything less
+  // is checked against the server's own records first (v1.121.0).
+  let serverRole = null;
+  if (!tokenIsOwner(auth) && typeof serverAllowanceRole === "function") {
+    try { serverRole = await serverAllowanceRole(uid); } catch (e) { serverRole = null; }
+  }
+  const { staff, cap, interval } = backupAllowance(f, auth, serverRole);
+  const owner = tokenIsOwner(auth) || serverRole === "owner";
   const label = f.label || "The backup AI";
   return db.runTransaction(async tx => {
     const snap = await tx.get(ref);
@@ -1720,7 +1804,7 @@ async function reserveBackupSlot(uid, f, auth) {
       // "daily limit" is kept word for word: the sibling apps' pages match on it.
       throw new HttpsError("resource-exhausted",
         `${label}: this account's daily limit (${cap} calls) has been reached — it resets at midnight, Singapore time.`,
-        { reason: "daily-cap", engine: f.engine || "", cap, used: day, staff, resetsAt: backupDayResetsAt(now) });
+        { reason: "daily-cap", engine: f.engine || "", cap, used: day, staff, owner, resetsAt: backupDayResetsAt(now) });
     }
     tx.set(ref, { [f.day]: today, [f.count]: day + 1, [f.last]: now, updatedAt: new Date().toISOString() }, { merge: true });
     return day + 1;
