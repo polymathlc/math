@@ -2,6 +2,22 @@
 
 Guidance for Claude when working in this repo.
 
+## 🚦 "No AI engine could answer" on a traffic light — the admin allowance and the outage card (v1.120.0)
+
+Reported (2026-12-04) as a vetting card reading *Couldn't finish the check: No AI engine could answer — ChatGPT
+daily allowance used up · Gemini out of credit · Kimi not switched on*. Three separate causes, one in code:
+- **ChatGPT's "daily allowance" is OUR cap, not OpenAI's.** `askOpenAi` counts per ACCOUNT, and every app in the
+  family (Science portal's Red Light Fixer / PSLE key checker / Rapid add, Ans Key, Study Buddy, Scan, this app)
+  spends the same teacher's `openAiCount`. Admins now get **`DAILY_OPENAI_ADMIN_CAP` / `DAILY_KIMI_ADMIN_CAP`
+  (10000)** through `isOwnerAuth` (the `admin` claim or a VERIFIED `ADMIN_EMAILS` address) in `backupAllowance`;
+  employees keep the 3000 staff cap and pupils 120. **Needs the functions deploy** (the merge runs it).
+- **Gemini "out of credit"** is the `mathgen--app` prepaid balance (AI Studio → Billing). Not code.
+- **Kimi "not switched on"** is the empty `MOONSHOT_API_KEY` secret. Not code.
+- **The 🚦 card now reads the outage apart** (`_aicOutages`, `aicOutageOf`, `aicOutageHtml`): it says the question is
+  fine and lists each engine with its fix through the shared `aiFailureHtml`. The editor's 🚦 lists the same fixes,
+  and a **bulk check stops at the first outage** (`_aicBulk.outage`) instead of failing every question after it.
+- Run `node --test tools/ai-provider-tests.mjs` and `node tools/vetting-traffic-light-tests.mjs`.
+
 ## ☑️ Picking questions across searches — then a practice or a worksheet (v1.119.0)
 
 `bankOnlyPicked` / `_bankPick` / `_bankUnpick` / `_bankPickedQuestions` / `toggleBankPick(id, ev)` /
