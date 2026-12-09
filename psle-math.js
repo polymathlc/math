@@ -535,25 +535,118 @@ export function psleTrends(index, opts = {}) {
 // numbers; a mixed set (a topic across several years) is renumbered straight
 // through, with Paper 2 restarting at 1 the way the real paper does — two
 // "Question 7"s on one sheet would be unanswerable.
+//
+// `opts.order` (v1.122.0) says how a set spanning SEVERAL years is laid out:
+//   'kind' (the default) — every multiple-choice question first (Booklet A),
+//          then the open-ended ones (Booklet B, Paper 2), each run in year
+//          order. One cover per booklet, exactly as before.
+//   'year' — year by year: each year is its own section with its own cover,
+//          and inside it that year's MCQs first, then its open-ended
+//          questions. A year whose slots are all known keeps the paper's own
+//          numbers; otherwise that year alone is renumbered.
+// A set from ONE year is the same paper either way, so it is always 'kind'.
 // ---------------------------------------------------------------------
-export function pslePrintPlan(entries) {
+export function pslePrintPlan(entries, opts = {}) {
   const sorted = psleSortForPaper(entries || []);
-  const years = new Set(sorted.map(e => e.meta.year));
-  const keep = years.size === 1 && sorted.every(e => e.meta.n)
-    && new Set(sorted.map(e => psleSlotKey(e.meta))).size === sorted.length;
+  const years = [...new Set(sorted.map(e => e.meta.year))];
+  const byYear = psleExportOrder(opts.order) === 'year' && years.length > 1;
+  const keepFor = list => list.length > 0 && list.every(e => e.meta.n)
+    && new Set(list.map(e => psleSlotKey(e.meta))).size === list.length;
   const groups = [], numbers = {}, allocations = {};
-  let p1 = 0, p2 = 0;
-  for (const p of PSLE_PAPERS) {
-    const list = sorted.filter(e => e.meta.paper === p.key);
-    if (!list.length) continue;
-    groups.push({ book: p.book, paper: p.key, questions: list.map(e => e.q) });
-    for (const e of list) {
-      numbers[e.id] = keep ? e.meta.n : (p.key === 'P2' ? ++p2 : ++p1);
-      allocations[e.id] = e.marks;
+  const number = (list, keep) => {
+    let p1 = 0, p2 = 0;
+    for (const p of PSLE_PAPERS) {
+      for (const e of list.filter(x => x.meta.paper === p.key)) {
+        numbers[e.id] = keep ? e.meta.n : (p.key === 'P2' ? ++p2 : ++p1);
+        allocations[e.id] = e.marks;
+      }
+    }
+  };
+  let keep;
+  if (byYear) {
+    keep = true;
+    for (const y of years) {
+      const mine = sorted.filter(e => e.meta.year === y);
+      const k = keepFor(mine);
+      keep = keep && k;
+      number(mine, k);
+      for (const p of PSLE_PAPERS) {
+        const list = mine.filter(e => e.meta.paper === p.key);
+        if (list.length) groups.push({ book: p.book, paper: p.key, year: y, questions: list.map(e => e.q) });
+      }
+    }
+  } else {
+    keep = years.length === 1 && keepFor(sorted);
+    number(sorted, keep);
+    for (const p of PSLE_PAPERS) {
+      const list = sorted.filter(e => e.meta.paper === p.key);
+      if (list.length) groups.push({ book: p.book, paper: p.key, questions: list.map(e => e.q) });
     }
   }
+  // Year by year, the flat list is in PRINT order (it is what the answer
+  // booklet walks). MCQ-first keeps the year-sorted list it always returned.
+  const list = byYear ? groups.flatMap(g => g.questions) : sorted.map(e => e.q);
   const totals = { marks: sorted.reduce((n, e) => n + e.marks, 0), count: sorted.length };
-  return { list: sorted.map(e => e.q), groups, numbers, allocations, keepNumbers: keep, totals };
+  return { list, groups, numbers, allocations, keepNumbers: keep, totals, byYear, years };
+}
+
+// ---------------------------------------------------------------------
+// 📘📗 WHAT AN EXPORT HOLDS (v1.122.0). A PSLE export prints a QUESTION
+// booklet, an ANSWER booklet, or both — each opening on its own cover — out of
+// ALL the questions on the sheet, the MCQs alone, or the open-ended ones
+// alone, laid out MCQ-first or year by year.
+//
+// `psleExportClean` is the ONE door every choice goes through, and the place
+// the two rules that matter live:
+//   • only someone who may see answer keys can have an answer booklet — a
+//     pupil's choice can never ask for one, whatever was stored;
+//   • an export always holds SOMETHING: with both booklets off it is the
+//     question booklet, never an empty print window.
+// ---------------------------------------------------------------------
+export const PSLE_EXPORT_ONLY = [
+  { key: 'all', label: 'All questions' },
+  { key: 'mcq', label: 'MCQ only' },
+  { key: 'open', label: 'Open-ended only' },
+];
+export const PSLE_EXPORT_ORDERS = [
+  { key: 'kind', label: 'MCQ first, then open-ended', blurb: 'All the MCQs (Booklet A), then the open-ended questions, each in year order.' },
+  { key: 'year', label: 'Year by year', blurb: 'One section per year, oldest first, each with its own cover — MCQs first inside every year.' },
+];
+export function psleExportOnly(v) { const k = String(v || '').toLowerCase(); return PSLE_EXPORT_ONLY.some(o => o.key === k) ? k : 'all'; }
+export function psleExportOrder(v) { const k = String(v || '').toLowerCase(); return PSLE_EXPORT_ORDERS.some(o => o.key === k) ? k : 'kind'; }
+export function psleExportClean(choice, canManage) {
+  const c = choice && typeof choice === 'object' ? choice : {};
+  let questions = c.questions !== false;
+  const answers = !!canManage && !!c.answers;
+  if (!questions && !answers) questions = true;
+  return { questions, answers, only: psleExportOnly(c.only), order: psleExportOrder(c.order) };
+}
+// A PSLE MCQ is Paper 1 Booklet A — that is what the booklet IS. Everything
+// in Booklet B and Paper 2 is open-ended (a short answer or worked steps).
+export function psleIsMcqEntry(e) { return !!(e && e.meta && e.meta.paper === 'P1A'); }
+export function psleExportFilter(entries, only) {
+  const k = psleExportOnly(only), list = entries || [];
+  if (k === 'mcq') return list.filter(psleIsMcqEntry);
+  if (k === 'open') return list.filter(e => !psleIsMcqEntry(e));
+  return list.slice();
+}
+// How many of each the sheet holds, so the picker can say "MCQ only (12)"
+// and switch off a choice that would print nothing.
+export function psleExportCounts(entries) {
+  const list = entries || [];
+  const mcq = list.filter(psleIsMcqEntry).length;
+  return { all: list.length, mcq, open: list.length - mcq, years: new Set(list.map(e => e && e.meta && e.meta.year)).size };
+}
+// The words added to the print window's title, so two exports of one sheet
+// are told apart in the downloads folder.
+export function psleExportTitle(title, choice) {
+  const c = psleExportClean(choice, true);
+  const bits = [];
+  if (c.only === 'mcq') bits.push('MCQ only');
+  else if (c.only === 'open') bits.push('Open-ended only');
+  if (c.questions && c.answers) bits.push('Question & answer booklets');
+  else if (c.answers) bits.push('Answer booklet');
+  return [String(title || 'PSLE')].concat(bits).join(' · ');
 }
 
 // ---------------------------------------------------------------------

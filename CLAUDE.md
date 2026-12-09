@@ -113,6 +113,23 @@ lands: a sheet ending at Q20 is continued by one that starts at Q21.
 - Run `node --test tools/explanation-apps-tests.mjs` and
   `PLAYWRIGHT_MODULE=… node tools/explanation-apps-browser.mjs` (CI: `.github/workflows/explanation-apps.yml`).
 
+## 🎓 PSLE export — question booklet, answer booklet, MCQ / open-ended, year by year (v1.122.0)
+
+`psleExportCardHtml` / `psleExport(entries, title, choice)` / `_psle.exp` in `index.html`, and in `psle-math.js`
+`PSLE_EXPORT_ONLY`, `PSLE_EXPORT_ORDERS`, `psleExportClean`, `psleExportFilter`, `psleExportCounts`,
+`psleExportTitle`, plus `pslePrintPlan(entries, { order })`. The printer is `cpbBuildPsleDocumentHtml`.
+
+- **Booklets**: ☑ Question booklet and ☑ Answer booklet (the answer one only for `canManageQuestions()`). Each
+  ticked booklet prints with its OWN cover: the question booklet's usual covers, and `cpbAnswerBookletCover`
+  ("ANSWER BOOKLET · TEACHER'S COPY", what is inside, marks) in front of the key. At least one stays ticked.
+  `paper.questionBooklet === false` drops the questions; `paper.answerBooklet` gives the key a cover.
+- **Questions**: All / MCQ only (Booklet A, `psleIsMcqEntry`) / Open-ended only (Booklet B + Paper 2).
+- **Order** (only when the sheet spans 2+ years): MCQ first, then open-ended (the booklet layout) or Year by year
+  (`byYear`: one section and `cpbYearCover` per year, MCQs first inside each, numbered per year; answer rows are
+  labelled `PSLE <year> · …`). `psleExportClean` is the one door into the choice; answers never without the role.
+- **Custom Paper passes none of these flags and prints exactly as before** (psle-paper-tests pins it).
+- Run `node --test tools/psle-math-tests.mjs` and `node tools/psle-paper-tests.mjs`.
+
 ## 🎓 PSLE Papers — every past PSLE Maths paper by year and topic (v1.113.0)
 
 `psle-math.js` (pure engine, ES module: `psleClean`, `psleDetect`, `psleBuildIndex`, `psleTrends`,

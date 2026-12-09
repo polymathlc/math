@@ -235,6 +235,45 @@ const shortP2=await api.cpbBuildPsleDocumentHtml(out.list,'P2',out.opts);
 assert(shortP2.includes('For questions 1 to 2, show your working clearly'));assert(!shortP2.includes('carry 2 marks each'));assert(shortP2.includes('[2]</b>'));assert(shortP2.includes('[3]</b>'));
 api.set([written('p','p2',5)],{...meta,org:'<script>bad()</script>',answerKey:false});out=api.cpbPaperOpts();
 const onlyP2=await api.cpbBuildPsleDocumentHtml(out.list,'Paper 2',out.opts);assert.equal(out.opts.paper.groups.length,1);assert(!onlyP2.includes('<script>bad()'));assert(onlyP2.includes('&lt;script&gt;bad()'));
+// 📘📗 v1.122.0 — the PSLE export's booklets. Custom Paper never sets these,
+// so everything above is untouched; with them, each booklet opens on its own cover.
+api.set(saved,meta);out=api.cpbPaperOpts();
+const both=await api.cpbBuildPsleDocumentHtml(out.list,'Both',{...out.opts,withAnswers:true,paper:{...out.opts.paper,answerBooklet:true}});
+assert.equal((both.match(/data-cpb-cover>/g)||[]).length,4,'three question covers and the answer booklet cover');
+assert(both.includes('<div class="cpb-cv-paper">ANSWER BOOKLET</div>'));assert(both.includes("(TEACHER'S COPY)"));
+assert(both.includes('data-book="key" data-code="Answer Booklet" data-next="End of Answer Booklet"'),'the answer booklet is paginated as a booklet of its own');
+assert(both.includes('<b>Paper 1 · Booklet A</b> — Questions 1 to 18 <span class="cpb-cv-ab-marks">(26 marks)</span>'),'the cover lists every run with its marks');
+assert(both.includes('<b>Paper 2</b> — Questions 1 to 15 <span class="cpb-cv-ab-marks">(50 marks)</span>'));
+assert(both.includes('Answers to 45 questions · 100 marks'));
+assert(both.includes('<h2>Answers</h2>'));assert(both.includes('class="cpb-key-grid"'));
+const keyOnly=await api.cpbBuildPsleDocumentHtml(out.list,'Answers',{...out.opts,withAnswers:true,paper:{...out.opts.paper,questionBooklet:false,answerBooklet:true}});
+assert.equal((keyOnly.match(/data-cpb-cover>/g)||[]).length,1,'the answer booklet alone has one cover');
+assert(!keyOnly.includes('INSTRUCTIONS TO CANDIDATES'),'no question booklet');assert(!keyOnly.includes('class="cpb-score"'),'no question pages');
+assert(keyOnly.includes('Paper 1 · Booklet B · Q19'),'answers are still labelled by paper without the question booklet');
+const qOnly=await api.cpbBuildPsleDocumentHtml(out.list,'Questions',{...out.opts,withAnswers:false,paper:{...out.opts.paper,answerBooklet:true}});
+assert.equal((qOnly.match(/data-cpb-cover>/g)||[]).length,3);assert(!qOnly.includes('ANSWER BOOKLET'));
+// 📅 Year by year: one cover per year, that year's booklets inside it with a heading each.
+const y=(id,book,year,marks,mcqQ)=>Object.assign(mcqQ?mcq(id,marks):written(id,book,marks),{_cpbBook:book});
+const ya=y('y19a','a','2019',1,true),yb=y('y19p','p2','2019',4),za=y('y20a','a','2020',2,true),zb=y('y20b','b','2020',2);
+api.set([],{...meta,date:'',answerKey:true});
+const yearPaper={psle:true,byYear:true,answerBooklet:true,noBracketIds:null,tail:'',
+  groups:[{book:'a',year:'2019',questions:[ya]},{book:'p2',year:'2019',questions:[yb]},{book:'a',year:'2020',questions:[za]},{book:'b',year:'2020',questions:[zb]}],
+  numbers:{y19a:3,y19p:7,y20a:5,y20b:21},allocations:{y19a:1,y19p:4,y20a:2,y20b:2}};
+const yh=await api.cpbBuildPsleDocumentHtml([ya,yb,za,zb],'By year',{withAnswers:true,paper:yearPaper});
+assert.equal((yh.match(/class="cpb-cover cpb-cover-year"/g)||[]).length,2,'one cover per year');
+assert.equal((yh.match(/data-cpb-cover>/g)||[]).length,3,'two year covers and the answer booklet');
+assert(yh.includes('data-book="year" data-year="2019" data-margin="1" data-code="PSLE 2019" data-next="(Go on to PSLE 2020)"'));
+assert(yh.includes('data-year="2020" data-margin="1" data-code="PSLE 2020" data-next="End of Paper"'));
+assert(yh.indexOf('PSLE 2019 · Paper 1 · Booklet A')<yh.indexOf('PSLE 2019 · Paper 2')&&yh.indexOf('PSLE 2019 · Paper 2')<yh.indexOf('PSLE 2020 · Paper 1 · Booklet A'),'year by year, MCQs first inside each');
+assert(yh.includes('<div class="cpb-lead-book">PSLE 2020 · Paper 1 · Booklet B</div>'));
+assert(yh.includes('(PAPER 1 BOOKLET A · PAPER 2)'));assert(yh.includes('The use of calculators is allowed in Paper 2 <b><u>only</u></b>.'));
+assert(yh.includes('(PAPER 1 BOOKLET A · PAPER 1 BOOKLET B)'));
+assert(yh.includes('<h3>PSLE 2019 · Paper 1 · Booklet A</h3>')&&yh.includes('<h3>PSLE 2020 · Paper 1 · Booklet A</h3>'),'one Booklet A grid per year');
+assert(yh.includes('PSLE 2019 · Paper 2 · Q7')&&yh.includes('PSLE 2020 · Paper 1 · Booklet B · Q21'),'the key names the year');
+assert(yh.includes('<b>PSLE 2019 · Paper 1 · Booklet A</b> — Question 3'));
+// The paginator gives a year section the margin when it holds written answers.
+assert(/written = group\.dataset\.margin === "1"/.test(api.cpbPaginateDocument.toString()));
+api.set(saved,meta);
 if(process.argv[2]) {
   const dir=path.resolve(process.argv[2]);fs.mkdirSync(dir,{recursive:true});
   // A complete fixture with diagrams, fractions, multipart questions and all covers.
