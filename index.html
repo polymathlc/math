@@ -5182,7 +5182,7 @@ body.role-employee #emailBellBtn { display: none !important; }
 </style>
 <link rel="stylesheet" href="arcade-ui.css?v=2">
 <link rel="stylesheet" href="consult-answer.css?v=1">
-<link rel="stylesheet" href="psle-math.css?v=3">
+<link rel="stylesheet" href="psle-math.css?v=4">
 <link rel="stylesheet" href="./tcg-combat.css?v=1">
 <!-- 🎨 The Big M worksheet cover (window.WorksheetCover): the printed cover and
      its editor. A classic script, so it is defined before the module below runs
@@ -5194,7 +5194,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.121.0"></script>
+<script src="explanation-apps.js?v=1.122.0"></script>
 </head>
 <body>
 
@@ -7227,7 +7227,8 @@ import { PSLE_PAPERS, PSLE_DIFFS, PSLE_TOPICS, pslePaper, psleOf, psleClean, psl
   psleMarksFromText, psleDefaultMarks, psleDetect, psleAutoFileable, psleBuildIndex, psleEntriesFor, psleTopicGroups, psleGaps, psleTrends, pslePrintPlan,
   psleExamMinutes, psleFormatClock, psleTimerRemaining, psleTimerPause, psleTimerResume, psleTimerValid, psleProgress, psleProgressSummary, psleWeakTopics,
   psleSearch, psleEditValidate, psleParseHash, psleHash, psleYearOptions, psleNowYear, psleDiffInfo,
-  psleFileKind, psleSplitFiles, psleImportTarget, psleTakenNumbers, psleNextNumber, psleShotNumbers, psleShotMeta, psleSlotHolder, psleShotSummary } from "./psle-math.js?v=2";
+  psleFileKind, psleSplitFiles, psleImportTarget, psleTakenNumbers, psleNextNumber, psleShotNumbers, psleShotMeta, psleSlotHolder, psleShotSummary,
+  PSLE_EXPORT_ONLY, PSLE_EXPORT_ORDERS, psleExportClean, psleExportFilter, psleExportCounts, psleExportTitle } from "./psle-math.js?v=3";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   updateProfile, GoogleAuthProvider, signInWithPopup, signOut, signInAnonymously, browserPopupRedirectResolver }
@@ -30437,7 +30438,7 @@ function cpbPsleCover(book, totals) {
 // The Booklet A answer key as the reference prints it: a grid of question
 // numbers over the option chosen, ten to a row — a marker checks an OAS
 // against a grid, not a list.
-function cpbMcqKeyHtml(list, numbers) {
+function cpbMcqKeyHtml(list, numbers, heading) {
   if (!list || !list.length) return "";
   const cells = list.map(q => ({
     n: (numbers && numbers[q.id]) || "",
@@ -30448,7 +30449,7 @@ function cpbMcqKeyHtml(list, numbers) {
     const chunk = cells.slice(i, i + 10);
     rows.push(`<tr>${chunk.map(c => `<th>Q${escapeHtml(String(c.n))}</th>`).join("")}</tr><tr>${chunk.map(c => `<td>${escapeHtml(c.a)}</td>`).join("")}</tr>`);
   }
-  return `<div class="cpb-key-grid"><h3>${escapeHtml(CPB_BOOK_LABELS.a)}</h3><table class="cpb-key-tbl">${rows.join("")}</table></div>`;
+  return `<div class="cpb-key-grid"><h3>${escapeHtml(heading || CPB_BOOK_LABELS.a)}</h3><table class="cpb-key-tbl">${rows.join("")}</table></div>`;
 }
 function cpbMarkRuns(list, numbers, allocations) {
   const runs = [];
@@ -30522,6 +30523,11 @@ function cpbPsleCss() {
     .cpb-exam-page .cpb-lead { padding: 0 0 3mm; margin: 0 0 5mm; color: #000; border-color: #000; }
     .cpb-exam-page .cpb-lead p { font-size: 11pt; line-height: 1.3; }
     .cpb-exam-page .cpb-lead-marks { margin: 0; font-weight: normal; font-size: 11pt; }
+    /* 📅 Year by year: the booklet a run belongs to, above its instructions. */
+    .cpb-exam-page .cpb-lead-book { font-weight: 700; font-size: 11.5pt; letter-spacing: .3pt; text-transform: uppercase; margin: 0 0 2mm; padding: 1.5mm 3mm; border: 0.7pt solid #000; display: inline-block; }
+    /* 📗 The answer booklet's cover: the marks of each run, quieter. */
+    .cpb-cover-answers .cpb-cv-ab-marks { color: #444; }
+    .cpb-cover-answers .cpb-cv-ins-list li { margin-bottom: 3mm; }
     .cpb-exam-page .ws-chunk { position: relative; margin: 0 0 6mm; padding: 0 0 5mm 12mm; border-bottom: .7pt solid #000; }
     .cpb-exam-page[data-book="a"] .ws-chunk { border: 0; padding-bottom: 2mm; }
     .cpb-exam-page .ws-q-no { position: absolute; top: 0; left: 0; width: 10mm; font-size: 12pt; }
@@ -30554,9 +30560,11 @@ function cpbPaginateDocument() {
   const readyImages = [...source.querySelectorAll("img")].map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve());
   Promise.all([document.fonts ? document.fonts.ready : Promise.resolve(), ...readyImages]).then(() => {
     const groups = [...source.children];
-    function makePage(book, code, n, cover, blank) {
+    function makePage(book, code, n, cover, blank, written) {
       const page = document.createElement("section");
-      const margin = !cover && !blank && (book === "b" || book === "p2");
+      // A year-by-year section mixes MCQs with written answers, so it says
+      // for itself (data-margin) that its pages carry the margin.
+      const margin = !cover && !blank && (book === "b" || book === "p2" || !!written);
       page.className = "cpb-exam-page" + (cover ? " cpb-is-cover" : "") + (blank ? " cpb-is-blank" : "") + (margin ? " cpb-has-margin" : "");
       page.dataset.book = book;
       page.innerHTML = '<div class="cpb-page-number"></div><div class="cpb-page-body"></div><footer class="cpb-page-footer"><div class="cpb-page-turn"></div><div class="cpb-page-code"></div></footer>';
@@ -30573,13 +30581,14 @@ function cpbPaginateDocument() {
     }
     groups.forEach(group => {
       const book = group.dataset.book || "", code = group.dataset.code || "", pages = [];
+      const written = group.dataset.margin === "1";
       const cover = group.querySelector("[data-cpb-cover]");
       if (cover) {
         const page = makePage(book, code, 1, true);
         page.querySelector(".cpb-page-body").append(...cover.childNodes); pages.push(page);
       }
       let page, body;
-      const next = () => { page = makePage(book, code, pages.length + 1, false); pages.push(page); body = page.querySelector(".cpb-page-body"); };
+      const next = () => { page = makePage(book, code, pages.length + 1, false, false, written); pages.push(page); body = page.querySelector(".cpb-page-body"); };
       function put(item) {
         if (!body) next();
         body.appendChild(item);
@@ -30663,27 +30672,111 @@ function cpbPaginateDocument() {
     if (button) button.textContent = "Could not prepare paper — reopen preview";
   });
 }
+// 📘 THE YEAR'S COVER (v1.122.0). Year by year, every year is one section
+// with ONE cover, built from the same parts as the booklet covers: the head
+// (with the year and what is inside), the instructions, the Marks Obtained
+// table over that year's booklets, the name / class / date lines and the page
+// count the paginator fills in.
+function cpbYearCover(year, totals) {
+  const tt = totals || {}, onPaper = !!cpbMetaGet("mcqOnPaper");
+  const inside = [tt.nA ? "PAPER 1 BOOKLET A" : "", tt.nB ? "PAPER 1 BOOKLET B" : "", tt.nP2 ? "PAPER 2" : ""].filter(Boolean);
+  const ins = [
+    "Write your name and index number in the space provided.",
+    "Do not turn over the page until you are told to do so.",
+    "Follow all instructions carefully.",
+    "Answer all questions.",
+  ];
+  if (tt.nA) ins.push(onPaper ? "For Booklet A, write your answer in the box provided for each question." : "For Booklet A, shade your answers in the Optical Answer Sheet (OAS) provided.");
+  if (tt.nB || tt.nP2) ins.push("Use dark blue or black ball point pen to write your answers in the space provided for each question.", "Do not use correction tape / fluid / highlighter.");
+  if (tt.nP2 && (tt.nA || tt.nB)) ins.push("The use of calculators is allowed in Paper 2 ONLY.");
+  else ins.push(tt.nP2 ? "The use of calculators is allowed." : "The use of calculators is NOT allowed.");
+  const li = t => `<li>${escapeHtml(t).replace(/\bNOT\b/, "<b><u>NOT</u></b>").replace(/\bONLY\b/, "<b><u>only</u></b>")}</li>`;
+  const date = String(cpbMetaGet("date") || "").trim();
+  const classLabel = String(cpbMetaGet("classLabel") || "").trim() || "Class";
+  const n = (tt.nA || 0) + (tt.nB || 0) + (tt.nP2 || 0);
+  return `<section class="cpb-cover cpb-cover-year">
+    <div class="cpb-cv-head">
+      <div class="cpb-cv-org">${escapeHtml(cpbMetaGet("org"))}</div>
+      <div class="cpb-cv-exam">${escapeHtml([cpbMetaGet("exam"), year].filter(Boolean).join(" "))}</div>
+      <div class="cpb-cv-level">${escapeHtml(cpbMetaGet("level"))}</div>
+      <div class="cpb-cv-subject">${escapeHtml(cpbMetaGet("subject"))}</div>
+      <div class="cpb-cv-paper">${escapeHtml(String(year || ""))}</div>
+      <div class="cpb-cv-booklet">(${escapeHtml(inside.join(" · "))})</div>
+    </div>
+    <div class="cpb-cv-time"><b>${n} question${n === 1 ? "" : "s"} · ${Number(tt.total) || 0} marks</b></div>
+    <div class="cpb-cv-ins"><div class="cpb-cv-ins-h">INSTRUCTIONS TO CANDIDATES</div>
+      <ol class="cpb-cv-ins-list">${ins.map(li).join("")}</ol>
+    </div>
+    <div class="cpb-cv-marks-h">Marks Obtained</div>${cpbCoverMarksTable("b", tt)}
+    <div class="cpb-cv-name">
+      <div class="cpb-cv-name-line"><span class="cpb-cv-name-rule"></span><span class="cpb-cv-name-idx">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</span></div>
+      <div class="cpb-cv-class">${escapeHtml(classLabel)}: <span class="cpb-cv-class-rule"></span></div>
+      <div class="cpb-cv-date">Date : ${date ? `<u>${escapeHtml(date)}</u>` : `<span class="cpb-cv-date-rule"></span>`}</div>
+    </div>
+    <div class="cpb-cv-foot"><div class="cpb-cv-count" data-cpb-count></div></div>
+  </section>`;
+}
+// 📗 THE ANSWER BOOKLET'S COVER (v1.122.0). The same frame as a question
+// booklet's cover, so the two read as one set, but it says plainly that it
+// is the teacher's copy and lists what is inside, run by run, with the marks
+// each run carries. `rows` is [{ label, range, marks }]; there is no name
+// line, because nobody sits an answer booklet.
+function cpbAnswerBookletCover(rows, totals, year) {
+  const tt = totals || {};
+  const n = (tt.nA || 0) + (tt.nB || 0) + (tt.nP2 || 0);
+  const date = String(cpbMetaGet("date") || "").trim();
+  const list = (rows || []).map(r => `<li><b>${escapeHtml(r.label)}</b> — ${escapeHtml(r.range)} <span class="cpb-cv-ab-marks">(${Number(r.marks) || 0} mark${Number(r.marks) === 1 ? "" : "s"})</span></li>`).join("");
+  return `<section class="cpb-cover cpb-cover-answers">
+    <div class="cpb-cv-head">
+      <div class="cpb-cv-org">${escapeHtml(cpbMetaGet("org"))}</div>
+      <div class="cpb-cv-exam">${escapeHtml([cpbMetaGet("exam"), year].filter(Boolean).join(" "))}</div>
+      <div class="cpb-cv-level">${escapeHtml(cpbMetaGet("level"))}</div>
+      <div class="cpb-cv-subject">${escapeHtml(cpbMetaGet("subject"))}</div>
+      <div class="cpb-cv-paper">ANSWER BOOKLET</div>
+      <div class="cpb-cv-booklet">(TEACHER'S COPY)</div>
+    </div>
+    <div class="cpb-cv-time"><b>Answers to ${n} question${n === 1 ? "" : "s"} · ${Number(tt.total) || 0} marks</b>${date ? `<span>${escapeHtml(date)}</span>` : ""}</div>
+    <div class="cpb-cv-ins"><div class="cpb-cv-ins-h">IN THIS BOOKLET</div>
+      <ol class="cpb-cv-ins-list">${list}</ol>
+      <div class="cpb-cv-ins-note">Booklet A answers are a grid of option numbers. Booklet B and Paper 2 answers are listed by paper and question, with the working where it was given. Do not hand this booklet to candidates.</div>
+    </div>
+    <div class="cpb-cv-foot"><div class="cpb-cv-count" data-cpb-count></div></div>
+  </section>`;
+}
 async function cpbBuildPsleDocumentHtml(questions, title, opts) {
   const paper = opts.paper, groups = paper.groups || [], numbers = paper.numbers;
   const alloc = q => paper.allocations[q.id];
   const sum = list => list.reduce((n, q) => n + alloc(q), 0);
   const answerNumbers = {}, sources = [];
+  // 📘📗 (v1.122.0) Which booklets this print holds. Custom Paper passes
+  // neither flag and gets exactly what it always got: the question booklets,
+  // and the answer key (when asked for) at the back with no cover of its own.
+  const wantQuestions = paper.questionBooklet !== false;
+  const answerBooklet = !!paper.answerBooklet;
+  // Year by year only when the groups really carry years.
+  const byYear = !!paper.byYear && groups.length > 0 && groups.every(g => g.year != null && g.year !== "");
+  const yearLabel = g => byYear ? "PSLE " + g.year + " · " : "";
+  // Each group with the questions of it actually being printed.
+  const parts = groups.map(g => ({ g, list: g.questions.filter(q => questions.includes(q)) })).filter(p => p.list.length);
+  const totalsOf = ps => {
+    const t = { nA: 0, nB: 0, nP2: 0, a: 0, b: 0, p2: 0 };
+    ps.forEach(p => { const k = p.g.book === "a" ? "A" : p.g.book === "b" ? "B" : "P2"; t["n" + k] += p.list.length; t[p.g.book] += sum(p.list); });
+    t.total = t.a + t.b + t.p2;
+    return t;
+  };
   // What the sheet really holds, counted off the questions being printed —
   // this is what the Marks Obtained tables and the section leads say.
   const lists = {};
-  groups.forEach(g => { lists[g.book] = g.questions.filter(q => questions.includes(q)); });
-  const totals = {
-    nA: (lists.a || []).length, nB: (lists.b || []).length, nP2: (lists.p2 || []).length,
-    a: sum(lists.a || []), b: sum(lists.b || []), p2: sum(lists.p2 || []),
-  };
-  totals.total = totals.a + totals.b + totals.p2;
+  parts.forEach(p => { lists[p.g.book] = (lists[p.g.book] || []).concat(p.list); });
+  const totals = totalsOf(parts);
   const span = list => list.length === 1 ? "Question " + numbers[list[0].id] : "Questions " + numbers[list[0].id] + " to " + numbers[list[list.length - 1].id];
   const UNITS = " For questions which require units, give your answers in the units stated.";
   const WORKING = " Show your working clearly and write your answers in the spaces provided.";
-  for (const g of groups) {
-    const list = lists[g.book] || [];
-    if (!list.length) continue;
-    list.forEach(q => { answerNumbers[q.id] = CPB_BOOK_LABELS[g.book] + " · Q" + numbers[q.id]; });
+  // Every question is labelled for the key FIRST, so an answer booklet
+  // printed without its question booklet still names each answer properly.
+  parts.forEach(p => p.list.forEach(q => { answerNumbers[q.id] = yearLabel(p.g) + CPB_BOOK_LABELS[p.g.book] + " · Q" + numbers[q.id]; }));
+  // The runs of one booklet, with the section instructions above each.
+  const itemsFor = (g, list, heading) => {
     const runs = cpbMarkRuns(list, numbers, paper.allocations);
     // The section instructions, in the reference's own words:
     //   A   "Questions 1 to 10 carry 1 mark each. Questions 11 to 18 carry 2
@@ -30714,22 +30807,54 @@ async function cpbBuildPsleDocumentHtml(questions, title, opts) {
             + " show your working clearly and write your answers in the spaces provided. The number of marks available is shown in brackets [ ] at the end of each question or part-question." });
       }
     }
-    const items = batches.map(run => cpbLeadHtml(run.text, sum(run.list))
+    return batches.map((run, i) => cpbLeadHtml(run.text, sum(run.list), i === 0 ? heading : "")
       + run.list.map(q => wsQuestionChunkHtml(q, numbers[q.id], "", 0, !!paper.noBracketIds?.has(q.id), false,
         { book: g.book, marks: alloc(q), brackets: run.brackets, partMarks: run.brackets ? cpbPartMarks(q, alloc(q)) : null })).join("")).join("");
-    sources.push(`<section data-book="${g.book}" data-code="${escapeHtml(cpbPaperCode(g.book))}" data-range="${escapeHtml(span(list))}" data-next="${g.book === "a" && (lists.b || []).length ? "(Go on to Booklet B)" : "End of Paper"}"><div data-cpb-cover>${cpbPsleCover(g.book, totals)}</div><div data-cpb-items>${items}</div></section>`);
+  };
+  const years = byYear ? [...new Set(parts.map(p => String(p.g.year)))] : [];
+  if (wantQuestions && !byYear) {
+    for (const p of parts) {
+      const g = p.g, list = p.list;
+      sources.push(`<section data-book="${g.book}" data-code="${escapeHtml(cpbPaperCode(g.book))}" data-range="${escapeHtml(span(list))}" data-next="${g.book === "a" && (lists.b || []).length ? "(Go on to Booklet B)" : "End of Paper"}"><div data-cpb-cover>${cpbPsleCover(g.book, totals)}</div><div data-cpb-items>${itemsFor(g, list, "")}</div></section>`);
+    }
+  } else if (wantQuestions) {
+    // 📅 Year by year: one section and one cover per year, that year's
+    // booklets inside it in paper order (MCQs first), each opened by a
+    // heading naming it, so "Question 7" is never ambiguous on the page.
+    years.forEach((y, yi) => {
+      const mine = parts.filter(p => String(p.g.year) === y);
+      const items = mine.map(p => itemsFor(p.g, p.list, "PSLE " + y + " · " + CPB_BOOK_LABELS[p.g.book])).join("");
+      const written = mine.some(p => p.g.book !== "a");
+      const next = yi < years.length - 1 ? "(Go on to PSLE " + years[yi + 1] + ")" : "End of Paper";
+      sources.push(`<section data-book="year" data-year="${escapeHtml(y)}" data-margin="${written ? 1 : 0}" data-code="${escapeHtml("PSLE " + y)}" data-next="${escapeHtml(next)}"><div data-cpb-cover>${cpbYearCover(y, totalsOf(mine))}</div><div data-cpb-items>${items}</div></section>`);
+    });
   }
-  if (paper.tail) sources.push(`<section data-book="answers"><div data-cpb-items>${paper.tail}</div></section>`);
+  if (wantQuestions && paper.tail) sources.push(`<section data-book="answers"><div data-cpb-items>${paper.tail}</div></section>`);
   if (opts.withAnswers) {
     // Individual key entries can paginate, but a whole key is not forced into
     // one page. Paper labels disambiguate the restarted question numbers, and
-    // Booklet A is a grid of option numbers rather than eighteen list rows.
-    const aList = lists.a || [];
-    const rest = questions.filter(q => !aList.includes(q));
-    const grid = cpbMcqKeyHtml(aList, numbers);
-    const key = wsAnswerKeyHtml(rest, answerNumbers).replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "")
+    // Booklet A is a grid of option numbers rather than eighteen list rows —
+    // one grid per year when the paper is laid out year by year, since every
+    // year has its own Question 1.
+    const aParts = parts.filter(p => p.g.book === "a");
+    const aIds = new Set(aParts.flatMap(p => p.list.map(q => q.id)));
+    const keyOrder = byYear ? parts.flatMap(p => p.list) : questions;
+    const rest = keyOrder.filter(q => !aIds.has(q.id));
+    const grid = byYear
+      ? aParts.map(p => cpbMcqKeyHtml(p.list, numbers, "PSLE " + p.g.year + " · " + CPB_BOOK_LABELS.a)).join("")
+      : cpbMcqKeyHtml(lists.a || [], numbers);
+    let key = wsAnswerKeyHtml(rest, answerNumbers).replace(/^<section[^>]*>/, "").replace(/<\/section>$/, "")
       .replace(/(<p class="ws-ak-warn">[^<]*<\/p>)/, "$1" + grid);
-    sources.push(`<section data-book="key"><div data-cpb-items>${key}</div></section>`);
+    if (answerBooklet) {
+      // 📗 Its own booklet: a cover listing every run inside it, its own page
+      // numbers and footer, and an even page count like every other booklet.
+      key = key.replace(/<h2>[^<]*<\/h2>/, "<h2>Answers</h2>");
+      const rows = parts.map(p => ({ label: yearLabel(p.g) + CPB_BOOK_LABELS[p.g.book], range: span(p.list), marks: sum(p.list) }));
+      const coverYear = byYear ? "" : (paper.coverYear || cpbMetaGet("year") || "");
+      sources.push(`<section data-book="key" data-code="Answer Booklet" data-next="End of Answer Booklet"><div data-cpb-cover>${cpbAnswerBookletCover(rows, totals, coverYear)}</div><div data-cpb-items>${key}</div></section>`);
+    } else {
+      sources.push(`<section data-book="key"><div data-cpb-items>${key}</div></section>`);
+    }
   }
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>${wsPrintCss()}${cpbPsleCss()}</style></head>
     <body data-auto-print="${!!opts.autoPrint}">${opts.readOnly ? "" : `<div class="ws-printbar ws-noprint"><button class="ghost" onclick="window.close()">Close</button><button id="cpbPrintButton" disabled onclick="window.print()">Preparing pages…</button></div>`}
@@ -30738,8 +30863,10 @@ async function cpbBuildPsleDocumentHtml(questions, title, opts) {
 
 // The line a booklet — or a worksheet — opens with. Same shape and the same
 // print CSS either way, so an instruction reads as the same thing on both.
-function cpbLeadHtml(text, marks) {
-  return `<div class="cpb-lead"><p>${escapeHtml(text)}</p>`
+function cpbLeadHtml(text, marks, heading) {
+  // `heading` (year by year only) names the booklet the run belongs to. It is
+  // INSIDE the lead so the paginator keeps it with the first question.
+  return `<div class="cpb-lead">${heading ? `<div class="cpb-lead-book">${escapeHtml(heading)}</div>` : ""}<p>${escapeHtml(text)}</p>`
     + (marks ? `<div class="cpb-lead-marks">(${marks} marks)</div>` : "")
     + `</div>`;
 }
@@ -38641,7 +38768,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.121.0 · 2026-12-08";
+const APP_VERSION = "v1.122.0 · 2026-12-09";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)
@@ -60179,7 +60306,10 @@ window.cpbDraftDiscard = cpbDraftDiscard;
 //   overlay, `data-psle-*` attributes, never a topic name quoted into onclick.
 // =====================================================================
 var _psle = {
-  tab: "", search: "", sel: null, open: {}, showList: false, withKey: false,
+  tab: "", search: "", sel: null, open: {}, showList: false,
+  // 📘📗 What 📄 Export PDF prints (v1.122.0): which booklets, which
+  // questions, in what order. Read through psleExportClean every time.
+  exp: { questions: true, answers: false, only: "all", order: "kind" },
   progress: null, progressFor: "", progressBusy: false, progressErr: "",
   importYear: "", importPaper: "P1A", autoRan: false, autoBusy: false,
   editId: "", editDraft: null, fileSlot: null, fileSearch: "", bound: false,
@@ -60570,6 +60700,40 @@ function psleSheetTitle() {
   if (s.kind === "year") return "PSLE " + s.year + (s.paper ? " · " + (s.paper === "P1" ? "Paper 1" : pslePaper(s.paper).label) : "");
   return psleTopic(s.topic).name + (s.year ? " · PSLE " + s.year : " · PSLE");
 }
+// 📄 THE EXPORT CARD (v1.122.0). Which booklets (a question booklet and, for
+// a teacher, an answer booklet — each with its own cover), which questions
+// (all, MCQ only, open-ended only) and, when the sheet spans several years,
+// what order (MCQ first, or year by year). Every choice is read back through
+// psleExportClean, so what is shown is what will print.
+function psleExportCardHtml(entries) {
+  const counts = psleExportCounts(entries);
+  const c = psleExportClean(_psle.exp, psleCanManage());
+  const n = entries.length;
+  const chip = (act, key, label, on, off, title) => `<button type="button" class="psle-chip psle-exp-chip${on ? " on" : ""}" data-psle-act="${act}" data-v="${key}"${off ? " disabled" : ""}${title ? ` title="${escapeHtml(title)}"` : ""} aria-pressed="${on ? "true" : "false"}">${label}</button>`;
+  const onlyChips = PSLE_EXPORT_ONLY.map(o => {
+    const k = counts[o.key];
+    return chip("exp-only", o.key, `${escapeHtml(o.label)} <small>${k}</small>`, c.only === o.key, !k);
+  }).join("");
+  const orderChips = counts.years > 1 ? `<div class="psle-exp-row"><span class="psle-exp-label">Order</span><div class="psle-exp-chips">${
+    PSLE_EXPORT_ORDERS.map(o => chip("exp-order", o.key, escapeHtml(o.label), c.order === o.key, false, o.blurb)).join("")}</div></div>` : "";
+  const books = psleCanManage() ? `<div class="psle-exp-row"><span class="psle-exp-label">Booklets</span><div class="psle-exp-chips">
+      <label class="psle-exp-tick"><input type="checkbox" data-psle-input="exp-questions"${c.questions ? " checked" : ""}> 📘 Question booklet</label>
+      <label class="psle-exp-tick"><input type="checkbox" data-psle-input="exp-answers"${c.answers ? " checked" : ""}> 📗 Answer booklet</label>
+    </div></div>` : "";
+  const what = c.questions && c.answers ? "A question booklet and an answer booklet, each with its own cover."
+    : c.answers ? "The answer booklet alone, with its own cover." : "The real exam layout — covers, booklets and marks.";
+  return `<div class="psle-action psle-action-exp${n ? "" : " is-off"}">
+      <span class="psle-action-icon" aria-hidden="true">📄</span>
+      <span class="psle-action-title">Export PDF</span>
+      <span class="psle-action-blurb">${escapeHtml(what)} Choose “Save as PDF” in the print window.</span>
+      <div class="psle-exp-ctl">
+        ${books}
+        <div class="psle-exp-row"><span class="psle-exp-label">Questions</span><div class="psle-exp-chips">${onlyChips}</div></div>
+        ${orderChips}
+        <div class="psle-exp-go"><button type="button" class="btn btn-primary btn-sm" data-psle-act="pdf"${n ? "" : " disabled"}>📄 Export PDF</button></div>
+      </div>
+    </div>`;
+}
 function psleRenderSheet() {
   const host = $("psleSheetBody"), titleEl = $("psleSheetTitle");
   const s = _psle.sel;
@@ -60618,8 +60782,7 @@ function psleRenderSheet() {
           <button type="button" class="btn btn-primary btn-sm" data-psle-act="exam"${n ? "" : " disabled"}>Start the clock</button>
         </span>
       </div>
-      ${action("pdf", "📄", "Export PDF", "The real exam layout — covers, booklets and marks. Choose “Save as PDF” in the print window.",
-        psleCanManage() ? `<label class="psle-key-tick" data-psle-stop><input type="checkbox" data-psle-input="with-key"${_psle.withKey ? " checked" : ""}> answer key at the back</label>` : "")}
+      ${psleExportCardHtml(entries)}
       ${action("list", "📋", _psle.showList ? "Hide the questions" : "See the questions", "Read each one, practise it alone" + (psleCanManage() ? ", or fix its details." : "."))}
       ${psleCanManage() ? action("edit-all", "✏️", "Edit the questions", "Open them in the editor one after another — 💾 Save & next walks the whole " + (s.kind === "year" ? "paper" : "list") + ", and you come back here when you stop.") : ""}
     </div>
@@ -60661,27 +60824,37 @@ function psleStartExam(entries, label, minutes) {
   psleTimerShow();
   toast(`⏱ ${mins} minutes on the clock — good luck!`, "success");
 }
-async function psleExport(entries, title, withKey) {
-  const plan = pslePrintPlan(entries);
+async function psleExport(entries, title, choice) {
+  // An older caller may still hand a bare "with key" flag.
+  const c = psleExportClean(typeof choice === "boolean" ? { answers: choice } : choice, canManageQuestions());
+  const picked = psleExportFilter(entries, c.only);
+  if (!picked.length) {
+    toast(c.only === "mcq" ? "There are no MCQs on this sheet to print" : c.only === "open" ? "There are no open-ended questions on this sheet to print" : "Nothing to print here yet", "error");
+    return;
+  }
+  const plan = pslePrintPlan(picked, { order: c.order });
   if (!plan.list.length) { toast("Nothing to print here yet", "error"); return; }
   const w = window.open("", "_blank");
   if (!w) { toast("Please allow pop-ups so the paper can open", "error"); return; }
   w.document.write('<!doctype html><meta charset="utf-8"><title>Preparing…</title><body style="font-family:Arial,sans-serif;padding:28px;color:#555;">Preparing the paper…</body>');
-  const year = [...new Set(entries.map(e => e.meta.year))];
+  const year = [...new Set(picked.map(e => e.meta.year))];
   // The exam printer reads its cover wording from Custom Paper's meta. It is
   // borrowed for this ONE synchronous build and put back — the teacher's own
   // half-built paper on that page must not come back wearing "PSLE".
   const saved = cpbMeta;
   cpbMeta = Object.assign({}, CPB_META_DEFAULTS, {
     exam: "PSLE PAST PAPER", year: year.length === 1 ? year[0] : "", level: "PRIMARY 6", subject: "MATHEMATICS",
-    code: "", code2: "", classLabel: "Class", date: "", mcqOnPaper: true, answerSheet: false, answerKey: !!withKey,
+    code: "", code2: "", classLabel: "Class", date: "", mcqOnPaper: true, answerSheet: false, answerKey: !!c.answers,
   });
   let html = "";
   try {
-    html = await wsBuildDocumentHtml(plan.list, title, {
-      cover: false, fields: false, withQr: false, withAnswers: !!withKey && canManageQuestions(),
-      paper: { psle: true, groups: plan.groups.map(g => ({ book: g.book, questions: g.questions })),
-        numbers: plan.numbers, allocations: plan.allocations, noBracketIds: null, tail: "" },
+    html = await wsBuildDocumentHtml(plan.list, psleExportTitle(title, c), {
+      cover: false, fields: false, withQr: false, withAnswers: !!c.answers && canManageQuestions(),
+      paper: { psle: true, groups: plan.groups.map(g => ({ book: g.book, questions: g.questions, year: g.year })),
+        numbers: plan.numbers, allocations: plan.allocations, noBracketIds: null, tail: "",
+        // 📘📗 Each booklet chosen opens on its own cover; 📅 year by year
+        // gives every year its own section.
+        questionBooklet: c.questions, answerBooklet: !!c.answers, byYear: !!plan.byYear },
     });
   } catch (e) {
     console.error("psle export", e);
@@ -61411,7 +61584,9 @@ function psleBindOnce() {
     if (act === "sheet-diff") { s.diff = b.dataset.diff; _psle.examMinutes = 0; return psleRenderSheet(); }
     if (act === "practise") return pslePractise(entries, psleSheetTitle());
     if (act === "exam") return psleStartExam(entries, psleSheetTitle(), _psle.examMinutes || psleExamMinutes(entries));
-    if (act === "pdf") return psleExport(entries, psleSheetTitle(), _psle.withKey);
+    if (act === "pdf") return psleExport(entries, psleSheetTitle(), _psle.exp);
+    if (act === "exp-only") { _psle.exp = Object.assign({}, _psle.exp, { only: b.dataset.v }); return psleRenderSheet(); }
+    if (act === "exp-order") { _psle.exp = Object.assign({}, _psle.exp, { order: b.dataset.v }); return psleRenderSheet(); }
     if (act === "list") { _psle.showList = !_psle.showList; return psleRenderSheet(); }
     if (act === "copy-link") return psleCopyLink(s.kind === "year" ? { view: "year", year: s.year, paper: s.paper } : { view: "topic", topic: s.topic });
   };
@@ -61420,7 +61595,13 @@ function psleBindOnce() {
     if (!el) return;
     const k = el.dataset.psleInput;
     if (k === "exam-mins") _psle.examMinutes = Math.max(5, Math.min(300, Number(el.value) || 0));
-    else if (k === "with-key") _psle.withKey = !!el.checked;
+    else if ((k === "exp-questions" || k === "exp-answers") && e.type === "change") {
+      const next = Object.assign({}, _psle.exp, { [k === "exp-questions" ? "questions" : "answers"]: !!el.checked });
+      // One booklet must stay ticked — an export of nothing is not a choice.
+      if (!next.questions && !(next.answers && psleCanManage())) { el.checked = true; toast("Keep at least one booklet ticked", ""); return; }
+      _psle.exp = next;
+      return psleRenderSheet();
+    }
     else if (k === "import-year" || k === "import-paper") {
       if (k === "import-year") _psle.importYear = el.value; else _psle.importPaper = el.value;
       // A different paper starts counting from ITS first free number.
@@ -61636,7 +61817,7 @@ function psleViewSnapshot(editedId) {
     sel: sheetOpen ? JSON.parse(JSON.stringify(_psle.sel)) : null,
     showList: !!_psle.showList,
     open: Object.assign({}, _psle.open || {}),
-    withKey: !!_psle.withKey,
+    exp: Object.assign({}, _psle.exp),
     examMinutes: _psle.examMinutes || 0,
     manageShowAll: !!_psle.manageShowAll,
     addMode: _psle.addMode || "",
@@ -61749,7 +61930,7 @@ function psleRestoreView(snap) {
   _psle.search = s.search || "";
   _psle.open = Object.assign({}, s.open || {});
   _psle.showList = !!s.showList;
-  _psle.withKey = !!s.withKey;
+  if (s.exp) _psle.exp = Object.assign({}, s.exp);
   _psle.examMinutes = s.examMinutes || 0;
   _psle.manageShowAll = !!s.manageShowAll;
   if (s.addMode) _psle.addMode = s.addMode;

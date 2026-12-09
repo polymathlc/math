@@ -147,6 +147,23 @@ button.psle-action:hover:not(:disabled) { transform: translateY(-1px); box-shado
 .psle-exam-mins input { width: 74px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; font: inherit; background: var(--surface); color: var(--text); }
 .psle-untried { display: flex; flex-wrap: wrap; gap: 8px; }
 .psle-insight-pill small { opacity: 0.6; margin-left: 2px; }
+/* 📄 The export card (v1.122.0): booklets, which questions, and the order. */
+.psle-action-exp { cursor: default; }
+.psle-action-exp .psle-action-icon { background: #fff3e0; grid-row: span 3; }
+.psle-exp-ctl { grid-column: 2; display: grid; gap: 10px; margin-top: 12px; }
+.psle-exp-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; }
+.psle-exp-label { font-size: 0.76rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.psle-exp-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.psle-exp-chip { font-size: 0.78rem; }
+.psle-exp-chip small { opacity: 0.65; margin-left: 4px; }
+.psle-exp-chip:disabled { opacity: 0.45; cursor: default; }
+.psle-exp-tick { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--text); padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); cursor: pointer; }
+.psle-exp-tick input { -webkit-appearance: auto; appearance: auto; width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
+.psle-exp-go { display: flex; justify-content: flex-start; margin-top: 2px; }
+.psle-action-exp.is-off .psle-exp-ctl { pointer-events: none; }
+@media (max-width: 560px) {
+  .psle-exp-row { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
 .psle-key-tick { grid-column: 2; display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-muted); margin-top: 6px; cursor: pointer; }
 .psle-key-tick input { -webkit-appearance: auto; appearance: auto; width: 15px; height: 15px; accent-color: var(--primary); }
 .psle-sheet-rows { margin-top: 18px; }

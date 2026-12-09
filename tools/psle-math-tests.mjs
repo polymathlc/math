@@ -245,6 +245,61 @@ test('print plan: one sitting keeps its numbers, a mixed set is renumbered', () 
   assert.deepEqual([mixed.numbers['19a2'], mixed.numbers['22a3'], mixed.numbers['19p2'], mixed.numbers['20p5']], [1, 2, 1, 2]);
 });
 
+test('print plan year by year: one section per year, MCQs first in each, its own numbers', () => {
+  const ix = P.psleBuildIndex(bank(), { loOf, now: NOW });
+  const circles = P.psleEntriesFor(ix, { topic: 'circles' });
+  const plan = P.pslePrintPlan(circles, { order: 'year' });
+  assert.equal(plan.byYear, true);
+  assert.deepEqual(plan.groups.map(g => g.year + ':' + g.book), ['2019:a', '2019:p2', '2020:p2', '2022:a'], 'oldest year first, booklet order inside a year');
+  assert.deepEqual(plan.list.map(x => x.id), ['19a2', '19p2', '20p5', '22a3'], 'the list is in print order');
+  assert.equal(plan.keepNumbers, true, 'every year here has its own slots, so the paper numbers stand');
+  assert.deepEqual([plan.numbers['19a2'], plan.numbers['19p2'], plan.numbers['20p5'], plan.numbers['22a3']], [2, 2, 5, 3]);
+  assert.equal(plan.allocations['22a3'], 1);
+  // A year with an unknown slot is renumbered on its own: P1 runs, P2 restarts.
+  const loose = circles.map(e => e.id === '19p2' ? Object.assign({}, e, { meta: Object.assign({}, e.meta, { n: 0 }) }) : e);
+  const lp = P.pslePrintPlan(loose, { order: 'year' });
+  assert.deepEqual([lp.numbers['19a2'], lp.numbers['19p2'], lp.numbers['22a3']], [1, 1, 3], '2019 is renumbered, 2022 keeps its Q3');
+  assert.equal(lp.keepNumbers, false);
+  // One year is the same paper either way.
+  const one = P.pslePrintPlan(P.psleEntriesFor(ix, { year: 2019 }), { order: 'year' });
+  assert.equal(one.byYear, false);
+  assert.deepEqual(one.groups.map(g => g.book), ['a', 'b', 'p2']);
+  // An unknown order is the default.
+  assert.equal(P.pslePrintPlan(circles, { order: 'sideways' }).byYear, false);
+  assert.equal(P.pslePrintPlan(circles).byYear, false, 'no order → MCQ first, as before');
+});
+
+test('export choice: booklets, MCQ / open-ended filter, order — one door', () => {
+  assert.deepEqual(P.psleExportClean(null, true), { questions: true, answers: false, only: 'all', order: 'kind' });
+  assert.deepEqual(P.psleExportClean({ questions: false, answers: true, only: 'MCQ', order: 'year' }, true), { questions: false, answers: true, only: 'mcq', order: 'year' });
+  assert.deepEqual(P.psleExportClean({ questions: false, answers: true }, false), { questions: true, answers: false, only: 'all', order: 'kind' }, 'a pupil never gets an answer booklet, and an export is never empty');
+  assert.equal(P.psleExportClean({ questions: false, answers: false }, true).questions, true, 'both off → the question booklet');
+  assert.equal(P.psleExportClean({ only: 'essays', order: 'random' }, true).only, 'all');
+  assert.equal(P.psleExportClean({ order: 'random' }, true).order, 'kind');
+  const ix = P.psleBuildIndex(bank(), { loOf, now: NOW });
+  const all = P.psleEntriesFor(ix, {});
+  assert.deepEqual(P.psleExportFilter(all, 'mcq').map(e => e.id).sort(), ['19a1', '19a2', '20a1', '22a3']);
+  assert.ok(P.psleExportFilter(all, 'open').every(e => e.meta.paper !== 'P1A'));
+  assert.equal(P.psleExportFilter(all, 'open').length + P.psleExportFilter(all, 'mcq').length, all.length);
+  assert.equal(P.psleExportFilter(all, 'whatever').length, all.length);
+  assert.deepEqual(P.psleExportCounts(all), { all: 9, mcq: 4, open: 5, years: 4 });
+  assert.equal(P.psleExportTitle('PSLE 2019', {}), 'PSLE 2019');
+  assert.equal(P.psleExportTitle('PSLE 2019', { only: 'mcq', answers: true }), 'PSLE 2019 · MCQ only · Question & answer booklets');
+  assert.equal(P.psleExportTitle('Circles · PSLE', { questions: false, answers: true, only: 'open' }), 'Circles · PSLE · Open-ended only · Answer booklet');
+});
+
+test('the export card is wired into the page', () => {
+  for (const name of ['PSLE_EXPORT_ONLY', 'PSLE_EXPORT_ORDERS', 'psleExportClean', 'psleExportFilter', 'psleExportCounts', 'psleExportTitle'])
+    assert.match(html, new RegExp('import \\{[^}]*\\b' + name + '\\b[^}]*\\} from "\\./psle-math\\.js'), name + ' is imported');
+  assert.match(html, /function psleExportCardHtml\(entries\)/);
+  assert.match(html, /data-psle-input="exp-questions"/);
+  assert.match(html, /data-psle-input="exp-answers"/);
+  assert.match(html, /questionBooklet: c\.questions, answerBooklet: !!c\.answers, byYear: !!plan\.byYear/);
+  assert.match(html, /withAnswers: !!c\.answers && canManageQuestions\(\)/, 'only a teacher\'s browser prints answers');
+  assert.ok(!/data-psle-input="with-key"/.test(html), 'the old single tick is gone');
+  assert.match(css, /\.psle-exp-row/);
+});
+
 test('the exam clock', () => {
   const e = (paper, marks, year = '2019') => ({ meta: { year, paper }, marks });
   const p1 = Array.from({ length: 30 }, (_, i) => e(i < 18 ? 'P1A' : 'P1B', i < 10 ? 1 : 2));
@@ -504,7 +559,7 @@ test('the add card: one door, visible pickers, drops anywhere, paste, and a live
 test('APP_VERSION was bumped for adding questions', () => {
   const v = html.match(/const APP_VERSION = "v(\d+)\.(\d+)\.(\d+)/);
   assert.ok(v && (Number(v[1]) > 1 || Number(v[2]) >= 114), 'v1.114.0 or later');
-  assert.match(html, /psle-math\.js\?v=2/);
+  assert.match(html, /psle-math\.js\?v=[2-9]/);
   assert.match(html, /psle-math\.css\?v=[2-9]/);
 });
 
