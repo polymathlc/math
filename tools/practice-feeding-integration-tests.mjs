@@ -8,6 +8,7 @@ import * as variety from '../practice-variety.js';
 import { signature as mathImportSignature } from '../rapid-import/functions/core.js';
 import { createStudentQuestionHistory } from '../student-question-history.js';
 import { pirateRiftScope } from '../pirate-rift-portal.js';
+import { syllabusHideReason, syllabusPromptRule } from '../syllabus-hide.js';   // 🚫 the real out-of-syllabus rule (v1.123.0)
 
 // Execute the shipping integration helpers with real policies. Only browser,
 // Firebase and the existing explicit generation service are boundary stubs.
@@ -31,6 +32,7 @@ function fixture(bank = [question('a')], options = {}) {
     return elements.get(id);
   };
   const c = vm.createContext({ ...mastery, ...quality, ...variety, mathImportSignature, Date, Map, Set,
+    syllabusHideQ: q => syllabusHideReason(q), syllabusVisible: l => (l || []).filter(q => !syllabusHideReason(q)), syllabusSweep: () => 0, syllabusPromptRule, 
     console: { warn: noop, error: noop }, currentUser: { uid: 'alice', role: 'student' },
     questionBank: bank, studentProgress: {}, studentLearningProfile: {}, studentLevel: 'P4',
     qIndex: 0, _practiceManual: false, _practiceManualIds: null, _practiceExhausted: false, videoOnlyFilter: false,

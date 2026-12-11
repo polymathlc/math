@@ -5179,6 +5179,36 @@ body.role-employee #emailBellBtn { display: none !important; }
 .wk-hist-body .wk-empty { padding-top: 14px; }
 @media (max-width: 640px) { .wk-card { padding: 22px 18px; } .wk-clock { font-size: 2.4rem; } .wk-stats, .wk-totals { gap: 22px; } }
 @media (prefers-reduced-motion: reduce) { .wk-chip.on .wk-chip-dot, .wk-pulse { animation: none; } }
+
+/* 🚫 OUT OF SYLLABUS — the note above the Bank / Vetting lists and the hidden list */
+.sylh-note { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 980px;
+  margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; background: #FFF8EC;
+  border: 1px solid #F3D9A8; color: #6B4A12; line-height: 1.55; }
+.sylh-note-icon { font-size: 1.25rem; }
+.sylh-note-text { flex: 1; min-width: 220px; font-size: 0.92rem; }
+.sylh-lead { margin: 0 0 16px; line-height: 1.6; color: var(--text-muted); }
+.sylh-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.sylh-tab { border: 1px solid var(--border); background: var(--surface, #fff); color: var(--text);
+  border-radius: 999px; padding: 7px 14px; font-size: 0.86rem; cursor: pointer; }
+.sylh-tab.on { background: #2E7D32; border-color: #2E7D32; color: #fff; }
+.sylh-count { display: inline-block; min-width: 1.6em; padding: 0 6px; margin-left: 4px; border-radius: 999px;
+  background: rgba(0,0,0,0.08); font-size: 0.78rem; text-align: center; }
+.sylh-tab.on .sylh-count { background: rgba(255,255,255,0.25); }
+.sylh-search { width: 100%; padding: 10px 14px; margin-bottom: 12px; border-radius: 10px;
+  border: 1px solid var(--border); font-size: 0.92rem; }
+.sylh-list { display: flex; flex-direction: column; gap: 10px; max-height: 56vh; overflow: auto; padding-right: 4px; }
+.sylh-row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px;
+  border: 1px solid var(--border); background: var(--surface, #fff); }
+.sylh-main { flex: 1; min-width: 0; }
+.sylh-title { font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.sylh-meta { margin-top: 4px; font-size: 0.82rem; color: var(--text-muted); }
+.sylh-why { margin-top: 6px; font-size: 0.82rem; color: #8A5A00; overflow-wrap: anywhere; }
+.sylh-act { flex: none; }
+.sylh-foot { margin: 14px 0 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.55; }
+@media (max-width: 600px) {
+  .sylh-row { flex-direction: column; align-items: stretch; }
+  .sylh-act .btn { width: 100%; }
+}
 </style>
 <link rel="stylesheet" href="arcade-ui.css?v=2">
 <link rel="stylesheet" href="consult-answer.css?v=1">
@@ -5194,7 +5224,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.122.0"></script>
+<script src="explanation-apps.js?v=1.123.0"></script>
 </head>
 <body>
 
@@ -5695,6 +5725,9 @@ arcadeSyncOpen();
     <!-- ================= BANK PAGE (admin) ================= -->
     <div class="page" id="page-bank">
       <div class="page-head"><h3>Question Bank</h3><p>All questions your students will practise. Switch to the grid to pick questions by eye, then build a worksheet from them. <span id="bankCount"></span></p></div>
+      <!-- 🚫 Out of syllabus: how many Speed questions are set aside, and the
+           way in to see them. Painted by syllabusPaintNotes. -->
+      <div class="sylh-note" id="bankHiddenNote" style="display:none;"></div>
       <div class="card card-pad">
         <div class="bank-filter-bar">
           <input id="bankSearch" type="search" class="bank-search" autocomplete="off"
@@ -5774,6 +5807,7 @@ arcadeSyncOpen();
         <button class="btn btn-ghost" id="vettingApproveAllBtn" title="Send every question in this list to the question bank">✅ Approve all</button>
         <button class="btn btn-danger" id="vettingDeleteAllBtn" title="Send every question in this list to the 🗑️ Bin — you can restore them there for 7 days">🗑 Delete all</button>
       </div>
+      <div class="sylh-note" id="vetHiddenNote" style="display:none;"></div>
       <div class="card card-pad">
         <!-- Bulk-delete bar: how many are ticked and the buttons that act on
              them. Built by vetRenderBulkBar so it cannot disagree with the cards. -->
@@ -6584,6 +6618,19 @@ arcadeSyncOpen();
      of what differs. The one destructive action (loading the original into the
      editor) lives in the foot, behind its own confirm, and is hidden when there
      is no draft to lose. -->
+<!-- 🚫 Out of syllabus: every question set aside because its topic (Speed)
+     is no longer taught. Hidden, never deleted; ↩ Show this one for a false
+     match. Built by syllabusRenderHidden. -->
+<div class="overlay" id="syllabusHiddenOverlay">
+  <div class="overlay-card wide">
+    <div class="overlay-head"><h3>🚫 Hidden — out of the syllabus</h3><button class="close" data-close="syllabusHiddenOverlay">×</button></div>
+    <div class="overlay-body" id="syllabusHiddenBody"></div>
+    <div class="overlay-foot">
+      <button class="btn btn-ghost" data-close="syllabusHiddenOverlay">Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="dupCompareOverlay">
   <div class="overlay-card wide">
     <div class="overlay-head"><h3>⇄ Are these the same question?</h3><button class="close" data-close="dupCompareOverlay">×</button></div>
@@ -7229,6 +7276,9 @@ import { PSLE_PAPERS, PSLE_DIFFS, PSLE_TOPICS, pslePaper, psleOf, psleClean, psl
   psleSearch, psleEditValidate, psleParseHash, psleHash, psleYearOptions, psleNowYear, psleDiffInfo,
   psleFileKind, psleSplitFiles, psleImportTarget, psleTakenNumbers, psleNextNumber, psleShotNumbers, psleShotMeta, psleSlotHolder, psleShotSummary,
   PSLE_EXPORT_ONLY, PSLE_EXPORT_ORDERS, psleExportClean, psleExportFilter, psleExportCounts, psleExportTitle } from "./psle-math.js?v=3";
+// 🚫 Topics taken out of the syllabus (Speed) — the ONE rule for what is hidden. See 🚫 OUT OF SYLLABUS.
+import { SYLLABUS_HIDDEN_TOPICS, SYLLABUS_SHOW_FIELD, syllabusHideReason, syllabusHidden, syllabusPartition, syllabusReasonText,
+  syllabusActiveTopics, syllabusPruneTree, syllabusPromptRule } from "./syllabus-hide.js?v=1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   updateProfile, GoogleAuthProvider, signInWithPopup, signOut, signInAnonymously, browserPopupRedirectResolver }
@@ -9406,6 +9456,9 @@ function _studentFlaggedQuestion(q) {
   return questionHasUnresolvedStudentFlag(q, flags && flags[q && q.id]);
 }
 function _studentFeedCandidates(candidates, options = {}) {
+  // 🚫 Out of syllabus (Speed): never a candidate for anybody — practice, the
+  // games, an AI-generated weakness question, a manual pick.
+  candidates = (candidates || []).filter(q => q && !syllabusHideQ(q));
   if (canManageQuestions()) return { questions: candidates.filter(Boolean), skipped: 0, reasons: [] };
   if (!options.manual && !_studentHistoryReady()) return { questions: [], skipped: candidates.length, reasons: ['history-unavailable'] };
   const context = options.context || _studentFeedContext();
@@ -10616,6 +10669,9 @@ async function loadStudentGeneratedQuestions(uid) {
     const snap = await getDocs(collection(db, "users", uid, "generatedPracticeQuestions"));
     snap.forEach(d => studentGeneratedQuestions.push(Object.assign({ id: d.id }, d.data())));
     studentGeneratedQuestions.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    // 🚫 An AI practice question written on Speed before it left the syllabus
+    // is not brought back into the pupil's practice.
+    studentGeneratedQuestions = syllabusVisible(studentGeneratedQuestions);
     const seen = new Set(questionBank.map(q => q.id));
     studentGeneratedQuestions.forEach(q => { if (q && q.id && !seen.has(q.id)) { questionBank.push(q); seen.add(q.id); } });
   } catch (e) { console.warn("generated practice load", e); }
@@ -10825,6 +10881,7 @@ async function generateWeaknessPractice() {
       `The student is in ${requestedLevel}. Use only mathematics at ${requestedLevel} or below; never introduce a later school topic. Use gentle difficulty around ${targetFit.target} for this skill. Return the actual school level in "level".\n` +
       `Create a fresh question that practises the target weakness with different numbers and wording from previous questions. ` +
       `Keep it suitable for worksheet working, no image or diagram required, and make sure the answer and marking guide are correct. ` +
+      `${syllabusPromptRule()} ` +
       `For "topics", use the specific content topic only (e.g. Fractions, Ratio, Geometry) — never the generic label "Problem Solving". For "concept", use a specific private teacher-only method/concept label only when one clearly applies, or leave it empty; do not use the generic label "Model Method".\n\n` +
       `Return ONLY valid JSON in this exact shape: {"title":"<short title>","level":"<e.g. P5>","topics":["<topic>"],"concept":"<private concept>",` +
       `"questionText":"<full question text>","expected":"<final answer with units>","markingGuide":"<worked solution and method marks>"}`;
@@ -10833,6 +10890,7 @@ async function generateWeaknessPractice() {
     const q = questionFromWeaknessAi(data, target);
     if (!q.expected || !q.markingGuide) throw new Error("AI generated an incomplete question");
     if (!currentUser || currentUser.uid !== studentUid || studentLevel !== requestedLevel) return;
+    if (syllabusHideQ(q)) throw new Error("The AI wrote a " + syllabusHideQ(q).label.toLowerCase() + " question, which is no longer in the syllabus. It has not been added — try again.");
     if (!_studentFeedCandidates([q]).questions.length) throw new Error("The generated question is not suitable for your current school level and mastery. It has not been added.");
     await setDoc(doc(db, "users", currentUser.uid, "generatedPracticeQuestions", q.id), q);
     studentGeneratedQuestions.unshift(q);
@@ -11083,7 +11141,7 @@ const grandLinePortal = installGrandLinePortal({
   getRiftFrame:()=>document.querySelector('.pirate-rift-portal iframe'),notify:message=>showToast(message,'error'),
   ...createGrandLineMathAdapter({
     awardPoints:rpgAwardGameQuestion,
-    getBank:()=>questionBank.map(q=>({...q,practiceQuality:_studentQualitySummary(q,true)})),
+    getBank:()=>syllabusVisible(questionBank).map(q=>({...q,practiceQuality:_studentQualitySummary(q,true)})),
     getProgress:()=>studentProgress,getProfile:()=>studentLearningProfile,getServed:_tcgServedLoad,
     historyReady:_studentHistoryEnsure,claimQuestions:_studentHistoryClaim,hasSeen:_studentHistorySeen,isCurrent:ctx=>grandLinePortal.isCurrent(ctx),
     markShown:q=>_tcgServedMark(q.id),
@@ -11104,7 +11162,7 @@ window.openGrandLine=()=>(_isEmployee() ? undefined : grandLinePortal.open());
 
 // Hades beta uses the released bank, profile level and authenticated MCQ marking.
 const hadesMathBeta = installHadesMathBeta({
-  getUser: () => currentUser, getLevel: () => studentLevel, getBank: () => questionBank.map(q => ({ ...q, practiceQuality: _studentQualitySummary(q, true) })),
+  getUser: () => currentUser, getLevel: () => studentLevel, getBank: () => syllabusVisible(questionBank).map(q => ({ ...q, practiceQuality: _studentQualitySummary(q, true) })),
   keysAvailable: () => _studentPrivateKeysLoaded, getSyllabus: _studentSyllabus,
   getProgress: () => studentProgress, getProfile: () => studentLearningProfile,
   getServed: _tcgServedLoad, markShown: q => _tcgServedMark(q.id),
@@ -12762,6 +12820,7 @@ function navigateTo(page) {
   hadesMathBeta.close();
   pirateRiftPortal.close();
   grandLinePortal.close();
+  syllabusSweep();   // 🚫 every page starts from lists with no out-of-syllabus question in them
   _practiceViewEpoch++;
   // My Worksheets is deliberately NOT on this list: a student's own saved
   // worksheets are their own documents, and reprinting one is the whole point.
@@ -13259,6 +13318,7 @@ async function loadBank(uid) {
   questionBank = [];
   lockedQuestions = {};
   foundationQuestions = {};
+  _syllabusHiddenBank = new Map();   // 🚫 rebuilt by this load
   _studentPrivateKeysLoaded = false;
   const needsSplit = [];
   try {
@@ -13273,6 +13333,12 @@ async function loadBank(uid) {
       // The TEACHER's migration: an employee's load reads the bank and never
       // re-saves the whole of it behind their back.
       if (_isAdmin() && !clientAdminFallback && (QUESTION_KEY_FIELDS.some(f => q[f]) || leaksBlockAnswer)) needsSplit.push(q.id);
+      // 🚫 OUT OF SYLLABUS — a pupil's browser drops a Speed question before
+      // ANY of the gates below, so it is not even a 🔒 locked row or a held
+      // foundational step. An author keeps it (keys merged below) and the
+      // sweep at the end of this load sets it aside, so ↩ Show this one can
+      // bring back a complete question.
+      if (!canManageQuestions() && syllabusHideQ(q)) { _syllabusHiddenBank.set(String(q.id), q); return; }
       // ⏳ THE RELEASE GATE, and the only one there is. A question a ⚡ Rapid
       // add batch scheduled for a future date is not loaded for a STUDENT at
       // all, so nothing downstream — practice, worksheets, the games, Snap &
@@ -13331,10 +13397,246 @@ async function loadBank(uid) {
     }
     questionBank.sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
   } catch (e) { console.warn("bank load", e); }
+  syllabusSweepAfterLoad();   // 🚫 Speed is out of the syllabus — set aside, never deleted
 }
 function isPermissionError(e) {
   return String((e && e.code) || "") === "permission-denied" || /permission|insufficient|PERMISSION_DENIED/i.test(String((e && e.message) || ""));
 }
+// =====================================================================
+// 🚫 OUT OF SYLLABUS — Speed is hidden everywhere (v1.123.0)
+//
+// Speed is no longer in the Primary Mathematics syllabus, so every speed
+// question is SET ASIDE when it is loaded and appears nowhere: the Question
+// Bank, 📋 Vetting, practice, worksheets (a saved sheet prints without it),
+// 🎓 PSLE Papers, Snap & Mark, the games and their built-in question set, the
+// 📐 Syllabus map and its pickers. What "a speed question" is lives in ONE
+// place, `syllabus-hide.js` (objective tag P6.RS.*, a Speed topic label, or
+// the word "speed" / a speed unit in the question's own wording), so a speed
+// question added LATER — Rapid add, a PDF page, a hand-typed one — is caught
+// by the same rule with nobody tagging it.
+//
+// NOTHING IS DELETED OR REWRITTEN. The documents stay in Firestore exactly as
+// they were; they are held in `_syllabusHiddenBank` / `_syllabusHiddenVetting`
+// for this session, and the teacher can see them all under 🚫 Hidden on the
+// Question Bank and 📋 Vetting pages. "↩ Show this one" stores
+// `syllabusShow: true` (public half — it is not an answer) for a false match;
+// bringing the whole topic back is `enabled: false` on its row in
+// syllabus-hide.js.
+//
+// `syllabusSweep()` is the ONE move from the live lists into the hidden ones.
+// It runs at the end of every load, on every page change (`navigateTo`), every
+// time the Vetting badge or the Bank list is repainted, and the pupil's feed,
+// the game pools, the PSLE index and `wsQuestionById` filter on top — so a
+// list that gained a speed question by any route sheds it before anyone looks.
+// =====================================================================
+var _syllabusHiddenBank = new Map();      // id → question (the bank's, keys merged for an admin)
+var _syllabusHiddenVetting = new Map();   // id → vetting draft
+var _syllabusSweepLoaded = false;         // the first load's sweep is silent; later ones say so
+function syllabusHideQ(q) {
+  try { return q && typeof q === "object" ? syllabusHideReason(q) : null; }
+  catch (e) { console.warn("syllabus hide check", e); return null; }
+}
+function syllabusHiddenTopicLabels() { return syllabusActiveTopics().map(t => t.label); }
+function syllabusHiddenTotal() { return _syllabusHiddenBank.size + _syllabusHiddenVetting.size; }
+// Filter any list to what may be shown. Used where a list is read rather than
+// owned (the game pools, the PSLE index, the pupil's feed).
+function syllabusVisible(list) {
+  return (Array.isArray(list) ? list : []).filter(q => !syllabusHideQ(q));
+}
+// The sweep. Returns how many questions it set aside this time.
+function syllabusSweep(opts = {}) {
+  let moved = 0;
+  const movedIds = new Set();
+  try {
+    if (Array.isArray(questionBank) && questionBank.length) {
+      const part = syllabusPartition(questionBank);
+      if (part.hidden.length) {
+        part.hidden.forEach(q => { const id = String(q.id); if (!_syllabusHiddenBank.has(id)) moved++; _syllabusHiddenBank.set(id, q); movedIds.add(id); });
+        questionBank = part.shown;
+      }
+    }
+    if (Array.isArray(vettingList) && vettingList.length) {
+      const part = syllabusPartition(vettingList);
+      if (part.hidden.length) {
+        part.hidden.forEach(q => { const id = String(q.id); if (!_syllabusHiddenVetting.has(id)) moved++; _syllabusHiddenVetting.set(id, q); movedIds.add(id); });
+        vettingList = part.shown;
+      }
+    }
+    if (Array.isArray(studentGeneratedQuestions) && studentGeneratedQuestions.length) {
+      const part = syllabusPartition(studentGeneratedQuestions);
+      if (part.hidden.length) { part.hidden.forEach(q => movedIds.add(String(q.id))); studentGeneratedQuestions = part.shown; }
+    }
+    // (A pupil's held foundational steps never see a Speed question: loadBank
+    // drops it before that gate, so there is nothing to sweep there.)
+    // A hidden question cannot stay ticked in the worksheet builder: it would
+    // print on a sheet nobody can see it on.
+    if (movedIds.size && wsSelectedIds instanceof Set) {
+      let unpicked = false;
+      movedIds.forEach(id => { if (wsSelectedIds.delete(id)) unpicked = true; });
+      if (Array.isArray(wsOrder)) {
+        const kept = wsOrder.filter(id => !movedIds.has(String(id)));
+        if (kept.length !== wsOrder.length) { wsOrder = kept; unpicked = true; }
+      }
+      if (unpicked) { try { _bankSelectionChanged(); } catch (_) {} }
+    }
+  } catch (e) { console.warn("syllabus sweep", e); }
+  if (moved && _syllabusSweepLoaded && !opts.quiet && canManageQuestions()) {
+    toast(`🚫 ${moved} question${moved > 1 ? "s" : ""} hidden — ${syllabusHiddenTopicLabels().join(", ")} is out of the syllabus. See 🚫 Hidden on the Question Bank.`, "");
+  }
+  if (moved || opts.paint) syllabusPaintNotes();
+  return moved;
+}
+// After a full load: silent, and from then on new matches are announced.
+function syllabusSweepAfterLoad() { syllabusSweep({ quiet: true, paint: true }); _syllabusSweepLoaded = true; }
+
+// ---- The teacher's view of what is hidden --------------------------------
+function syllabusNoteHtml(where) {
+  const nBank = _syllabusHiddenBank.size, nVet = _syllabusHiddenVetting.size;
+  const n = where === "vetting" ? nVet : nBank;
+  if (!n) return "";
+  const names = syllabusHiddenTopicLabels().join(", ") || "Out-of-syllabus";
+  return `<span class="sylh-note-icon" aria-hidden="true">🚫</span>
+    <span class="sylh-note-text"><b>${n} ${escapeHtml(names.toLowerCase())} question${n > 1 ? "s" : ""} hidden</b> — ${escapeHtml(names)} is no longer in the syllabus, so ${n > 1 ? "they appear" : "it appears"} nowhere for pupils or on any sheet. Nothing was deleted.</span>
+    <button type="button" class="btn btn-ghost btn-sm" data-sylh-open="${where === "vetting" ? "vetting" : "bank"}">👁 View hidden</button>`;
+}
+function syllabusPaintNotes() {
+  if (!canManageQuestions()) return;
+  [["bankHiddenNote", "bank"], ["vetHiddenNote", "vetting"]].forEach(([id, where]) => {
+    const el = $(id);
+    if (!el) return;
+    const html = syllabusNoteHtml(where);
+    el.innerHTML = html;
+    el.style.display = html ? "" : "none";
+  });
+  const ov = $("syllabusHiddenOverlay");
+  if (ov && ov.classList.contains("show")) syllabusRenderHidden();
+}
+var _sylhTab = "bank";
+var _sylhQuery = "";
+function syllabusOpenHidden(tab) {
+  if (!canManageQuestions()) return;
+  _sylhTab = tab === "vetting" ? "vetting" : (tab === "shown" ? "shown" : "bank");
+  _sylhQuery = "";
+  syllabusRenderHidden();
+  $("syllabusHiddenOverlay").classList.add("show");
+}
+// Questions the teacher brought back on purpose, which the rule would
+// otherwise hide — listed so a mistaken ↩ can be undone.
+function syllabusShownOnPurpose() {
+  const out = [];
+  (questionBank || []).forEach(q => { if (q && q[SYLLABUS_SHOW_FIELD] === true && syllabusHideReason(q, { ignoreOverride: true })) out.push({ q, where: "bank" }); });
+  (vettingList || []).forEach(q => { if (q && q[SYLLABUS_SHOW_FIELD] === true && syllabusHideReason(q, { ignoreOverride: true })) out.push({ q, where: "vetting" }); });
+  return out;
+}
+function syllabusRenderHidden() {
+  const body = $("syllabusHiddenBody");
+  if (!body) return;
+  const names = syllabusHiddenTopicLabels().join(", ") || "—";
+  const shown = syllabusShownOnPurpose();
+  const rows = _sylhTab === "shown" ? shown
+    : Array.from((_sylhTab === "vetting" ? _syllabusHiddenVetting : _syllabusHiddenBank).values()).map(q => ({ q, where: _sylhTab }));
+  const query = _sylhQuery.trim().toLowerCase();
+  const list = rows.filter(({ q }) => !query || [q.title, q.level, q.topic, q.id].join(" ").toLowerCase().includes(query))
+    .sort((a, b) => String(a.q.level || "").localeCompare(String(b.q.level || "")) || String(a.q.title || "").localeCompare(String(b.q.title || "")));
+  const tab = (key, label, n) => `<button type="button" class="sylh-tab${_sylhTab === key ? " on" : ""}" data-sylh-tab="${key}">${label} <span class="sylh-count">${n}</span></button>`;
+  body.innerHTML = `
+    <p class="sylh-lead">${escapeHtml(names)} ${syllabusActiveTopics().length > 1 ? "are" : "is"} no longer in the syllabus. These questions are <b>hidden, not deleted</b>: pupils never meet them in practice, the games, worksheets or the PSLE Papers page, and a sheet that already holds one prints without it. Any new question about ${escapeHtml(names.toLowerCase())} is hidden the moment it arrives.</p>
+    <div class="sylh-tabs">
+      ${tab("bank", "📚 Question Bank", _syllabusHiddenBank.size)}
+      ${tab("vetting", "📋 Vetting", _syllabusHiddenVetting.size)}
+      ${tab("shown", "↩ Shown on purpose", shown.length)}
+    </div>
+    <input type="search" class="sylh-search" id="sylhSearch" placeholder="Search the hidden questions…" value="${escapeHtml(_sylhQuery)}" autocomplete="off">
+    <div class="sylh-list">${list.length ? list.map(({ q, where }) => syllabusHiddenRowHtml(q, where)).join("")
+      : `<div class="empty-note">${_sylhTab === "shown" ? "No question has been brought back by hand." : query ? "Nothing hidden matches that search." : "Nothing hidden here."}</div>`}</div>
+    <p class="sylh-foot">“↩ Show this one” is for a question the rule caught by mistake (one that only mentions the word, say). It is remembered on the question, so it stays shown after an edit.</p>`;
+}
+function syllabusHiddenRowHtml(q, where) {
+  const r = syllabusHideReason(q, { ignoreOverride: true });
+  const meta = [q.level, (Array.isArray(q.topics) && q.topics.length ? q.topics.join(", ") : q.topic)].filter(Boolean).map(escapeHtml).join(" · ");
+  const id = escapeHtml(String(q.id || ""));
+  const btn = where === "shown" || q[SYLLABUS_SHOW_FIELD] === true
+    ? `<button type="button" class="btn btn-ghost btn-sm" data-sylh-rehide="${id}" title="Hide it again with the rest">🚫 Hide again</button>`
+    : `<button type="button" class="btn btn-outline btn-sm" data-sylh-show="${id}" data-sylh-where="${where}" title="Not a ${escapeHtml(r ? r.label.toLowerCase() : "")} question — put it back everywhere">↩ Show this one</button>`;
+  return `<div class="sylh-row">
+    <div class="sylh-main">
+      <div class="sylh-title">${escapeHtml(q.title || "Untitled")}</div>
+      ${meta ? `<div class="sylh-meta">${meta}</div>` : ""}
+      ${r ? `<div class="sylh-why">${escapeHtml(r.icon)} ${escapeHtml(syllabusReasonText(r))}</div>` : ""}
+    </div>
+    <div class="sylh-act">${btn}</div>
+  </div>`;
+}
+// ↩ Show this one: a MERGE of one field on the bank's public half, or the
+// vetting draft re-saved whole (vetting is one admin-only doc). The question
+// goes back into the list it came from.
+async function syllabusShowOne(id, where) {
+  if (!canManageQuestions()) return;
+  const sid = String(id);
+  const map = where === "vetting" ? _syllabusHiddenVetting : _syllabusHiddenBank;
+  const q = map.get(sid);
+  if (!q) return;
+  q[SYLLABUS_SHOW_FIELD] = true;
+  try {
+    if (where === "vetting") await saveVettingDoc(q, { quiet: true });
+    else await setDoc(doc(db, "users", _bankOwnerOrThrow(), "mathQuestions", sid), { [SYLLABUS_SHOW_FIELD]: true }, { merge: true });
+  } catch (e) {
+    delete q[SYLLABUS_SHOW_FIELD];
+    console.warn("syllabus show", e);
+    toast("Couldn't bring it back: " + ((e && e.message) || e), "error");
+    return;
+  }
+  map.delete(sid);
+  if (where === "vetting") { vettingList.unshift(q); try { renderVettingList(); } catch (_) {} }
+  else {
+    questionBank.push(q);
+    questionBank.sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    if ($("page-bank") && $("page-bank").classList.contains("active")) { try { renderBank(); } catch (_) {} }
+  }
+  syllabusPaintNotes();
+  toast("↩ Shown again — “" + (q.title || "Untitled") + "”", "success");
+}
+async function syllabusRehideOne(id) {
+  if (!canManageQuestions()) return;
+  const sid = String(id);
+  const inBank = (questionBank || []).find(q => q && String(q.id) === sid);
+  const inVet = !inBank && (vettingList || []).find(q => q && String(q.id) === sid);
+  const q = inBank || inVet;
+  if (!q) return;
+  try {
+    if (inVet) { delete q[SYLLABUS_SHOW_FIELD]; await saveVettingDoc(q, { quiet: true }); }
+    else await setDoc(doc(db, "users", _bankOwnerOrThrow(), "mathQuestions", sid), { [SYLLABUS_SHOW_FIELD]: deleteField() }, { merge: true });
+  } catch (e) {
+    if (inVet) q[SYLLABUS_SHOW_FIELD] = true;
+    console.warn("syllabus re-hide", e);
+    toast("Couldn't hide it again: " + ((e && e.message) || e), "error");
+    return;
+  }
+  delete q[SYLLABUS_SHOW_FIELD];
+  syllabusSweep({ quiet: true, paint: true });
+  try { if (inVet) renderVettingList(); else if ($("page-bank") && $("page-bank").classList.contains("active")) renderBank(); } catch (_) {}
+  toast("🚫 Hidden again — “" + (q.title || "Untitled") + "”", "");
+}
+// One delegated listener for the notes and the overlay (both re-rendered).
+if (typeof document !== "undefined") document.addEventListener("click", ev => {
+  const t = ev.target && ev.target.closest ? ev.target.closest("[data-sylh-open],[data-sylh-tab],[data-sylh-show],[data-sylh-rehide]") : null;
+  if (!t) return;
+  if (t.dataset.sylhOpen) { syllabusOpenHidden(t.dataset.sylhOpen); return; }
+  if (t.dataset.sylhTab) { _sylhTab = t.dataset.sylhTab; syllabusRenderHidden(); return; }
+  if (t.dataset.sylhShow) { t.disabled = true; syllabusShowOne(t.dataset.sylhShow, t.dataset.sylhWhere); return; }
+  if (t.dataset.sylhRehide) { t.disabled = true; syllabusRehideOne(t.dataset.sylhRehide); }
+});
+if (typeof document !== "undefined") document.addEventListener("input", ev => {
+  if (!ev.target || ev.target.id !== "sylhSearch") return;
+  _sylhQuery = ev.target.value || "";
+  const at = ev.target.selectionStart;
+  syllabusRenderHidden();
+  const box = $("sylhSearch");
+  if (box) { box.focus(); try { box.setSelectionRange(at, at); } catch (_) {} }
+});
+// =====================================================================
+// 🚫 END OUT OF SYLLABUS
+// =====================================================================
 // `opts.quiet` marks a HOUSEKEEPING write — a migration re-save, a release
 // date moved, a picture resized from a preview — which is not a question
 // authored, and must not land in anybody's ⏱️ work-session log.
@@ -13873,6 +14175,8 @@ function _bankSyncPickSub() {
 
 function renderBank() {
   if (!canManageQuestions()) { navigateTo("practice"); return; }
+  syllabusSweep();   // 🚫 a question saved as Speed since the last paint leaves the list here
+  syllabusPaintNotes();
   // A preview left open would be pointing at a tile that is about to be replaced.
   qbHoverHide();
   const list = $("bankList");
@@ -19891,6 +20195,10 @@ function collectQuestion() {
   // from vetting (which `existing` does not look in). See 🎓 PSLE MATH.
   const psleCarry = existing.psle || (currentEditingId ? ((vettingList || []).find(v => v.id === currentEditingId) || {}).psle : null);
   if (psleClean(psleCarry)) q.psle = psleClean(psleCarry);
+  // 🚫 A question the teacher brought back with ↩ Show this one stays shown
+  // through an edit — drop the flag and fixing a typo hides it again.
+  const showCarry = existing[SYLLABUS_SHOW_FIELD] === true || (currentEditingId && ((vettingList || []).find(v => v.id === currentEditingId) || {})[SYLLABUS_SHOW_FIELD] === true);
+  if (showCarry) q[SYLLABUS_SHOW_FIELD] = true;
   // 🚦 The traffic-light history — every check run on a vetting card or in
   // this editor — is carried through a save rather than dropped by it.
   if (Array.isArray(editorAiChecks) && editorAiChecks.length) q.aiChecks = editorAiChecks.slice(-AIC_KEEP);
@@ -20789,6 +21097,7 @@ function _vetCol(uid) { return collection(db, "users", uid, "mathVetting"); }
 async function loadVettingList(uid) {
   vettingList = [];
   binList = [];
+  _syllabusHiddenVetting = new Map();   // 🚫 rebuilt by this load
   try {
     const snap = await getDocs(_vetCol(uid));
     // Three shapes share this admin-only collection, and each is sorted out by
@@ -20810,6 +21119,7 @@ async function loadVettingList(uid) {
     vettingList.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
     binList.sort((a, b) => String(b.deletedAt || "").localeCompare(String(a.deletedAt || "")));
   } catch (e) { console.warn("vetting load", e); }
+  syllabusSweepAfterLoad();   // 🚫 a Speed draft is set aside, never approved or deleted
   updateVettingBadge();
   // The seven days are swept here, once, on the admin's own load — there is no
   // scheduled function behind this, so opening the app IS the sweep.
@@ -20831,6 +21141,10 @@ async function deleteVettingDoc(id) {
   await deleteDoc(doc(db, "users", owner, "mathVetting", id)).catch(e => console.warn("vetting delete", e));
 }
 function updateVettingBadge() {
+  // 🚫 Every route that adds to the vetting list (Rapid add, a PDF page, the
+  // paper import, a restore) ends by repainting this badge, so this is where a
+  // freshly read Speed question is set aside — before its card is drawn.
+  syllabusSweep();
   const el = $("navVettingCount");
   if (el) {
     const n = vettingList.length + rapidJobs.length;
@@ -27730,12 +28044,16 @@ function wsBank() {
   return canManageQuestions() ? questionBank : questionBank.filter(q => questionSource(q) !== "generated");
 }
 function wsQuestionById(id) {
-  return questionBank.find(q => q.id === id)
+  const q = questionBank.find(q => q.id === id)
     || (Array.isArray(studentGeneratedQuestions) ? studentGeneratedQuestions.find(q => q.id === id) : null)
     // 🧩 A step the TEACHER put on a sheet by hand is that sheet's question —
     // held out of ordinary practice, not out of an assignment.
     || foundationQuestions[String(id)]
     || null;
+  // 🚫 A saved sheet that holds a Speed question prints, previews and
+  // practises WITHOUT it — the id stays on the sheet, so it comes back if the
+  // topic ever returns to the syllabus.
+  return q && syllabusHideQ(q) ? null : q;
 }
 // The selected questions IN ORDER. wsOrder is the record of order; the Set is
 // only the membership test, and a Set gives no promise about order once ids
@@ -38824,7 +39142,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.122.0 · 2026-12-09";
+const APP_VERSION = "v1.123.0 · 2026-12-11";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)
@@ -47561,7 +47879,7 @@ function tcgClosePreview() {
 // Plain text only: the stem, the options and the explanation are all escaped
 // on the way to the screen, in the trainer, in Manafront Siege, in Paragon Run
 // and on the Syllabus page alike.
-const TCG_QUIZ = [
+const TCG_QUIZ_ALL = [
   { lo: 'P4.WN.1.1', q: 'What is the value of the digit 7 in 87 234?', opts: ['7 000', '70 000', '700', '7'], a: 0, ex: 'In 87 234, the digit 7 is in the thousands place, so its value is 7 x 1000 = 7 000.' },
   { lo: 'P4.WN.1.1', q: 'In 68 245, which digit is in the hundreds place?', opts: ['8', '2', '4', '5'], a: 1, ex: 'In 68 245, reading from the right the digits are ones=5, tens=4, hundreds=2, so the hundreds digit is 2.' },
   { lo: 'P4.WN.1.1', q: 'Which number is equal to 30 000 + 5 000 + 200 + 40 + 6?', opts: ['35 264', '32 546', '35 246', '35 426'], a: 2, ex: 'Add the place values: 30 000 + 5 000 + 200 + 40 + 6 = 35 246.' },
@@ -49173,9 +49491,17 @@ const TCG_QUIZ = [
 ];
 // Filed by objective, once at load. Read through sylQuizFor, which drops an id
 // the syllabus no longer has rather than showing a question under nothing.
+// 🚫 OUT OF SYLLABUS: the ids are stamped over the WHOLE written set first —
+// they are positional and live in every pupil's rotation and in the bank's
+// imported `tcgq_<n>` docs — and only then are the Speed rows (P6.RS.* and any
+// row whose wording is about speed) taken out. Every reader below sees
+// `TCG_QUIZ`, so the trainer, 🌋 Orbital Siege, ⚔️ Nova Legends, the 📐
+// map's ▶ Try panel and 📥 Import to bank all lose them together, and the
+// numbering of every other row is untouched.
+TCG_QUIZ_ALL.forEach((x, i) => { x.qid = 'tcgq:' + i; });
+const TCG_QUIZ = TCG_QUIZ_ALL.filter(x => !syllabusHidden(x));
 const TCG_QUIZ_BY_LO = {};
-TCG_QUIZ.forEach((x, i) => {
-  x.qid = 'tcgq:' + i;
+TCG_QUIZ.forEach(x => {
   if (x.lo) (TCG_QUIZ_BY_LO[x.lo] = TCG_QUIZ_BY_LO[x.lo] || []).push(x);
 });
 // The level a built-in question belongs to, read off the front of its
@@ -49276,7 +49602,7 @@ function _tcgBuiltInQuestions() {
 // fallback. These 1 600 are the maths spine of every Aetherfall mode, and a
 // bank holding a dozen approved MCQs must not narrow the trainer, the Siege
 // and the arena back down to those dozen on repeat.
-function _tcgQuizPool() { return _studentGameRows(_tcgBankQuestions().concat(_tcgBuiltInQuestions())); }
+function _tcgQuizPool() { return _studentGameRows(syllabusVisible(_tcgBankQuestions().concat(_tcgBuiltInQuestions()))); }
 function _tcgShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 // The trainer, battles and normal practice read the same permanent account
 // history. Legacy local keys are migration mirrors, not a separate rotation.
@@ -58672,6 +58998,13 @@ const MOE_SYLLABUS = [
 // ---- Indexes -------------------------------------------------------------
 // Built once at load: the flat list is what the pickers, the search and the
 // AI prompt all read, so none of them walks the tree itself.
+// 🚫 OUT OF SYLLABUS: Distance, Time and Speed comes off the tree BEFORE it is
+// indexed, so the map, both objective pickers, ✨ Suggest, Rapid add's
+// auto-filing and the diagnostic builder never offer a Speed objective again.
+// P5 "Rate and Speed" keeps Rate and is shown as "Rate". The objective ids
+// themselves are permanent — syllabus-hide.js still reads a P6.RS.* tag on a
+// question to hide it, and turning the row off brings the topic back whole.
+const SYL_HIDDEN_LO_IDS = syllabusPruneTree(MOE_SYLLABUS);
 const SYL_LOS = [];        // flat, in syllabus order
 const SYL_LO_BY_ID = {};
 MOE_SYLLABUS.forEach(L => L.strands.forEach(s => s.subs.forEach(sb => sb.topics.forEach(t => {
@@ -59042,7 +59375,10 @@ async function sylImportQuizToBank() {
   const btn = $("sylImportBtn");
   const setLabel = t => { if (btn) { btn.disabled = true; btn.textContent = t; } };
   let done = 0, failed = 0, lastErr = '';
-  const docs = TCG_QUIZ.map((x, i) => tcgQuizBankDoc(x, i, held[tcgImportedId(i)]));
+  // The doc id comes from the row's own stamped index, NOT its place in
+  // TCG_QUIZ — the Speed rows are filtered out of that list, so a position
+  // there would re-point every later row at a different document.
+  const docs = TCG_QUIZ.map(x => { const i = _tcgQuizIndex(x); return tcgQuizBankDoc(x, i, held[tcgImportedId(i)]); });
   // A handful at a time. Sequential would take many minutes on 1 600 questions,
   // and all-at-once would open 1 600 writes at the same moment.
   const LANES = 6;
@@ -60390,10 +60726,12 @@ function psleTextOf(q) { try { return questionText(q); } catch (e) { return Stri
 // sitting in vetting while this page still said "No PSLE papers loaded yet",
 // which is exactly how an upload that WORKED looked like one that did nothing.
 function psleIndexPool() {
-  const bank = questionBank || [];
+  // 🚫 A PSLE Speed question is off the page, off every year, out of the
+  // trends and out of every export — the same rule as everywhere else.
+  const bank = syllabusVisible(questionBank || []);
   if (!psleCanManage()) return bank;
   const ids = new Set(bank.map(q => q && q.id));
-  return bank.concat((vettingList || []).filter(q => q && q.id && !ids.has(q.id) && psleOf(q)));
+  return bank.concat(syllabusVisible(vettingList || []).filter(q => q && q.id && !ids.has(q.id) && psleOf(q)));
 }
 function psleIndexNow() {
   const index = psleBuildIndex(psleIndexPool(), { loOf: psleLoOf, textOf: psleTextOf });

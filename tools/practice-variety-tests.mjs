@@ -8,6 +8,7 @@ import {
   PRACTICE_FAMILY_COOLDOWN_MS, practiceContentKey, practiceTitleFamily,
   buildPracticeCatalog, createPracticeRun, recordPracticeServed, planPracticeQuestions
 } from '../practice-variety.js';
+import { syllabusHideReason, syllabusPromptRule } from '../syllabus-hide.js';   // 🚫 the real out-of-syllabus rule (v1.123.0)
 
 const NOW = Date.parse('2026-09-14T03:00:00Z');
 const iso = time => new Date(time).toISOString();
@@ -200,6 +201,7 @@ function navigationFixture(bank, progress = {}) {
   };
   const c = vm.createContext({
     ...mastery, ...quality,
+    syllabusHideQ: q => syllabusHideReason(q), syllabusVisible: l => (l || []).filter(q => !syllabusHideReason(q)), syllabusSweep: () => 0, syllabusPromptRule, 
     Date, Set, Map, PRACTICE_FAMILY_COOLDOWN_MS, practiceContentKey, buildPracticeCatalog, createPracticeRun,
     recordPracticeServed, planPracticeQuestions, currentUser: { uid: 'student-a', role: 'student' },
     questionBank: bank.slice(), studentProgress: progress, studentLearningProfile: {}, qIndex: 0,

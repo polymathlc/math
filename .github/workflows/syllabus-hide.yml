@@ -1,0 +1,33 @@
+name: Out of syllabus (Speed hidden)
+on:
+  pull_request:
+    paths: ['index.html', 'game.html', 'syllabus-hide.js', 'tools/syllabus-hide-tests.mjs', 'tools/syllabus-hide-browser.mjs', '.github/workflows/syllabus-hide.yml']
+  push:
+    branches: [main]
+    paths: ['index.html', 'game.html', 'syllabus-hide.js', 'tools/syllabus-hide-tests.mjs', 'tools/syllabus-hide-browser.mjs', '.github/workflows/syllabus-hide.yml']
+permissions:
+  contents: read
+jobs:
+  hide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: The rule, the syllabus tree, the built-in set and the wiring
+        run: node --test tools/syllabus-hide-tests.mjs
+      - name: Install browser
+        run: |
+          npm install --prefix /tmp/sylh-browser --no-audit --no-fund playwright@1.62.1
+          /tmp/sylh-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Bank, vetting, a new question, the syllabus map, PSLE Papers and a pupil — on the real page
+        env:
+          PLAYWRIGHT_MODULE: /tmp/sylh-browser/node_modules/playwright/index.mjs
+        run: node tools/syllabus-hide-browser.mjs /tmp/sylh-qa
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: syllabus-hide
+          path: /tmp/sylh-qa

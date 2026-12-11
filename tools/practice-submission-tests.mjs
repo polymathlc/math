@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import { buildPracticeCatalog, createPracticeRun, recordPracticeServed, planPracticeQuestions } from '../practice-variety.js';
 import * as mastery from '../practice-mastery.js';
 import * as quality from '../practice-quality.js';
+import { syllabusHideReason, syllabusPromptRule } from '../syllabus-hide.js';   // 🚫 the real out-of-syllabus rule (v1.123.0)
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const cut = (from, to) => {
@@ -38,6 +39,7 @@ function fixture({ mcq = false } = {}) {
   const second = { id: 'colin', title: 'Another question', level: 'P4', blocks: [{ type: 'text', content: 'A second question' }] };
   const context = vm.createContext({
     ...mastery, ...quality, buildPracticeCatalog,
+    syllabusHideQ: q => syllabusHideReason(q), syllabusVisible: l => (l || []).filter(q => !syllabusHideReason(q)), syllabusSweep: () => 0, syllabusPromptRule, 
     console: { warn() {}, error() {} }, $: element, currentUser: { uid: 'student1', role: 'student' },
     questionBank: [q, second], qIndex: 0, strokes: [], current: null, textBoxes: [], canvasCssW: 800, canvasCssH: 600,
     solutionPhotoDataUrl: '', mcqSelected: mcq ? 0 : null, aiPracticeActive: false, lastEloChange: null,

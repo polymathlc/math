@@ -21,6 +21,7 @@ import {
   PRACTICE_FAMILY_COOLDOWN_MS, practiceContentKey,
   buildPracticeCatalog, createPracticeRun, recordPracticeServed, planPracticeQuestions
 } from '../practice-variety.js';
+import { syllabusHideReason, syllabusPromptRule } from '../syllabus-hide.js';   // 🚫 the real out-of-syllabus rule (v1.123.0)
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const cut = (from, to) => {
@@ -138,6 +139,7 @@ function fixture(bank, { progress = {}, seen = () => false, level = 'P4', videoO
   const toasts = [];
   const c = vm.createContext({
     ...mastery, ...quality, console,
+    syllabusHideQ: q => syllabusHideReason(q), syllabusVisible: l => (l || []).filter(q => !syllabusHideReason(q)), syllabusSweep: () => 0, syllabusPromptRule, 
     Date, Set, Map, PRACTICE_FAMILY_COOLDOWN_MS, practiceContentKey, buildPracticeCatalog, createPracticeRun,
     recordPracticeServed, planPracticeQuestions, currentUser: { uid: 'student-a', role: 'student' },
     questionBank: bank.slice(), studentProgress: progress, studentLearningProfile: {}, qIndex: 0,
@@ -196,7 +198,9 @@ test('a pupil who has been served every question sees "practised every question"
 });
 
 test('a bank that is all above the pupil\'s level says so, and does not send them to the teacher', async () => {
-  const bank = [q('hard1', 'P6 speed.', { level: 'P6' }), q('hard2', 'P6 volume.', { level: 'P6' })];
+  // (P6 circles, not P6 speed: Speed is out of the syllabus since v1.123.0 and
+  // would be hidden before the level rule ever saw it.)
+  const bank = [q('hard1', 'P6 circles.', { level: 'P6' }), q('hard2', 'P6 volume.', { level: 'P6' })];
   const { c, el } = fixture(bank, { level: 'P4' });
   c.prioritizeReviewQuestions(); await c.renderQuestion();
   assert.equal(c._practiceEmptyReason, 'fit');
