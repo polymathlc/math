@@ -20,6 +20,7 @@ let rpgState={gold:10000,tcg:null}, questionBank=[], studentProgress={};
 const SYL_LO_BY_ID={},db={},APP_VERSION='test', GAME_TEST_WRITES=[];
 const _isAdmin=()=>true,escapeHtml=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const doc=(...x)=>x,collection=(...x)=>x,setDoc=async(...x)=>{GAME_TEST_WRITES.push(x);},getDoc=async()=>({exists:()=>false,data:()=>({})}),getDocs=async()=>({docs:[]}),rpgSave=()=>{},rpgPublishLeaderboard=()=>{},showToast=()=>{};
+const syllabusHidden=()=>false,syllabusVisible=l=>(l||[]).slice();
 const qWithinStudentLevel=()=>true,qReleased=()=>true,serverTimestamp=()=>0,rpgName=()=> 'Test Explorer',tcgOpenFreePack=()=>{},annotPasteFromClipboard=()=>{};
 ${region}
 // Remote reads and persistence are the only mode-owned functions replaced.
