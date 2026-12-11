@@ -2,6 +2,31 @@
 
 Guidance for Claude when working in this repo.
 
+## 🚀 Term 1 Starter Pack — 5 problem sums a level, apps, drills, print (v1.124.0)
+
+`term-starter.js` (pure ES module: `TS_LEVELS`, `TS_HEURISTICS`, `TS_DRILLS`, `TS_SPOTTER`, `tsDrillItems`,
+`tsCheckAnswer`, `tsBankDoc`, `tsAppHtml`, `tsWorkingMm`, …), the page `term-starter.html` (🚀 **Term 1 Starter**
+in the sidebar, every role, opens in a new tab), and in `index.html` the block `🚀 TERM 1 STARTER`
+(`termStarterToVetting`, `#vettingTermStarterBtn` on 📋 Vetting).
+
+Zhi Kai (2026-12-11): five problem sums per level from what is taught in Term 1, in his worksheet style,
+focused on problem sums and heuristics, with drills and apps. The /online portal's worksheet PDFs live in
+Firebase and could not be read from a session, so the style is Math Practice's own printer.
+- **ONE source of truth.** The page, the Vetting button and the tests all read `term-starter.js`. Question ids
+  (`ts27_p3_q2`) are permanent — they become bank doc ids, so a second press never mints copies. Append only.
+- **Wording is the bank's plain-text notation** (`\n`, `3/4`, `1 1/6`); no `_x`/`^x`; never speed words.
+- **Each question's app** is `tsAppHtml(q)`: a self-contained page for the sealed explanation-app frame (no
+  network, no `<img>`): 👣 step player (bar models, tables, flows, sequences, pies, ribbons, number lines),
+  🧪 a toy per question (`tinker.type` → a function in `tsAppRuntime`'s `play` map) and 💡 the heuristic.
+- **🚀 Term 1 starter on Vetting** files the 30 through `saveVettingDoc` (never straight to the bank), skips any
+  id already in the bank OR vetting (a teacher's edit is never overwritten), app cleaned by ExplanationApps.
+- **Print** copies `wsPrintCss`'s rules scoped to `#printRoot`, the Big M cover via `WorksheetCover.render`, the
+  green-ruled header and the copyright `<tfoot>`. A printed question shows only its number, never its heuristic;
+  the answer key names the heuristic and the working. Drill sheets are seeded (sheet code on the answer page).
+- Run `node --test tools/term-starter-tests.mjs` (re-works all 30 answers and every drill from scratch) and
+  `PLAYWRIGHT_MODULE=… node tools/term-starter-browser.mjs` (CI: `.github/workflows/term-starter.yml`).
+- Bump `?v=` on the page's module import, its explanation-apps tag and `TERM_STARTER_MODULE` with APP_VERSION.
+
 ## 🚫 Speed is out of the syllabus — hidden everywhere, deleted nowhere (v1.123.0)
 
 `syllabus-hide.js` (pure ES module: `SYLLABUS_HIDDEN_TOPICS`, `syllabusHideReason`, `syllabusHidden`,

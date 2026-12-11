@@ -1,0 +1,36 @@
+name: Term 1 Starter Pack checks
+on:
+  pull_request:
+    paths: ['term-starter.js', 'term-starter.html', 'index.html', 'explanation-apps.js', 'worksheet-cover.js', 'syllabus-hide.js', 'tools/term-starter-*.mjs', '.github/workflows/term-starter.yml']
+  push:
+    branches: [main]
+    paths: ['term-starter.js', 'term-starter.html', 'index.html', 'explanation-apps.js', 'worksheet-cover.js', 'syllabus-hide.js', 'tools/term-starter-*.mjs', '.github/workflows/term-starter.yml']
+permissions:
+  contents: read
+jobs:
+  term-starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: node --check term-starter.js
+      - name: Content, answers, drills, bank document and wiring
+        run: node --test tools/term-starter-tests.mjs
+      - name: Install browser
+        run: |
+          npm install --prefix /tmp/ts --no-audit --no-fund playwright@1.62.1
+          /tmp/ts/node_modules/.bin/playwright install --with-deps chromium
+      - name: The real page — every level, every app, a drill, the print
+        env:
+          PLAYWRIGHT_MODULE: /tmp/ts/node_modules/playwright/index.mjs
+        run: node tools/term-starter-browser.mjs /tmp/ts-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: term-starter-screens
+          path: /tmp/ts-shots
+          retention-days: 7
