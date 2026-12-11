@@ -189,6 +189,10 @@ SEED['users/teacher/mathVetting/v2'] = { id: 'v2', title: 'Fresh draft', level: 
   blocks: T('v2', 'Peter bought 3 shirts and 2 bags for $289. Each bag cost $17 more than a shirt. How much did a bag cost?'),
   expected: '$68', markingGuide: '289 - 34 = 255\n255 ÷ 5 = 51\n51 + 17 = 68' };
 
+// 🚫 Speed is out of the syllabus: this one must never reach the checker.
+SEED['users/teacher/mathVetting/v3'] = { id: 'v3', title: 'Car journey', level: 'P6', topics: ['Speed'], createdAt: '2026-12-06T00:00:00.000Z',
+  blocks: T('v3', 'A car travels at a speed of 60 km/h for 3 hours. How far does it travel?'), expected: '180 km', markingGuide: '60 × 3 = 180' };
+
 const TEACHER = { uid: 'teacher', email: 'chungzhikai@gmail.com', displayName: 'Mr Chung' };
 async function boot(page, { user = TEACHER, mode = 'normal', store = null } = {}) {
   await page.addInitScript(([u, seed, m, st]) => {
@@ -227,6 +231,8 @@ await scenario('the page lists every bank and vetting question with the rules al
   await openChecker(page);
   assert.equal(await page.locator('#topbarTitle').innerText(), 'Question Checker');
   assert.equal(await page.locator('#qckTable tr.qck-row').count(), 5);
+  assert.equal(await row(page, 'Car journey').count(), 0, 'a Speed question (out of the syllabus) is never in the checker');
+  assert.match(await page.locator('#qckScope').innerText(), /out of the syllabus \(Speed\)/);
   // 📏 rules, before any AI: the slip in the working and the missing figure are red.
   assert.match(await status(page, 'Marble bags'), /Something's wrong/);
   assert.match(await row(page, 'Marble bags').locator('.qck-reason').innerText(), /5 × 5 = 24.*works out to 25/);
