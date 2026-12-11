@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Term 1 Starter Pack · Polymath Mathematics</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="icon" href="assets/app-icons/favicon-32.png">
+<!-- 🚀 TERM 1 STARTER PACK — see term-starter.js for the content and the
+     rules it keeps. This page is the pupils' practice room and the teacher's
+     print shop for it: five problem sums per level with a step-by-step app
+     each, drills for the skills underneath, and worksheets / drill sheets
+     printed in the same layout as Math Practice's own worksheets (the Big M
+     cover, the green-ruled sheet header, the copyright footer on every page).
+     It needs no sign-in and writes nothing anywhere but this browser's
+     localStorage (which question was solved, best drill times). -->
+<script src="worksheet-cover.js?v=1"></script>
+<script src="explanation-apps.js?v=1.124.0"></script>
+<style>
+:root{
+  --bg-primary:#FFFFFF;--bg-secondary:#FAFAFA;--bg-tertiary:#F3F3F0;--border-subtle:#E8E8E4;--border-medium:#D4D4CF;
+  --text-primary:#1A1A1A;--text-secondary:#5C5C5C;--text-tertiary:#8A8A8A;
+  --accent-light:#C8E6C9;--accent-base:#81C784;--accent-dark:#66BB6A;--accent-bg:#F1F8E9;--accent-ink:#2E7D32;
+  --wrong-bg:#FFEBEE;--wrong-ink:#C62828;--close-bg:#FFF8E1;--close-ink:#8D6E00;
+  --shadow-xs:0 1px 2px rgba(0,0,0,.04);--shadow-sm:0 1px 3px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.06);
+  --shadow-md:0 2px 4px rgba(0,0,0,.05),0 6px 20px rgba(0,0,0,.08);--shadow-lg:0 4px 6px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.1);
+  --shadow-button:0 1px 2px rgba(0,0,0,.05),0 2px 8px rgba(0,0,0,.08);--shadow-button-hover:0 2px 4px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.12);
+  --space-xs:4px;--space-sm:8px;--space-md:16px;--space-lg:24px;--space-xl:40px;--space-2xl:64px;
+  --radius-sm:6px;--radius-md:10px;--radius-lg:16px;--radius-full:999px;
+  --font-family:'Century Gothic',CenturyGothic,AppleGothic,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg-secondary);color:var(--text-primary);font-family:var(--font-family);font-size:1rem;line-height:1.6}
+button{font-family:inherit}
+.app-shell{min-height:100vh}
+/* ── Header ── */
+.polymath-header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:var(--space-md);padding:10px var(--space-lg);background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border-subtle)}
+.polymath-logo{height:56px;width:auto}
+.header-title{flex:1;min-width:0}
+.header-title b{display:block;font-size:1.05rem;letter-spacing:.01em}
+.header-title span{font-size:.8rem;color:var(--text-tertiary);letter-spacing:.14em;text-transform:uppercase}
+.header-link{color:var(--text-secondary);text-decoration:none;font-size:.9rem;padding:8px 12px;border-radius:var(--radius-md);transition:background .2s}
+.header-link:hover{background:var(--bg-tertiary)}
+.icon-button{width:44px;height:44px;border-radius:50%;border:1px solid var(--border-subtle);background:#fff;box-shadow:var(--shadow-button);cursor:pointer;font-size:1.15rem;transition:box-shadow .25s ease,transform .25s ease}
+.icon-button:hover{box-shadow:var(--shadow-button-hover);transform:translateY(-1px)}
+/* ── Layout ── */
+main{max-width:920px;margin:0 auto;padding:var(--space-xl) var(--space-lg) var(--space-2xl)}
+.hero{text-align:center;margin-bottom:var(--space-xl)}
+.hero .eyebrow{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text-tertiary)}
+.hero h1{font-size:2.2rem;margin:var(--space-sm) 0;letter-spacing:.015em}
+.hero p{max-width:640px;margin:0 auto;color:var(--text-secondary)}
+.fade-in>*{animation:fadeSlideUp .5s ease both}
+.fade-in>*:nth-child(2){animation-delay:.07s}.fade-in>*:nth-child(3){animation-delay:.14s}.fade-in>*:nth-child(4){animation-delay:.21s}.fade-in>*:nth-child(5){animation-delay:.28s}.fade-in>*:nth-child(6){animation-delay:.35s}
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes scaleIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes gentleShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes drawStroke{to{stroke-dashoffset:0}}
+@keyframes valuePulse{0%{transform:scale(1)}40%{transform:scale(1.06);color:var(--accent-ink)}100%{transform:scale(1)}}
+/* ── Level picker ── */
+.level-picker{display:flex;gap:var(--space-sm);flex-wrap:wrap;justify-content:center;margin-bottom:var(--space-xl)}
+.level-pill{border:1px solid var(--border-subtle);background:#fff;border-radius:var(--radius-full);padding:10px 20px;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:var(--shadow-button);transition:box-shadow .25s ease,transform .25s ease,background .25s}
+.level-pill:hover{transform:translateY(-1px);box-shadow:var(--shadow-button-hover)}
+.level-pill[aria-pressed="true"]{background:var(--accent-light);border-color:var(--accent-base)}
+.level-pill small{display:block;font-weight:400;font-size:.72rem;color:var(--text-tertiary)}
+/* ── Cards ── */
+.card{background:#fff;border:1px solid var(--border-subtle);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:var(--space-lg);margin-bottom:var(--space-lg)}
+.section-title{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-md);flex-wrap:wrap;margin:var(--space-xl) 0 var(--space-md)}
+.section-title h2{font-size:1.5rem;margin:0;letter-spacing:.01em}
+.section-title p{margin:0;color:var(--text-secondary);font-size:.92rem}
+/* ── Timeline ── */
+.timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--space-sm);margin-top:var(--space-md)}
+.term{border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:12px 14px;background:var(--bg-secondary);font-size:.86rem}
+.term h4{margin:0 0 6px;font-size:.82rem;letter-spacing:.12em;text-transform:uppercase;color:var(--text-tertiary)}
+.term ul{margin:0;padding-left:16px;color:var(--text-secondary)}
+.term li{margin:2px 0}
+.term.now{background:var(--accent-bg);border-color:var(--accent-base)}
+.term.now h4{color:var(--accent-ink)}
+.term.now h4:after{content:" · this pack";font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--space-md)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg-tertiary);border-radius:var(--radius-full);padding:5px 12px;font-size:.84rem;position:relative}
+.chip.heur{background:var(--accent-bg);color:var(--accent-ink);font-weight:700}
+.level-note{color:var(--text-secondary);margin:var(--space-md) 0 0;font-size:.95rem}
+/* ── Tooltips ── */
+[data-tooltip]{position:relative}
+[data-tooltip]:hover::after,[data-tooltip]:focus-visible::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1A1A1A;color:#fff;font-size:.8rem;font-weight:400;line-height:1.45;padding:8px 10px;border-radius:8px;width:max-content;max-width:240px;white-space:normal;z-index:30;animation:tipIn .2s ease .2s both;pointer-events:none}
+@keyframes tipIn{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}
+/* ── Problem sums ── */
+.problem{position:relative;animation:fadeSlideUp .45s ease both}
+.problem-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:var(--space-md)}
+.problem-number{width:36px;height:36px;border-radius:50%;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-weight:700}
+.problem-title{font-weight:700;font-size:1.08rem;flex:1;min-width:180px}
+.marks{font-size:.82rem;color:var(--text-tertiary)}
+.solved-badge{font-size:.8rem;font-weight:700;color:var(--accent-ink);background:var(--accent-bg);border-radius:var(--radius-full);padding:3px 10px}
+.problem-text{font-size:1.05rem;line-height:1.75;max-width:70ch}
+.problem-text .part{display:block;margin-top:4px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;font-size:.88em;margin:0 3px}
+.frac span:first-child{border-bottom:1.5px solid currentColor;padding:0 3px}
+.frac span:last-child{padding:0 3px}
+.answer-row{display:flex;gap:var(--space-md);flex-wrap:wrap;align-items:flex-end;margin-top:var(--space-lg)}
+.answer-field{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--text-secondary)}
+.answer-field .input-wrap{display:flex;align-items:center;gap:6px}
+.answer-input{width:150px;font:inherit;font-size:1.05rem;padding:9px 12px;border:1.5px solid var(--border-medium);border-radius:var(--radius-md);background:#fff;transition:border-color .2s,box-shadow .2s}
+.answer-input:focus{outline:none;border-color:var(--accent-dark);box-shadow:0 0 0 4px var(--accent-bg)}
+.answer-input.is-right{border-color:var(--accent-dark);background:var(--accent-bg)}
+.answer-input.is-wrong{border-color:#EF9A9A;background:var(--wrong-bg);animation:gentleShake .4s ease}
+.answer-input.is-close{border-color:#FFD54F;background:var(--close-bg)}
+.unit{color:var(--text-tertiary);font-size:.9rem}
+.button{border:0;border-radius:var(--radius-md);padding:11px 18px;font-size:.95rem;font-weight:700;cursor:pointer;background:var(--accent-light);color:var(--text-primary);box-shadow:var(--shadow-button);transition:box-shadow .25s ease,transform .25s cubic-bezier(.34,1.56,.64,1),background .25s;min-width:44px}
+.button:hover{box-shadow:var(--shadow-button-hover);transform:translateY(-1px);background:var(--accent-base)}
+.button:active{transform:translateY(.5px)}
+.button.ghost{background:#fff;border:1px solid var(--border-subtle)}
+.button.ghost:hover{background:var(--bg-tertiary)}
+.button.small{padding:7px 13px;font-size:.85rem}
+.button.is-done{background:var(--accent-dark);color:#fff}
+.button:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+.problem-tools{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin-top:var(--space-md)}
+.feedback{display:flex;align-items:center;gap:10px;margin-top:var(--space-md);font-weight:700;animation:fadeSlideUp .35s ease both}
+.feedback.right{color:var(--accent-ink)}.feedback.wrong{color:var(--wrong-ink)}.feedback.close{color:var(--close-ink)}
+.feedback svg{flex:0 0 auto}
+.feedback svg path{stroke-dasharray:40;stroke-dashoffset:40;animation:drawStroke .5s ease forwards}
+.reveal{margin-top:var(--space-md);border-radius:var(--radius-md);padding:var(--space-md) var(--space-lg);animation:scaleIn .3s ease both}
+.reveal.hint{background:var(--close-bg);border:1px solid #FFE082}
+.reveal.working{background:var(--bg-secondary);border:1px solid var(--border-subtle)}
+.reveal ol{margin:6px 0 0;padding-left:20px}.reveal li{margin:3px 0}
+.reveal h4{margin:0;font-size:.95rem}
+.app-holder{margin-top:var(--space-md);animation:scaleIn .35s ease both}
+.app-holder .xa-frame{width:100%;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#fff;display:block}
+.app-holder-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.85rem;color:var(--text-secondary)}
+/* ── Drills ── */
+.drill-picker{display:flex;gap:var(--space-sm);flex-wrap:wrap}
+.drill-chip{border:1px solid var(--border-subtle);background:#fff;border-radius:var(--radius-full);padding:8px 14px;font-size:.9rem;cursor:pointer;box-shadow:var(--shadow-xs);transition:transform .2s,box-shadow .2s,background .2s}
+.drill-chip:hover{transform:translateY(-1px);box-shadow:var(--shadow-button)}
+.drill-chip[aria-pressed="true"]{background:var(--accent-light);border-color:var(--accent-base);font-weight:700}
+.drill-chip small{color:var(--text-tertiary);margin-left:4px}
+.drill-stage{margin-top:var(--space-lg);text-align:center;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-md)}
+.drill-progress{width:100%;max-width:520px;height:8px;background:var(--bg-tertiary);border-radius:var(--radius-full);overflow:hidden}
+.drill-progress i{display:block;height:100%;background:var(--accent-base);border-radius:inherit;transition:width .35s ease}
+.drill-meta{display:flex;gap:var(--space-lg);justify-content:center;color:var(--text-secondary);font-size:.9rem}
+.drill-meta b{color:var(--text-primary)}
+.drill-question{font-size:1.7rem;font-weight:700;letter-spacing:.01em;max-width:680px}
+.drill-question.long{font-size:1.15rem;font-weight:400;line-height:1.6}
+.drill-answer{width:200px;text-align:center;font-size:1.4rem}
+.drill-options{display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:var(--space-sm);width:100%;max-width:560px}
+.drill-option{border:1px solid var(--border-subtle);background:#fff;border-radius:var(--radius-md);padding:12px;font-size:.95rem;cursor:pointer;box-shadow:var(--shadow-xs);transition:transform .2s,background .2s}
+.drill-option:hover{transform:translateY(-1px)}
+.drill-option.right{background:var(--accent-light);border-color:var(--accent-base)}
+.drill-option.wrong{background:var(--wrong-bg);border-color:#EF9A9A;animation:gentleShake .4s ease}
+.drill-result{font-size:1.3rem;font-weight:700}
+.drill-result .big{font-size:3rem;display:block;animation:valuePulse .6s ease}
+.review{width:100%;max-width:560px;text-align:left;font-size:.9rem}
+.review li{margin:3px 0}
+.review .miss{color:var(--wrong-ink)}
+/* ── Print panel ── */
+.print-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-lg)}
+.option-list{display:grid;gap:8px;margin:var(--space-md) 0}
+.option-list label{display:flex;gap:10px;align-items:center;font-size:.93rem;cursor:pointer}
+.option-list input[type=checkbox]{width:18px;height:18px;accent-color:#66BB6A}
+.option-list select{font:inherit;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-medium)}
+.teacher-note{background:var(--accent-bg);border:1px solid var(--accent-light);border-radius:var(--radius-md);padding:var(--space-md) var(--space-lg);font-size:.93rem}
+.takeaway{border-left:4px solid var(--accent-base);background:#fff;border-radius:var(--radius-md);padding:var(--space-md) var(--space-lg);box-shadow:var(--shadow-xs)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1A1A1A;color:#fff;padding:10px 18px;border-radius:var(--radius-full);font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;z-index:50}
+.toast.show{opacity:1}
+@media (max-width:760px){.timeline{grid-template-columns:1fr 1fr}.print-grid{grid-template-columns:1fr}.hero h1{font-size:1.7rem}}
+@media (max-width:480px){main{padding:var(--space-lg) var(--space-md) var(--space-xl)}.polymath-logo{height:44px}.header-link{display:none}.drill-options{grid-template-columns:1fr}.timeline{grid-template-columns:1fr}.answer-input{width:120px}.card{padding:var(--space-md)}}
+
+/* ======================================================================
+   PRINT — the worksheet and the drill sheet are built into #printRoot and
+   printed alone. The rules below are Math Practice's own worksheet rules
+   (wsPrintCss / wsCoverSheetCss in index.html), scoped to #printRoot, so a
+   sheet from here looks like a sheet from Create Worksheet.
+   ====================================================================== */
+#printRoot{display:none}
+@page{size:A4;margin:14mm 13mm}
+@page ws-cover{size:A4 portrait;margin:0}
+@media print{
+  body{background:#fff}
+  body.is-printing .app-shell,body.is-printing .toast{display:none !important}
+  body.is-printing #printRoot{display:block}
+  #printRoot{color:#2c2a27;font-family:Arial,Helvetica,sans-serif;font-size:12pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printRoot .ws-cover-sheet{page:ws-cover;width:210mm;height:296.5mm;overflow:hidden;break-after:page;page-break-after:always;display:block;margin:0;padding:0;background:#fff}
+  #printRoot .ws-cover-sheet>.wc-cover.wc-m{width:210mm;height:296.5mm;min-height:296.5mm}
+}
+#printRoot .ws-doc{width:100%;border-collapse:collapse}
+#printRoot .ws-doc>tbody>tr>td,#printRoot .ws-doc>tfoot>tr>td{padding:0}
+#printRoot .ws-doc>tbody>tr.ws-newpage{break-before:page;page-break-before:always}
+#printRoot .ws-footer{display:flex;align-items:center;gap:3mm;padding-top:2mm;border-top:.5pt solid #ded8ce}
+#printRoot .ws-footer img{width:9mm;height:9mm;object-fit:contain;flex-shrink:0}
+#printRoot .ws-footer span{max-width:135mm;font-size:5.5pt;font-style:italic;color:#8d887f;line-height:1.35}
+#printRoot .ws-head{display:flex;align-items:center;gap:5mm;padding-bottom:4mm;border-bottom:2px solid #4a7c59;margin-bottom:4mm}
+#printRoot .ws-head-logo{width:14mm;height:auto}
+#printRoot .ws-head-text{flex:1}
+#printRoot .ws-head-text h1{font-size:15pt;margin:0 0 1mm;font-weight:700}
+#printRoot .ws-head-text p{font-size:8.5pt;margin:0;color:#7a756d;letter-spacing:.14em;text-transform:uppercase}
+#printRoot .ws-head-fields{display:flex;gap:8mm;flex-wrap:wrap;font-size:10pt;color:#514d47;margin-bottom:7mm}
+#printRoot .ws-chunk{break-inside:avoid;page-break-inside:avoid;margin-bottom:9mm}
+#printRoot .ws-q-no{font-size:12pt;font-weight:700;margin-bottom:2.5mm}
+#printRoot .ws-q-body{font-size:12pt;line-height:1.55}
+#printRoot .ws-q-body p{margin:0 0 2mm}
+#printRoot .math-frac{display:inline-block;vertical-align:middle;line-height:.98;margin:0 .1em;font-size:.92em;text-align:center;white-space:nowrap}
+#printRoot .math-frac .num{display:block;border-bottom:1.2pt solid currentColor;padding:0 .24em .06em;min-width:1.1em}
+#printRoot .math-frac .den{display:block;padding:.06em .24em 0;min-width:1.1em}
+#printRoot .ws-answer-box{margin-top:3mm;break-inside:avoid;page-break-inside:avoid}
+#printRoot .ws-answer-parts{display:grid;gap:4mm}
+#printRoot .ws-work{width:100%}
+#printRoot .ws-answer-final{display:flex;justify-content:flex-end;align-items:baseline;gap:3mm;font-size:11pt;color:#514d47}
+#printRoot .ws-answer-final i{display:block;width:55mm;height:7mm;border-bottom:.7pt solid #514d47;font-style:normal}
+#printRoot .ws-ak h2{font-size:16pt;margin:0 0 2mm}
+#printRoot .ws-ak-warn{font-size:9pt;color:#d94f4f;margin:0 0 6mm}
+#printRoot .ws-ak-item{break-inside:avoid;page-break-inside:avoid;margin-bottom:5mm;padding-bottom:4mm;border-bottom:.7pt solid #e2ddd5}
+#printRoot .ws-ak-q{font-weight:700;font-size:11pt;margin-bottom:1.5mm}
+#printRoot .ws-ak-ans{font-size:11pt;margin-bottom:1.5mm}
+#printRoot .ws-ak-guide{font-size:10pt;color:#4a453f;white-space:pre-wrap;line-height:1.5}
+#printRoot .ws-ak-heur{display:inline-block;font-size:8.5pt;border:.6pt solid #4a7c59;color:#2f5a3b;border-radius:2mm;padding:.3mm 2mm;margin-bottom:1.5mm}
+/* Drill sheet: two columns of short items, a blank after each. */
+#printRoot .ds-intro{font-size:10pt;color:#514d47;margin:0 0 5mm}
+#printRoot .ds-grid{display:grid;grid-template-columns:1fr 1fr;gap:5mm 10mm}
+#printRoot .ds-item{display:flex;gap:3mm;align-items:baseline;break-inside:avoid;font-size:12pt;min-height:12mm;border-bottom:.5pt dotted #cfc9bf;padding-bottom:2mm}
+#printRoot .ds-item b{min-width:7mm}
+#printRoot .ds-item .ds-q{flex:1;line-height:1.45}
+#printRoot .ds-item .ds-blank{min-width:26mm;border-bottom:.7pt solid #514d47;height:6mm}
+#printRoot .ds-grid.long{grid-template-columns:1fr}
+#printRoot .ds-opts{font-size:10pt;color:#514d47;margin-top:1mm}
+#printRoot .ds-score{display:flex;justify-content:flex-end;gap:3mm;margin-top:6mm;font-size:11pt;color:#514d47}
+#printRoot .ds-score i{display:inline-block;width:22mm;border-bottom:.7pt solid #514d47}
+#printRoot .ds-keys{display:grid;grid-template-columns:repeat(2,1fr);gap:2mm 10mm;font-size:10.5pt}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="polymath-header">
+    <img class="polymath-logo" src="https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj" alt="Polymath Learning Centre" onerror="this.onerror=null;this.src='assets/branding/polymath-learning-centre.png';">
+    <div class="header-title"><b>Term 1 Starter Pack</b><span>Mathematics · 2027</span></div>
+    <a class="header-link" href="./" title="Back to Math Practice">← Math Practice</a>
+    <button type="button" class="icon-button" id="printButton" title="Print this level's worksheet" aria-label="Print this level's worksheet">🖨️</button>
+  </header>
+
+  <main>
+    <section class="hero fade-in">
+      <div class="eyebrow">Polymath · Term 1 · 2027</div>
+      <h1>Start the year strong</h1>
+      <p>Five problem sums for every level, picked from what schools teach in <b>Term 1</b>. Each one practises a PSLE heuristic, comes with a step-by-step app, and has drills for the skills underneath.</p>
+    </section>
+
+    <nav class="level-picker" id="levelPicker" aria-label="Choose a level"></nav>
+
+    <div id="levelView"></div>
+  </main>
+</div>
+<div id="printRoot" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+import {
+  TS_LEVELS, TS_HEURISTICS, TS_DRILLS, TS_TERM_LABEL, TS_PACK_TITLE,
+  tsLevel, tsHeuristic, tsDrillItems, tsCheckAnswer, tsAppHtml, tsWorkingMm, tsAnswerLine, tsMarkingGuide, tsFmt,
+} from "./term-starter.js?v=1.124.0";
+
+// ---------------------------------------------------------------------
+// State that survives a reload: the level, solved questions, best drills.
+// ---------------------------------------------------------------------
+const STORE_KEY = "mathTermStarter_v1";
+const LOGO = "https://dl.dropboxusercontent.com/scl/fi/h40yjlyg8ldefwfaa3dib/polymath-logo-sticker.png?rlkey=o1ra4taqy79gt9t8u096v82zj";
+const LOGO_FALLBACK = "assets/branding/polymath-learning-centre.png";
+const COPYRIGHT = "© Polymath Learning Centre LLP. No parts of the intellectual property of Polymath Learning Centre can be reproduced in any form without permission from Polymath Learning Centre LLP.";
+const HEADER_ORG = "Polymath Learning Centre";
+
+function loadStore() {
+  try { const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "{}"); return { level: raw.level || "", solved: raw.solved || {}, best: raw.best || {} }; }
+  catch (error) { return { level: "", solved: {}, best: {} }; }
+}
+function saveStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (error) { /* private mode: progress lives for this visit only */ } }
+const store = loadStore();
+
+const levelFromHash = () => { const m = /^#(p[1-6])\b/i.exec(location.hash || ""); return m ? m[1].toUpperCase() : ""; };
+let currentLevel = levelFromHash() || store.level || "P1";
+let drillState = null;
+
+// ---------------------------------------------------------------------
+// Small helpers
+// ---------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+function escapeHtml(value) { return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+// The bank's notation on screen: "3/4" stacked, "1 1/6" a mixed number,
+// each "(a)" line its own row.
+function mathHtml(text, fracClass = "frac") {
+  const stacked = (n, d) => fracClass === "frac"
+    ? `<span class="frac"><span>${n}</span><span>${d}</span></span>`
+    : `<span class="math-frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+  return escapeHtml(text)
+    .replace(/(\d+)\s(\d+)\/(\d+)/g, (_, w, n, d) => `${w}${stacked(n, d)}`)
+    .replace(/(^|[^\d\/])(\d+)\/(\d+)(?![\d\/])/g, (_, pre, n, d) => pre + stacked(n, d));
+}
+function questionHtml(text) {
+  return String(text).split("\n").map(line => /^\s*\([a-z]\)/.test(line) ? `<span class="part">${mathHtml(line)}</span>` : mathHtml(line)).join("<br>")
+    .replace(/<br><span class="part">/g, '<span class="part">');
+}
+let toastTimer = null;
+function toast(message) { const t = $("toast"); t.textContent = message; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2400); }
+const tickSvg = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#C8E6C9"/><path d="M7 13.5l4 4 8-9" fill="none" stroke="#2E7D32" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const crossSvg = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#FFCDD2"/><path d="M8.5 8.5l9 9M17.5 8.5l-9 9" fill="none" stroke="#C62828" stroke-width="2.6" stroke-linecap="round"/></svg>';
+const dotSvg = '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#FFF3C4"/><path d="M13 7v8M13 19v.5" fill="none" stroke="#8D6E00" stroke-width="2.6" stroke-linecap="round"/></svg>';
+function solvedCount(level) { return (tsLevel(level)?.questions || []).filter(q => store.solved[q.id]).length; }
+
+// ---------------------------------------------------------------------
+// Level picker
+// ---------------------------------------------------------------------
+function renderPicker() {
+  $("levelPicker").innerHTML = TS_LEVELS.map(l => {
+    const done = solvedCount(l.level);
+    return `<button type="button" class="level-pill" data-level="${l.level}" aria-pressed="${l.level === currentLevel}">${l.level}<small>${done ? `${done}/5 solved` : l.level === "P6" ? "PSLE year" : "5 problem sums"}</small></button>`;
+  }).join("");
+}
+$("levelPicker").addEventListener("click", event => {
+  const pill = event.target.closest("[data-level]");
+  if (!pill) return;
+  setLevel(pill.dataset.level, true);
+});
+function setLevel(level, scroll) {
+  currentLevel = level; store.level = level; saveStore();
+  if (location.hash.toUpperCase() !== "#" + level) history.replaceState(null, "", "#" + level.toLowerCase());
+  drillState = null;
+  renderPicker(); renderLevel();
+  if (scroll) $("levelView").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+window.addEventListener("hashchange", () => { const l = levelFromHash(); if (l && l !== currentLevel) setLevel(l, false); });
+
+// ---------------------------------------------------------------------
+// One level: timeline → problem sums → drills → print
+// ---------------------------------------------------------------------
+function renderLevel() {
+  const L = tsLevel(currentLevel);
+  if (!L) return;
+  const heuristicChips = Array.from(new Set(L.focus)).map(k => { const h = tsHeuristic(k); return `<span class="chip heur" tabindex="0" data-tooltip="${escapeHtml(h.tip)}">${h.icon} ${escapeHtml(h.name)}</span>`; }).join("");
+  $("levelView").innerHTML = `
+    <section class="card fade-in" aria-labelledby="timelineTitle">
+      <div class="section-title" style="margin-top:0"><h2 id="timelineTitle">${escapeHtml(L.name)}</h2><p>${escapeHtml(L.theme)}</p></div>
+      <div class="timeline">${L.terms.map((topics, i) => `<div class="term ${i === 0 ? "now" : ""}"><h4>Term ${i + 1}</h4><ul>${topics.map(t => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`).join("")}</div>
+      <p class="level-note">${escapeHtml(L.note)} <span style="color:var(--text-tertiary)">(The usual order of topics; schools vary.)</span></p>
+      <div class="chips" aria-label="Heuristics practised">${heuristicChips}</div>
+    </section>
+
+    <div class="section-title"><h2>✍️ Problem sums</h2><p>Try each one on paper first, then check. Stuck? Use the hint, then the app.</p></div>
+    <div id="problemList">${L.questions.map(q => problemCardHtml(q)).join("")}</div>
+
+    <div class="section-title"><h2>⚡ Drills</h2><p>Quick-fire practice for the skills these problem sums use.</p></div>
+    <section class="card" id="drillCard">
+      <div class="drill-picker" id="drillPicker">${L.drills.map((k, i) => { const d = TS_DRILLS[k]; const best = store.best[`${L.level}:${k}`]; return `<button type="button" class="drill-chip" data-drill="${k}" aria-pressed="${i === 0}">${d.icon} ${escapeHtml(d.name)}${best ? `<small>best ${best.score}/10 · ${best.seconds}s</small>` : ""}</button>`; }).join("")}</div>
+      <div class="drill-stage" id="drillStage"></div>
+    </section>
+
+    <div class="section-title"><h2>🖨️ Print</h2><p>Printed in the same layout as your Math Practice worksheets.</p></div>
+    <section class="card">
+      <div class="print-grid">
+        <div>
+          <h3 style="margin:0">📝 ${L.level} worksheet</h3>
+          <div class="option-list">
+            <label><input type="checkbox" id="optCover" checked> Big M cover page</label>
+            <label><input type="checkbox" id="optFields" checked> Name, class and date</label>
+            <label><input type="checkbox" id="optKey"> Answer key with heuristics and working (teacher's copy)</label>
+          </div>
+          <div class="problem-tools">
+            <button type="button" class="button" id="printWorksheet">🖨️ Print ${L.level} worksheet</button>
+            <button type="button" class="button ghost" id="printAll" title="All six levels, one after another, each with its own cover">🖨️ All six levels</button>
+          </div>
+        </div>
+        <div>
+          <h3 style="margin:0">⚡ Drill sheet</h3>
+          <div class="option-list">
+            <label>Drill <select id="optDrill">${L.drills.map(k => `<option value="${k}">${escapeHtml(TS_DRILLS[k].name)}</option>`).join("")}</select></label>
+            <label>Questions <select id="optCount"><option>10</option><option selected>20</option><option>30</option></select></label>
+            <label><input type="checkbox" id="optDrillKey" checked> Answers on the last page</label>
+          </div>
+          <div class="problem-tools"><button type="button" class="button" id="printDrill">🖨️ Print drill sheet</button></div>
+        </div>
+      </div>
+      <p class="teacher-note" style="margin-top:var(--space-lg)">👩‍🏫 <b>Teachers:</b> all 30 problem sums (with their step-by-step apps) can be added to your Question Bank from Math Practice → 📋 <b>Vetting</b> → <b>🚀 Term 1 starter</b>. Approve them there and they work with Create Worksheet, practice, AI marking and the 📐 syllabus map like every other question.</p>
+    </section>
+
+    <div class="takeaway"><b>Key takeaway:</b> in every problem sum, first decide <i>which heuristic</i> fits — then draw it. The drill <b>🧠 Which heuristic?</b> practises exactly that choice.</div>`;
+  wireLevel(L);
+  startDrill(L.drills[0], false);
+}
+
+function problemCardHtml(q) {
+  const h = tsHeuristic(q.heuristic);
+  const solved = !!store.solved[q.id];
+  const fields = q.parts.map((p, i) => `
+    <label class="answer-field">${escapeHtml(p.label || "Answer")}
+      <span class="input-wrap">${p.unit === "$" ? '<span class="unit">$</span>' : ""}<input class="answer-input" data-q="${q.id}" data-part="${i}" autocomplete="off" inputmode="${p.kind === "algebra" || p.kind === "time" ? "text" : "decimal"}" aria-label="${escapeHtml((p.label || "Answer") + " for question " + q.n)}">${p.unit && p.unit !== "$" ? `<span class="unit">${escapeHtml(p.unit)}</span>` : ""}</span>
+    </label>`).join("");
+  return `<article class="card problem" id="card-${q.id}" style="animation-delay:${(q.n - 1) * 0.06}s">
+    <div class="problem-head">
+      <span class="problem-number">${q.n}</span>
+      <span class="problem-title">${escapeHtml(q.title)}</span>
+      <span class="chip heur" tabindex="0" data-tooltip="${escapeHtml(h.tip)}">${h.icon} ${escapeHtml(h.name)}</span>
+      <span class="marks">[${q.marks} marks]</span>
+      ${solved ? '<span class="solved-badge">✓ solved</span>' : ""}
+    </div>
+    <div class="problem-text">${questionHtml(q.text)}</div>
+    <div class="answer-row">${fields}<button type="button" class="button" data-check="${q.id}">Check</button></div>
+    <div data-feedback="${q.id}"></div>
+    <div class="problem-tools">
+      <button type="button" class="button ghost small" data-hint="${q.id}">💡 Hint</button>
+      <button type="button" class="button ghost small" data-working="${q.id}">📖 Show working</button>
+      <button type="button" class="button ghost small" data-app="${q.id}">🧩 Open the app</button>
+    </div>
+    <div data-extra="${q.id}"></div>
+  </article>`;
+}
+
+function wireLevel(L) {
+  const list = $("problemList");
+  list.addEventListener("click", event => {
+    const check = event.target.closest("[data-check]");
+    if (check) return checkProblem(L, check.dataset.check, check);
+    const hint = event.target.closest("[data-hint]");
+    if (hint) return toggleExtra(L, hint.dataset.hint, "hint");
+    const working = event.target.closest("[data-working]");
+    if (working) return toggleExtra(L, working.dataset.working, "working");
+    const app = event.target.closest("[data-app]");
+    if (app) return toggleExtra(L, app.dataset.app, "app");
+  });
+  list.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.target.matches(".answer-input")) return;
+    const qid = event.target.dataset.q;
+    const next = list.querySelector(`.answer-input[data-q="${qid}"][data-part="${+event.target.dataset.part + 1}"]`);
+    if (next) next.focus(); else list.querySelector(`[data-check="${qid}"]`).click();
+  });
+  $("drillPicker").addEventListener("click", event => {
+    const chip = event.target.closest("[data-drill]");
+    if (!chip) return;
+    $("drillPicker").querySelectorAll("[data-drill]").forEach(c => c.setAttribute("aria-pressed", String(c === chip)));
+    startDrill(chip.dataset.drill, true);
+  });
+  $("printWorksheet").addEventListener("click", () => printWorksheets([L]));
+  $("printAll").addEventListener("click", () => printWorksheets(TS_LEVELS));
+  $("printDrill").addEventListener("click", () => printDrillSheet(L));
+}
+
+function checkProblem(L, qid, button) {
+  const q = L.questions.find(x => x.id === qid);
+  const inputs = Array.from(document.querySelectorAll(`.answer-input[data-q="${qid}"]`));
+  let allRight = true, anyClose = false, note = "";
+  inputs.forEach((input, i) => {
+    const part = q.parts[i];
+    const result = tsCheckAnswer(input.value, part.answer, { kind: part.kind || "number", simplest: part.kind === "fraction" });
+    input.classList.remove("is-right", "is-wrong", "is-close");
+    void input.offsetWidth;
+    input.classList.add(result.ok ? "is-right" : result.close ? "is-close" : "is-wrong");
+    if (!result.ok) { allRight = false; if (result.close) anyClose = true; if (result.note && !note) note = result.note; }
+  });
+  const box = document.querySelector(`[data-feedback="${qid}"]`);
+  if (allRight) {
+    box.innerHTML = `<div class="feedback right">${tickSvg}<span>Well done! ${escapeHtml(q.expected)} is correct.</span></div>`;
+    button.classList.add("is-done"); button.textContent = "✓ Done";
+    setTimeout(() => { button.classList.remove("is-done"); button.textContent = "Check"; }, 1600);
+    if (!store.solved[qid]) { store.solved[qid] = new Date().toISOString(); saveStore(); renderPicker(); const head = document.querySelector(`#card-${qid} .problem-head`); if (head && !head.querySelector(".solved-badge")) head.insertAdjacentHTML("beforeend", '<span class="solved-badge">✓ solved</span>'); }
+  } else if (anyClose) {
+    box.innerHTML = `<div class="feedback close">${dotSvg}<span>${escapeHtml(note || "Nearly there!")}</span></div>`;
+  } else {
+    box.innerHTML = `<div class="feedback wrong">${crossSvg}<span>Not yet. ${escapeHtml(note || "Try the 💡 hint, then check your working.")}</span></div>`;
+  }
+}
+
+function toggleExtra(L, qid, kind) {
+  const q = L.questions.find(x => x.id === qid);
+  const holder = document.querySelector(`[data-extra="${qid}"]`);
+  if (holder.dataset.kind === kind) { holder.innerHTML = ""; holder.dataset.kind = ""; return; }
+  holder.dataset.kind = kind;
+  const h = tsHeuristic(q.heuristic);
+  if (kind === "hint") {
+    holder.innerHTML = `<div class="reveal hint"><h4>${h.icon} ${escapeHtml(h.name)}</h4><p style="margin:6px 0 0">${escapeHtml(h.tip)}</p><ol>${h.steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}</ol></div>`;
+  } else if (kind === "working") {
+    holder.innerHTML = `<div class="reveal working"><h4>📖 Worked solution</h4><ol>${q.working.map(s => `<li>${mathHtml(s)}</li>`).join("")}</ol><p style="margin:8px 0 0"><b>Answer:</b> ${mathHtml(q.expected)}</p></div>`;
+  } else {
+    // The same sealed frame the bank's explanation apps use.
+    const app = { id: "xa_" + q.id, title: `${h.name} — step by step`, html: tsAppHtml(q, L.level), height: 640 };
+    const frame = window.ExplanationApps && typeof window.ExplanationApps.frameHtml === "function"
+      ? window.ExplanationApps.frameHtml(app, { lazy: false })
+      : `<iframe class="xa-frame" sandbox="allow-scripts" style="height:640px" srcdoc="${escapeHtml("<!doctype html><html><head><meta charset='utf-8'></head><body>" + app.html + "</body></html>")}"></iframe>`;
+    holder.innerHTML = `<div class="app-holder"><div class="app-holder-bar"><span>🧩 ${escapeHtml(app.title)}</span><button type="button" class="button ghost small" data-app="${qid}">Close</button></div>${frame}</div>`;
+    holder.querySelector(".xa-frame").style.width = "100%";
+  }
+}
+
+// ---------------------------------------------------------------------
+// Drills — ten at a time, against the clock, one question on screen.
+// ---------------------------------------------------------------------
+function startDrill(kind, focus) {
+  const L = tsLevel(currentLevel);
+  const seed = Math.floor(Math.random() * 1e9);
+  drillState = { kind, level: L.level, items: tsDrillItems(kind, 10, seed, L.level), at: 0, right: 0, startedAt: 0, results: [], locked: false, timer: null };
+  renderDrillIntro(focus);
+}
+function renderDrillIntro(focus) {
+  const d = TS_DRILLS[drillState.kind];
+  const best = store.best[`${drillState.level}:${drillState.kind}`];
+  $("drillStage").innerHTML = `<div class="drill-question long">${d.icon} <b>${escapeHtml(d.name)}</b><br><span style="color:var(--text-secondary)">${drillState.items.length} questions. Answer as fast and as carefully as you can.</span></div>
+    ${best ? `<div class="drill-meta">Your best: <b>${best.score}/${best.of}</b> in <b>${best.seconds}s</b></div>` : ""}
+    <button type="button" class="button" id="drillGo">▶ Start</button>`;
+  $("drillGo").onclick = () => { drillState.startedAt = Date.now(); drillTick(); renderDrillItem(); };
+  if (focus) $("drillGo").focus();
+}
+function drillTick() {
+  clearInterval(drillState.timer);
+  drillState.timer = setInterval(() => { const el = $("drillClock"); if (el && drillState) el.textContent = Math.floor((Date.now() - drillState.startedAt) / 1000) + "s"; }, 250);
+}
+function renderDrillItem() {
+  const s = drillState, item = s.items[s.at];
+  if (!item) return finishDrill();
+  s.locked = false;
+  const long = item.q.length > 46;
+  const controls = item.kind === "choice"
+    ? `<div class="drill-options">${item.opts.map(o => `<button type="button" class="drill-option" data-opt="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join("")}</div>`
+    : item.kind === "yesno"
+      ? `<div class="drill-options">${["yes", "no"].map(o => `<button type="button" class="drill-option" data-opt="${o}">${o === "yes" ? "✓ Yes" : "✗ No"}</button>`).join("")}</div>`
+      : `<div style="display:flex;gap:10px;align-items:center"><input class="answer-input drill-answer" id="drillAnswer" autocomplete="off" inputmode="${item.kind === "algebra" || item.kind === "ratio" || item.kind === "remainder" ? "text" : "decimal"}" aria-label="Your answer"><button type="button" class="button" id="drillCheck">Check</button></div>`;
+  $("drillStage").innerHTML = `<div class="drill-progress" aria-hidden="true"><i style="width:${100 * s.at / s.items.length}%"></i></div>
+    <div class="drill-meta"><span>Question <b>${s.at + 1}</b> of ${s.items.length}</span><span>✓ <b>${s.right}</b></span><span>⏱ <b id="drillClock">0s</b></span></div>
+    <div class="drill-question ${long ? "long" : ""}">${mathHtml(item.q)}</div>
+    ${controls}
+    <div id="drillFeedback" style="min-height:30px"></div>`;
+  const input = $("drillAnswer");
+  if (input) {
+    input.focus();
+    input.onkeydown = event => { if (event.key === "Enter") answerDrill(input.value); };
+    $("drillCheck").onclick = () => answerDrill(input.value);
+  } else {
+    $("drillStage").querySelectorAll("[data-opt]").forEach(b => b.onclick = () => answerDrill(b.dataset.opt, b));
+  }
+}
+function answerDrill(value, optionButton) {
+  const s = drillState;
+  if (!s || s.locked) return;
+  const item = s.items[s.at];
+  const result = tsCheckAnswer(value, item.a, { kind: item.kind, simplest: !!item.simplest });
+  if (!String(value || "").trim()) { $("drillFeedback").innerHTML = '<span class="feedback close" style="justify-content:center">Type an answer first.</span>'; return; }
+  if (result.close && !result.ok && !s.closeShown) {
+    // One second chance on a right value written the wrong way.
+    s.closeShown = true;
+    $("drillFeedback").innerHTML = `<div class="feedback close" style="justify-content:center">${dotSvg}<span>${escapeHtml(result.note)}</span></div>`;
+    return;
+  }
+  s.closeShown = false;
+  s.locked = true;
+  if (result.ok) s.right++;
+  s.results.push({ q: item.q, a: item.a, given: value, ok: result.ok });
+  if (optionButton) {
+    optionButton.classList.add(result.ok ? "right" : "wrong");
+    if (!result.ok) $("drillStage").querySelectorAll("[data-opt]").forEach(b => { if (b.dataset.opt === item.a) b.classList.add("right"); });
+  } else {
+    const input = $("drillAnswer"); input.classList.add(result.ok ? "is-right" : "is-wrong");
+  }
+  $("drillFeedback").innerHTML = result.ok
+    ? `<div class="feedback right" style="justify-content:center">${tickSvg}<span>Correct!</span></div>`
+    : `<div class="feedback wrong" style="justify-content:center">${crossSvg}<span>The answer is ${mathHtml(item.a)}</span></div>`;
+  setTimeout(() => { if (drillState === s) { s.at++; renderDrillItem(); } }, result.ok ? 650 : 1500);
+}
+function finishDrill() {
+  const s = drillState;
+  clearInterval(s.timer);
+  const seconds = Math.round((Date.now() - s.startedAt) / 1000);
+  const key = `${s.level}:${s.kind}`, best = store.best[key];
+  const better = !best || s.right > best.score || (s.right === best.score && seconds < best.seconds);
+  if (better) { store.best[key] = { score: s.right, of: s.items.length, seconds, at: new Date().toISOString() }; saveStore(); }
+  const misses = s.results.filter(r => !r.ok);
+  const cheer = s.right === s.items.length ? "Perfect! 🎉" : s.right >= s.items.length * 0.8 ? "Great work!" : s.right >= s.items.length * 0.5 ? "Good effort — go again!" : "Keep practising — you'll get there.";
+  $("drillStage").innerHTML = `<div class="drill-result"><span class="big">${s.right}/${s.items.length}</span>${cheer}</div>
+    <div class="drill-meta"><span>⏱ <b>${seconds}s</b></span>${better ? "<span>🏅 <b>New best!</b></span>" : `<span>Best <b>${best.score}/${best.of}</b> in <b>${best.seconds}s</b></span>`}</div>
+    ${misses.length ? `<ol class="review">${misses.map(r => `<li class="miss">${mathHtml(r.q)} → ${mathHtml(r.a)} <span style="color:var(--text-tertiary)">(you wrote ${escapeHtml(r.given)})</span></li>`).join("")}</ol>` : ""}
+    <div class="problem-tools"><button type="button" class="button" id="drillAgain">↻ New set</button></div>`;
+  $("drillAgain").onclick = () => { startDrill(s.kind, false); $("drillGo").click(); };
+  const chip = $("drillPicker").querySelector(`[data-drill="${s.kind}"]`);
+  if (chip && better) chip.innerHTML = `${TS_DRILLS[s.kind].icon} ${escapeHtml(TS_DRILLS[s.kind].name)}<small>best ${s.right}/10 · ${seconds}s</small>`;
+}
+
+// ---------------------------------------------------------------------
+// PRINT — the worksheet in Math Practice's layout, and the drill sheet.
+// ---------------------------------------------------------------------
+// The centre's own mark from this site (the same file the Big M cover prints),
+// so a sheet never prints with a broken picture when an outside host is slow.
+function logoImg(cls) { return `<img class="${cls}" src="${LOGO_FALLBACK}" alt="Polymath" onerror="this.onerror=null;this.src='${LOGO}';">`; }
+function footerHtml() { return `<div class="ws-footer">${logoImg("")}<span>${escapeHtml(COPYRIGHT)}</span></div>`; }
+function sheetHeaderHtml(title, org, fields) {
+  return `<div class="ws-head">${logoImg("ws-head-logo")}<div class="ws-head-text"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(org)}</p></div></div>
+    ${fields ? '<div class="ws-head-fields"><span>Name: ______________________</span><span>Class: ____________</span><span>Date: ____________</span></div>' : ""}`;
+}
+function coverHtml(L, title, count, fields) {
+  const cover = window.WorksheetCover;
+  if (!cover || typeof cover.render !== "function") return "";
+  const html = cover.render({
+    subject: "math", header: HEADER_ORG, footer: "Primary Mathematics", nameLabel: "Name", dateLabel: "Date", scoreLabel: "Score", score: true,
+    title, subheader: `${TS_PACK_TITLE} · ${TS_TERM_LABEL}`, subtitle: count, level: L.level, fields, className: "ws-cover-m",
+  });
+  return `<section class="ws-cover-sheet" data-cover-design="${escapeHtml(cover.design || "big-m")}">${html}</section>`;
+}
+function chunkHtml(q, number) {
+  const lines = tsAnswerLine(q);
+  const answer = lines.length > 1
+    ? `<div class="ws-answer-parts">${lines.map(l => `<div class="ws-answer-final"><span>${escapeHtml(l.label)}</span>${l.pre ? `<span>${escapeHtml(l.pre)}</span>` : ""}<i></i>${l.post ? `<span>${escapeHtml(l.post)}</span>` : ""}</div>`).join("")}</div>`
+    : `<div class="ws-answer-final"><span>${escapeHtml(lines[0].label)}</span>${lines[0].pre ? `<span>${escapeHtml(lines[0].pre)}</span>` : ""}<i></i>${lines[0].post ? `<span>${escapeHtml(lines[0].post)}</span>` : ""}</div>`;
+  // Just the number — never the heuristic. Printing "Supposition" over a
+  // question tells the class the method before they have read it.
+  return `<section class="ws-chunk" data-qid="${q.id}"><div class="ws-q-no">${number}.</div>
+    <div class="ws-q-body"><p>${String(q.text).split("\n").map(line => mathHtml(line, "math-frac")).join("<br>")}</p></div>
+    <div class="ws-answer-box"><div class="ws-work" style="height:${tsWorkingMm(q)}mm"></div>${answer}</div></section>`;
+}
+function answerKeyHtml(L) {
+  return `<section class="ws-ak"><h2>🔑 Answer key · ${L.level}</h2><p class="ws-ak-warn">Teacher's copy — do not hand this page to the class.</p>${L.questions.map(q => {
+    const h = tsHeuristic(q.heuristic);
+    return `<div class="ws-ak-item"><div class="ws-ak-q">${q.n}. ${escapeHtml(q.title)}</div><div class="ws-ak-heur">${h.icon} ${escapeHtml(h.name)}</div><div class="ws-ak-ans"><b>Answer:</b> ${mathHtml(q.expected, "math-frac")}</div><div class="ws-ak-guide">${q.working.map(w => mathHtml(w, "math-frac")).join("\n")}</div></div>`;
+  }).join("")}</section>`;
+}
+function worksheetDocHtml(L, opts) {
+  const title = `${L.level} Problem Sums · Heuristics`;
+  const sections = [`${sheetHeaderHtml(title, `${TS_PACK_TITLE} · ${TS_TERM_LABEL}`, opts.fields)}${L.questions.map(q => chunkHtml(q, q.n)).join("")}`];
+  if (opts.key) sections.push(answerKeyHtml(L));
+  const table = `<table class="ws-doc"><tfoot><tr><td>${footerHtml()}</td></tr></tfoot><tbody>${sections.map((s, i) => `<tr${i ? ' class="ws-newpage"' : ""}><td>${s}</td></tr>`).join("")}</tbody></table>`;
+  return (opts.cover ? coverHtml(L, title, `${L.questions.length} problem sums · ${Array.from(new Set(L.focus)).map(k => tsHeuristic(k).name).join(", ")}`, opts.fields) : "") + table;
+}
+function printWorksheets(levels) {
+  const opts = { cover: $("optCover").checked, fields: $("optFields").checked, key: $("optKey").checked };
+  // Each level starts on a fresh sheet: the cover forces its own break, and
+  // without a cover the next level's table is pushed to a new page.
+  $("printRoot").innerHTML = levels.map((L, i) => `<div style="${i && !opts.cover ? "break-before:page;page-break-before:always" : ""}">${worksheetDocHtml(L, opts)}</div>`).join("");
+  doPrint(levels.length > 1 ? "Printing all six levels…" : `Printing the ${levels[0].level} worksheet…`);
+}
+function printDrillSheet(L) {
+  const kind = $("optDrill").value, count = +$("optCount").value, withKey = $("optDrillKey").checked;
+  const d = TS_DRILLS[kind];
+  const seed = Math.floor(Math.random() * 1e9);
+  const items = tsDrillItems(kind, count, seed, L.level);
+  const long = items.some(it => it.q.replace(/\s*\(simplest form\)/, "").length > 40 || it.kind === "choice");
+  const title = `${L.level} Drill · ${d.name}`;
+  const simplest = items.some(it => it.simplest);
+  const stem = q => simplest ? q.replace(/\s*\(simplest form\)/, "") : q;
+  const grid = `<div class="ds-grid ${long ? "long" : ""}">${items.map((it, i) => `<div class="ds-item"><b>${i + 1}.</b><span class="ds-q">${mathHtml(stem(it.q), "math-frac")}${it.kind === "choice" ? `<div class="ds-opts">${it.opts.map((o, k) => `(${k + 1}) ${escapeHtml(o)}`).join("   ")}</div>` : ""}</span><span class="ds-blank"></span></div>`).join("")}</div>`;
+  const sheet = `${sheetHeaderHtml(title, `${TS_PACK_TITLE} · ${TS_TERM_LABEL}`, true)}<p class="ds-intro">Work carefully.${simplest ? " Give every fraction in its simplest form (a mixed number when it is more than 1)." : ""} Time yourself: start ______ finish ______</p>${grid}<div class="ds-score"><span>Score</span><i></i><span>/ ${items.length}</span></div>`;
+  const key = `<section><h2 style="font-size:15pt;margin:0 0 2mm">🔑 Answers · ${escapeHtml(title)}</h2><p class="ws-ak-warn" style="font-size:9pt;color:#d94f4f;margin:0 0 5mm">Teacher's copy. Sheet code ${seed.toString(36).toUpperCase()}.</p><div class="ds-keys">${items.map((it, i) => `<div><b>${i + 1}.</b> ${it.kind === "choice" ? `(${it.opts.indexOf(it.a) + 1}) ` : ""}${mathHtml(it.a, "math-frac")}</div>`).join("")}</div></section>`;
+  const sections = [sheet].concat(withKey ? [key] : []);
+  $("printRoot").innerHTML = `<table class="ws-doc"><tfoot><tr><td>${footerHtml()}</td></tr></tfoot><tbody>${sections.map((s, i) => `<tr${i ? ' class="ws-newpage"' : ""}><td>${s}</td></tr>`).join("")}</tbody></table>`;
+  doPrint("Printing the drill sheet…");
+}
+function doPrint(message) {
+  toast(message);
+  document.body.classList.add("is-printing");
+  // Let the logo and cover artwork load before the dialog snapshots the page.
+  const images = Array.from($("printRoot").querySelectorAll("img"));
+  Promise.race([Promise.all(images.map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; }))), new Promise(r => setTimeout(r, 2500))])
+    .then(() => setTimeout(() => window.print(), 60));
+}
+window.addEventListener("afterprint", () => { document.body.classList.remove("is-printing"); $("printRoot").innerHTML = ""; });
+$("printButton").addEventListener("click", () => { const L = tsLevel(currentLevel); if ($("optCover")) printWorksheets([L]); });
+
+// Exposed for the browser check (tools/term-starter-browser.mjs).
+window.TermStarterPage = { setLevel, printWorksheets: levels => printWorksheets(levels.map(tsLevel)), worksheetDocHtml: (level, opts) => worksheetDocHtml(tsLevel(level), opts), drill: () => drillState, store };
+
+renderPicker();
+renderLevel();
+</script>
+</body>
+</html>

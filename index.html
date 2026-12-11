@@ -130,6 +130,8 @@ a { color: var(--primary); }
    Crew Defense). Buttons take the same transparent face as the <div> items. */
 button.nav-item { width: 100%; background: transparent; border: 0; font: inherit; font-size: 0.92rem; font-weight: 500; text-align: left; -webkit-appearance: none; appearance: none; }
 button.nav-item:hover { background: rgba(255,255,255,0.07); }
+/* 🚀 A link in the sidebar (Term 1 Starter opens its own page) wears the item's face, not a link's. */
+a.nav-item { text-decoration: none; }
 button.nav-item.active { background: var(--primary); }
 /* 🕹️ Arcade dropdown */
 .nav-arcade-caret { margin-left: auto; font-size: 0.8rem; opacity: 0.75; transition: transform 0.2s ease; }
@@ -5224,7 +5226,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.123.0"></script>
+<script src="explanation-apps.js?v=1.124.0"></script>
 </head>
 <body>
 
@@ -5274,6 +5276,7 @@ body.role-employee #emailBellBtn { display: none !important; }
       <div class="nav-item" id="navAiMark"><span class="ico">📸</span> AI Marking</div>
       <div class="nav-item" data-page="syllabus" title="The MOE Primary Mathematics syllabus — every learning objective, and the questions filed under each one"><span class="ico">📐</span> Syllabus</div>
       <div class="nav-item" data-page="psle" title="Every past PSLE Mathematics paper — by year or by topic. Practise it, sit it against the clock, or print it in the exam layout"><span class="ico">🎓</span> PSLE Papers</div>
+      <a class="nav-item nav-link" id="navTermStarter" href="term-starter.html" target="_blank" rel="noopener" title="Term 1 Starter Pack — five problem sums per level (P1 to P6) from the Term 1 syllabus, each with a step-by-step heuristic app, plus drills and printable worksheets"><span class="ico">🚀</span> Term 1 Starter</a>
       <!-- 🕹️ Arcade — every game in one dropdown so the sidebar stays short.
            Closed by default; it remembers the pupil's choice on this device and
            opens by itself when the page on screen is one of its games
@@ -5804,6 +5807,7 @@ arcadeSyncOpen();
       <div class="page-head" style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;">
         <div style="flex:1;"><h3>📋 Vetting</h3><p>Questions the AI has read but nobody has checked yet. Students never see these — approve one into the bank when it looks right. The 📐 badges are the syllabus objectives the AI filed it under; ✎ Edit to change them. <span id="vettingCount"></span></p></div>
         <button class="btn btn-orange" id="vettingRapidBtn">⚡ Rapid add</button>
+        <button class="btn btn-ghost" id="vettingTermStarterBtn" onclick="termStarterToVetting()" title="Add the 30 Term 1 Starter Pack problem sums (5 per level, P1 to P6) to this list, each with its step-by-step heuristic app. Ones already in your bank or here are skipped.">🚀 Term 1 starter</button>
         <button class="btn btn-ghost" id="vettingApproveAllBtn" title="Send every question in this list to the question bank">✅ Approve all</button>
         <button class="btn btn-danger" id="vettingDeleteAllBtn" title="Send every question in this list to the 🗑️ Bin — you can restore them there for 7 days">🗑 Delete all</button>
       </div>
@@ -24097,6 +24101,63 @@ async function handleBulkPaper(file) {
 
 // ---- Rapid add / vetting wiring -----------------------------------------
 $("rapidAddBtn").addEventListener("click", openRapidAdd);
+// =====================================================================
+// 🚀 TERM 1 STARTER — the 30 problem sums of term-starter.js into Vetting
+//
+// term-starter.js holds five Term 1 problem sums per level (P1–P6), each with
+// its heuristic, worked steps and a step-by-step explanation app. Pupils use
+// them on term-starter.html; this button files them into the bank the way
+// every new question arrives — through 📋 Vetting, for the teacher to approve.
+//   • Ids are the pack's own (`ts27_p3_q2`), so the doc id is stable and a
+//     second press can never mint a copy.
+//   • A question already in the BANK or already in VETTING is skipped, never
+//     rewritten: the teacher may have edited it there.
+//   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
+//     approving it lands in the admin-only half like any other app.
+// =====================================================================
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.124.0";
+let _termStarterRunning = false;
+async function termStarterToVetting() {
+  if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
+  if (_termStarterRunning) return;
+  let mod;
+  try { mod = await import(TERM_STARTER_MODULE); }
+  catch (e) { toast("Couldn't load the Term 1 starter pack: " + ((e && e.message) || e), "error"); return; }
+  const all = mod.tsAllQuestions();
+  const inBank = new Set((questionBank || []).map(q => q && q.id));
+  const inVet = new Set((vettingList || []).map(q => q && q.id));
+  const fresh = all.filter(q => !inBank.has(q.id) && !inVet.has(q.id));
+  const skipped = all.length - fresh.length;
+  if (!fresh.length) { toast(`All ${all.length} Term 1 starter questions are already in your bank or this list`, "success"); return; }
+  const levels = Array.from(new Set(fresh.map(q => q.level))).join(", ");
+  if (!confirm(`Add ${fresh.length} Term 1 starter problem sum${fresh.length === 1 ? "" : "s"} (${levels}) to Vetting?` +
+    (skipped ? `\n\n${skipped} already in your bank or this list will be left as they are.` : "") +
+    `\n\nEach one comes with its answer, worked steps and a step-by-step heuristic app. Students see nothing until you approve them.`)) return;
+  _termStarterRunning = true;
+  const btn = $("vettingTermStarterBtn");
+  const label = btn ? btn.textContent : "";
+  let done = 0, failed = 0, lastErr = "";
+  try {
+    for (const q of fresh) {
+      if (btn) { btn.disabled = true; btn.textContent = `🚀 Adding… ${done + failed + 1} / ${fresh.length}`; }
+      try {
+        const doc = mod.tsBankDoc(q, q.level);
+        if (typeof ExplanationApps !== "undefined" && ExplanationApps && typeof ExplanationApps.clean === "function") doc.explanationApps = ExplanationApps.clean(doc.explanationApps);
+        await saveVettingDoc(doc, { quiet: true });
+        vettingList = vettingList.filter(x => x.id !== doc.id).concat([doc]);
+        done++;
+      } catch (e) { failed++; lastErr = (e && e.message) || String(e); }
+    }
+  } finally {
+    _termStarterRunning = false;
+    if (btn) { btn.disabled = false; btn.textContent = label || "🚀 Term 1 starter"; }
+    try { renderVettingList(); } catch (_) {}
+    updateVettingBadge();
+  }
+  if (failed) toast(`${done} added, ${failed} failed — ${lastErr}`, "error");
+  else toast(`${done} Term 1 starter question${done === 1 ? "" : "s"} added to Vetting`, "success");
+}
+window.termStarterToVetting = termStarterToVetting;
 $("vettingRapidBtn").addEventListener("click", openRapidAdd);
 $("vettingApproveAllBtn").addEventListener("click", vetApproveAll);
 $("vettingDeleteAllBtn").addEventListener("click", vetDeleteAll);
@@ -39142,7 +39203,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.123.0 · 2026-12-11";
+const APP_VERSION = "v1.124.0 · 2026-12-11";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)
