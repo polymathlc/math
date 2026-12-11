@@ -100,6 +100,8 @@ async function setup({ questions, manual = false, progress = {}, level = 'P4', p
     const showResult = v => { visibleResults.push([questionBank[qIndex].id, v]); $('result').classList.add('show'); };
     const stopAiPractice = () => { aiPracticeActive = false; }, dueTime = p => Number(p?.nextReviewAt || 0);
     const navigateTo = () => { _practiceViewEpoch++; };
+    // 🚫 v1.123.0: the out-of-syllabus helpers the shipped code calls (no speed question here).
+    const syllabusHideQ = () => null, syllabusVisible = l => (l || []).slice(), syllabusSweep = () => 0, syllabusPromptRule = () => '';
     const toast = (...args) => notices.push(args), confirm = message => { confirmations.push(message); return true; };
     const showToast = toast;
     const exportWorkingPng = async () => captureGate ? await captureGate.promise : 'data:image/png;base64,synthetic';
