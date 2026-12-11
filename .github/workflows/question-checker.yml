@@ -1,0 +1,46 @@
+name: Question Checker
+# 🧪 The question checker: the engine's rules and arithmetic re-work (node),
+# and the page on the REAL index.html with Firebase stand-ins and a scripted
+# AI, on a computer and a phone. A wrong rule is a false alarm on every
+# question in the bank, so both run on every change to the page or the engine.
+on:
+  pull_request:
+    paths: ['index.html', 'question-checker.js', 'question-checker.css', 'tools/question-checker-*.mjs', '.github/workflows/question-checker.yml']
+  push:
+    branches: [main]
+    paths: ['index.html', 'question-checker.js', 'question-checker.css', 'tools/question-checker-*.mjs', '.github/workflows/question-checker.yml']
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rules, arithmetic, verdict and wiring
+        run: node --test tools/question-checker-tests.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qck-browser" --no-audit --no-fund playwright@1.62.1
+          "$RUNNER_TEMP/qck-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Check questions on the real page
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/qck-browser/node_modules/playwright/index.mjs
+          QCK_SHOTS: ${{ runner.temp }}/qck-shots
+        run: node tools/question-checker-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: question-checker-screens
+          path: ${{ runner.temp }}/qck-shots
+          retention-days: 7

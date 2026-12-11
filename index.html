@@ -5215,6 +5215,7 @@ body.role-employee #emailBellBtn { display: none !important; }
 <link rel="stylesheet" href="arcade-ui.css?v=2">
 <link rel="stylesheet" href="consult-answer.css?v=1">
 <link rel="stylesheet" href="psle-math.css?v=4">
+<link rel="stylesheet" href="question-checker.css?v=1">
 <link rel="stylesheet" href="./tcg-combat.css?v=1">
 <!-- 🎨 The Big M worksheet cover (window.WorksheetCover): the printed cover and
      its editor. A classic script, so it is defined before the module below runs
@@ -5226,7 +5227,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.124.0"></script>
+<script src="explanation-apps.js?v=1.125.0"></script>
 </head>
 <body>
 
@@ -5319,6 +5320,7 @@ body.role-employee #emailBellBtn { display: none !important; }
       <div class="nav-item admin-only" data-page="vetting" title="Questions read in by Rapid add / the paper import, waiting for you to check them before they go live"><span class="ico">📋</span> Vetting <span class="nav-count" id="navVettingCount" style="display:none;"></span></div>
       <div class="nav-item admin-only" data-page="bank"><span class="ico">📚</span> Question Bank</div>
       <div class="nav-item admin-only" data-page="answerkeys" title="Photograph the worked answers you have written by hand — each one finds the question it answers and files itself as that question's answer key"><span class="ico">🔑</span> Answer Keys</div>
+      <div class="nav-item admin-only" data-page="qcheck" title="Question Checker — every question in the bank and vetting in one table: the rules re-work the working and catch missing diagrams, broken keys and impossible answers, the AI checks the question makes sense and two engines work it out against your key"><span class="ico">🧪</span> Question Checker</div>
       <div class="nav-item admin-only" data-page="bin" title="Questions you deleted, from the bank or from vetting. Restore one within 7 days — after that it is deleted forever"><span class="ico">🗑️</span> Bin <span class="nav-count" id="navBinCount" style="display:none;"></span></div>
       <div class="nav-item admin-only" data-page="graph" title="Map prerequisite links between questions — the AI reads this when guiding practice"><span class="ico">🕸️</span> Dependency Board</div>
       <div class="nav-item admin-only" data-page="qchart" title="Each question's own chart: add questions, their foundational steps and what to try next, all from here"><span class="ico">🧩</span> Dependency Charts</div>
@@ -5856,6 +5858,14 @@ arcadeSyncOpen();
         <p class="cpb-status" id="cpbStatus"></p>
       </div>
       <div class="cpb-wrap" id="cpbBody"></div>
+    </div>
+
+    <!-- ================= 🧪 QUESTION CHECKER (admin) =================
+         Every question in the bank and vetting, one row each: 📏 rules (instant),
+         🚦 makes sense (one AI) and 🧮 worked out (ChatGPT + Gemini against the
+         key). Built entirely by renderQuestionCheckerPage — see 🧪 QUESTION CHECKER. -->
+    <div class="page" id="page-qcheck">
+      <div class="qck-wrap" id="qckRoot"></div>
     </div>
 
     <div class="page" id="page-answerkeys">
@@ -7283,6 +7293,9 @@ import { PSLE_PAPERS, PSLE_DIFFS, PSLE_TOPICS, pslePaper, psleOf, psleClean, psl
 // 🚫 Topics taken out of the syllabus (Speed) — the ONE rule for what is hidden. See 🚫 OUT OF SYLLABUS.
 import { SYLLABUS_HIDDEN_TOPICS, SYLLABUS_SHOW_FIELD, syllabusHideReason, syllabusHidden, syllabusPartition, syllabusReasonText,
   syllabusActiveTopics, syllabusPruneTree, syllabusPromptRule } from "./syllabus-hide.js?v=1";
+// 🧪 The question checker's engine — rules, the arithmetic re-work, the verdict. See 🧪 QUESTION CHECKER.
+import { qckRules, qckVerdict, qckReason, qckCounts, qckTally, qckFilterMatch, qckSortRows, qckCsv, qckStoreClean, qckStoreEntry,
+  qckConsensus, QCK_FILTERS, QCK_SORTS, QCK_PARTS, QCK_STORE_KEY } from "./question-checker.js?v=1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   updateProfile, GoogleAuthProvider, signInWithPopup, signOut, signInAnonymously, browserPopupRedirectResolver }
@@ -7376,7 +7389,7 @@ const EMPLOYEE_EMAILS = ['pkeertana21@gmail.com'];
 // `worksheetview` is the 🎬 Solutions & videos page a My Worksheets card opens;
 // it has no nav item of its own, but rewriting it away would make that button
 // land on the question creator instead.
-const EMPLOYEE_PAGES = ['create', 'vetting', 'bank', 'syllabus', 'worksheet', 'myworksheets', 'worksheetview', 'worksession'];
+const EMPLOYEE_PAGES = ['create', 'vetting', 'bank', 'qcheck', 'syllabus', 'worksheet', 'myworksheets', 'worksheetview', 'worksession'];
 // Where an employee lands, and where a page they may not open sends them. The
 // question creator, not the clock: the ⏱️ chip in the top bar is one tap away
 // on every page, and landing on a timer page every morning is the intrusive
@@ -12828,7 +12841,7 @@ function navigateTo(page) {
   _practiceViewEpoch++;
   // My Worksheets is deliberately NOT on this list: a student's own saved
   // worksheets are their own documents, and reprinting one is the whole point.
-  if (["create", "bank", "bin", "worksheet", "vetting", "students", "graph", "qchart", "diagnostic", "answerkeys", "custompaper"].includes(page) && !canManageQuestions()) {
+  if (["create", "bank", "bin", "worksheet", "vetting", "qcheck", "students", "graph", "qchart", "diagnostic", "answerkeys", "custompaper"].includes(page) && !canManageQuestions()) {
     page = "practice";
     toast("Student accounts can practise questions only", "error");
   }
@@ -12851,7 +12864,7 @@ function navigateTo(page) {
   // everything else is CSS, which is what makes the swap instant and
   // impossible to leave half-applied.
   document.body.classList.toggle("nova-protocol", page === "tcg");
-  const titles = { practice: "Practice", create: currentEditingId ? "Edit Question" : "Create Question", bank: "Question Bank", bin: "Bin", vetting: "Vetting", graph: "Dependency Board", qchart: "Dependency Chart", worksheet: "Create Worksheet", myworksheets: "My Worksheets", worksheetview: "Worksheet Overview", students: "Student Results", diagnostic: "Diagnostic Test", answerkeys: "Answer Key Scanner", custompaper: "Custom Paper", worksession: "Work Sessions", character: "Character", leaderboard: "Leaderboard", adventure: "Dungeon", tcg: "Aetherfall", syllabus: "Syllabus", psle: "PSLE Papers" };
+  const titles = { practice: "Practice", create: currentEditingId ? "Edit Question" : "Create Question", bank: "Question Bank", bin: "Bin", vetting: "Vetting", graph: "Dependency Board", qchart: "Dependency Chart", worksheet: "Create Worksheet", myworksheets: "My Worksheets", worksheetview: "Worksheet Overview", students: "Student Results", diagnostic: "Diagnostic Test", answerkeys: "Answer Key Scanner", qcheck: "Question Checker", custompaper: "Custom Paper", worksession: "Work Sessions", character: "Character", leaderboard: "Leaderboard", adventure: "Dungeon", tcg: "Aetherfall", syllabus: "Syllabus", psle: "PSLE Papers" };
   $("topbarTitle").textContent = titles[page] || "";
   $("sidebar").classList.remove("open");
   if (page === "character") rpgRenderCharacterPage();
@@ -12866,6 +12879,7 @@ function navigateTo(page) {
   if (page === "vetting") renderVettingList();
   if (page === "bin") renderBinList();
   if (page === "answerkeys") aksRender();
+  if (page === "qcheck") qckOnNavigate(page);   // 🧪 the question checker's table
   if (page === "custompaper") cpbInit();
   if (page === "worksession") wkRenderPage();
   if (page === "worksheet") { wsPopulateFilters(); renderWsQuestions(); }
@@ -24115,7 +24129,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.124.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.125.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -26670,6 +26684,890 @@ $("akcFoot").addEventListener("click", e => {
   else if (id === "akcCopyBtn") akcCopyReport();
   else if (id === "akcPrintBtn") akcPrintReport();
 });
+
+// =====================================================================
+// 🧪 QUESTION CHECKER — every question, three checks, one table (v1.125.0)
+// =====================================================================
+// Zhi Kai asked for "a really solid question checker with a table showing the
+// status of each question checked": does the question make sense, and when it
+// is worked out, is anything wrong? This page answers both for the whole bank
+// and the vetting list at once, one row per question.
+//
+// THREE LAYERS, and the row's status folds all three (`qckVerdict` in
+// question-checker.js):
+//   📏 RULES       — `qckRules`, instant and free, run on EVERY question in
+//                    scope the moment the page opens: a diagram the wording
+//                    points at but nobody added, an MCQ key pointing at no
+//                    option, two options with the same value, a "how many
+//                    children" answered 12.5, a missing part, an answer in m
+//                    when the question asks for cm — and every sum written in
+//                    the working, re-worked (`qckArithmetic`).
+//   🚦 MAKES SENSE — `aicRunCheck`, THE SAME check as the vetting card's 🚦
+//                    and the editor's 🚦 Check with AI, so a light here means
+//                    what it means there. It is written onto the question's
+//                    own `aiChecks` (the toggle "Keep the light on the
+//                    question"), so the vetting card shows it too.
+//   🧮 WORKED OUT  — `akcCheckQuestion` + `akcCompare`, the 🔍 answer-key
+//                    cross-check: ChatGPT and Gemini each solve it from
+//                    scratch, at the same time, never shown each other, and
+//                    their answers are set beside the key.
+//
+// - NOTHING IS WRITTEN WITHOUT A PRESS. The AI never changes a key: when both
+//   engines agree on an answer that is not the key, the row OFFERS
+//   "✍️ Use this answer", behind a confirm. The only automatic write is the 🚦
+//   light, and only while its toggle is on (the vetting card already does
+//   exactly that).
+// - THE TWO-ENGINE RESULT LIVES ON THIS DEVICE (`QCK_STORE_KEY` in
+//   localStorage): the bank has no field for it, and `firestore.rules` is
+//   shared with the Science app, so a new collection would be a whole-project
+//   rules deploy. Each result is signed with `aicSig` of what it read, so an
+//   edited question shows 🔘 Changed since instead of a green it no longer
+//   earns.
+// - IT RESPECTS WHAT IS HIDDEN. A question out of the syllabus (🚫 Speed) is
+//   never in scope: `qckVisible` asks `syllabusHideQ` when it exists, on top
+//   of the sweep that already keeps them out of `questionBank` / `vettingList`.
+// - A RUN STOPS AT THE FIRST OUTAGE (`aicOutageOf`), like the vetting bulk
+//   check: every question after it would fail the same way.
+// - The table is ONE delegated click handler on `#qckRoot`, and the pieces are
+//   painted separately (`qckPaintTable`, `qckPaintTally`, `qckPaintRun`) so the
+//   search box and the scope pickers keep their focus while results land.
+// Run `node --test tools/question-checker-tests.mjs` and
+// `PLAYWRIGHT_MODULE=… node tools/question-checker-browser.mjs`.
+var QCK_PAR = 2;               // questions in flight (each is up to 3 AI calls)
+var QCK_MAX = 150;             // one run's ceiling
+var QCK_CONFIRM_OVER = 20;     // ask before a run bigger than this
+var QCK_PAGE = 100;            // rows drawn before "Show more"
+var QCK_PREFS_KEY = "mq_question_checker_prefs_v1";
+var _qckRulesCache = new Map(); // id -> { sig, rules }
+var _qck = null;               // page state, made on first open (qckState)
+
+function qckState() {
+  if (_qck) return _qck;
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem(QCK_PREFS_KEY) || "{}") || {}; } catch (_) { prefs = {}; }
+  _qck = {
+    source: ["both", "bank", "vetting", "picked"].includes(prefs.source) ? prefs.source : "both",
+    level: "", topic: "", search: "", hours: Number(prefs.hours) || 0,
+    onlyUnchecked: false,
+    want: { sense: prefs.sense !== false, solve: prefs.solve !== false },
+    keepLight: prefs.keepLight !== false,
+    filter: "all", sort: ["worst", "order", "recent", "checked", "title"].includes(prefs.sort) ? prefs.sort : "worst",
+    open: new Set(), ticked: new Set(), limit: QCK_PAGE,
+    running: false, stop: false, live: new Map(), total: 0, done: 0, failed: 0, outage: null,
+    startedAt: 0, store: null, lightWriteWarned: false
+  };
+  return _qck;
+}
+function qckSavePrefs() {
+  const s = qckState();
+  try {
+    localStorage.setItem(QCK_PREFS_KEY, JSON.stringify({
+      source: s.source, hours: s.hours, sense: s.want.sense, solve: s.want.solve, keepLight: s.keepLight, sort: s.sort
+    }));
+  } catch (_) {}
+}
+
+// ---- the device-local store of AI results ---------------------------------
+function qckStore() {
+  const s = qckState();
+  if (s.store) return s.store;
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(QCK_STORE_KEY) || "null"); } catch (_) { raw = null; }
+  s.store = qckStoreClean(raw);
+  return s.store;
+}
+function qckStoreWrite() {
+  const store = qckStoreClean(qckStore());
+  qckState().store = store;
+  try { localStorage.setItem(QCK_STORE_KEY, JSON.stringify(store)); }
+  catch (e) {
+    // Full: keep the newest half rather than losing the run that just landed.
+    try {
+      const ids = Object.keys(store.rows).sort((a, b) => String(store.rows[b].at).localeCompare(String(store.rows[a].at)));
+      const half = { v: 1, rows: {} };
+      ids.slice(0, Math.floor(ids.length / 2)).forEach(id => { half.rows[id] = store.rows[id]; });
+      localStorage.setItem(QCK_STORE_KEY, JSON.stringify(half));
+      qckState().store = half;
+    } catch (_) { console.warn("question checker: results could not be stored", e); }
+  }
+}
+function qckForget(ids) {
+  const store = qckStore();
+  (ids || []).forEach(id => { delete store.rows[id]; });
+  qckStoreWrite();
+}
+
+// ---- which questions ------------------------------------------------------
+// 🚫 Out of the syllabus is out of the checker. `syllabusHideQ` is the one
+// rule (🚫 OUT OF SYLLABUS); `typeof` keeps this working on a build without it.
+function qckVisible(q) {
+  if (!q || !q.id) return false;
+  try { if (typeof syllabusHideQ === "function" && syllabusHideQ(q)) return false; } catch (_) {}
+  return true;
+}
+function qckHiddenCount() {
+  try { return typeof syllabusHiddenTotal === "function" ? syllabusHiddenTotal() : 0; } catch (_) { return 0; }
+}
+// Bank first, then vetting — the same order the picture-size resolver uses.
+function qckFind(id) {
+  id = String(id);
+  let q = (questionBank || []).find(x => x && String(x.id) === id);
+  if (q) return { q, where: "bank" };
+  q = (vettingList || []).find(x => x && String(x.id) === id);
+  if (q) return { q, where: "vetting" };
+  return null;
+}
+function qckPickedIds() {
+  try { return new Set(Array.from(wsSelectedIds || [])); } catch (_) { return new Set(); }
+}
+function qckSourceList(source) {
+  const out = [];
+  const seen = new Set();
+  const add = (list, where) => (list || []).forEach(q => {
+    if (!qckVisible(q) || seen.has(String(q.id))) return;
+    seen.add(String(q.id));
+    out.push({ q, where });
+  });
+  if (source === "picked") {
+    const picked = qckPickedIds();
+    add((questionBank || []).filter(q => q && picked.has(q.id)), "bank");
+    return out;
+  }
+  if (source === "both" || source === "bank") add(questionBank, "bank");
+  if (source === "both" || source === "vetting") add(vettingList, "vetting");
+  return out;
+}
+function qckTopicsOf(q) { try { return questionTopics(q) || []; } catch (_) { return []; } }
+function qckLosOf(q) { try { return typeof qLos === "function" ? qLos(q) : (Array.isArray(q.los) ? q.los : []); } catch (_) { return Array.isArray(q && q.los) ? q.los : []; } }
+function qckSearchText(q) {
+  try { return bankSearchHaystack(q); }
+  catch (_) { return [q.title, q.level, q.expected, q.markingGuide, questionText(q)].filter(Boolean).join(" ").toLowerCase(); }
+}
+// The scope: the source, then the level / topic / words / window pickers.
+function qckScope() {
+  const s = qckState();
+  const term = String(s.search || "").trim().toLowerCase();
+  const since = s.hours ? Date.now() - s.hours * 3600 * 1000 : 0;
+  const store = qckStore();
+  return qckSourceList(s.source).filter(({ q }) => {
+    if (s.level && String(q.level || "").trim() !== s.level) return false;
+    if (s.topic && !qckTopicsOf(q).includes(s.topic)) return false;
+    if (term && !qckSearchText(q).includes(term)) return false;
+    if (since) { const t = parseTimeMs(q.createdAt); if (!t || t < since) return false; }
+    if (s.onlyUnchecked) {
+      const st = store.rows[q.id];
+      if (st && st.sig === aicSig(q)) return false;
+    }
+    return true;
+  });
+}
+
+// ---- one question → the engine's plain input ------------------------------
+function qckInputOf(q) {
+  const blocks = (q && q.blocks) || [];
+  let text = "";
+  try { text = wsQuestionTextLines(q); } catch (_) { text = blocksPlainText(blocks, "\n"); }
+  const tableText = blocks.filter(b => b && b.type === "table").map(b => { try { return tblText(b); } catch (_) { return ""; } }).filter(Boolean).join("\n");
+  if (tableText) text = (text ? text + "\n" : "") + tableText;
+  let annotation = false;
+  try { annotation = questionIsAnnotation(q); } catch (_) {}
+  return {
+    id: q.id, title: q.title || "", text,
+    images: blocks.filter(b => b && b.type === "image" && String(b.url || "").trim()).length,
+    emptyImages: blocks.filter(b => b && b.type === "image" && !String(b.url || "").trim()).length,
+    tables: blocks.filter(b => b && b.type === "table").length,
+    options: Array.isArray(q.options) && q.options.length ? q.options : null,
+    correctOption: q.correctOption,
+    expected: q.expected || "", markingGuide: q.markingGuide || "",
+    answerKeyImage: !!String(q.answerKeyImageUrl || "").trim(),
+    level: q.level || "", los: qckLosOf(q), topics: qckTopicsOf(q),
+    annotation, answerParts: q.answerParts
+  };
+}
+function qckRulesOf(q) {
+  const sig = aicSig(q);
+  const hit = _qckRulesCache.get(q.id);
+  if (hit && hit.sig === sig && sig) return hit.rules;
+  let rules = [];
+  try { rules = qckRules(qckInputOf(q)); }
+  catch (e) { console.warn("question checker rules", e); rules = [{ code: "X_RULES", sev: "info", part: "wording", msg: "The rules could not read this question." }]; }
+  _qckRulesCache.set(q.id, { sig, rules });
+  return rules;
+}
+// The question's own 🚦 light, when it has one that still describes it: an AI
+// or hand-set light on `q.aiChecks` from the vetting card, the editor, or a
+// run of this page that kept its light.
+function qckOwnLight(q) {
+  try {
+    const last = aicLatest(q);
+    if (!last || aicIsStale(q, last)) return null;
+    return { verdict: last.verdict, summary: last.summary || "", issues: last.issues || [], checks: last.checks || {}, at: last.at || "", kind: last.kind || "ai", by: last.by || "" };
+  } catch (_) { return null; }
+}
+// One table row: everything the table, the tally, the CSV and the details read.
+function qckRowOf({ q, where }, order) {
+  const s = qckState();
+  const sig = aicSig(q);
+  const rules = qckRulesOf(q);
+  const live = s.live.get(q.id);
+  const stored = qckStore().rows[q.id] || null;
+  const own = qckOwnLight(q);
+  let sense = null, solve = null, wanted = { sense: false, solve: false }, aiAt = "", stale = false;
+  if (stored) {
+    aiAt = stored.at || "";
+    if (stored.sig === sig) {
+      sense = stored.sense || null;
+      solve = stored.solve || null;
+      wanted = Object.assign({}, wanted, stored.wanted || {});
+    } else {
+      // Checked, then edited: whatever it said no longer describes it.
+      stale = !!(stored.sense || stored.solve);
+    }
+  }
+  // The question's own 🚦 light (vetting card, editor, a hand-set verdict) is
+  // used when it is newer than this page's, or when this page has none.
+  if (own && (!sense || sense.error || String(own.at || "") > String(sense.at || ""))) {
+    sense = own;
+    wanted = Object.assign({}, wanted, { sense: true });
+    if (!aiAt || String(own.at || "") > aiAt) aiAt = own.at || aiAt;
+    // A fresh light on the question answers for the sense half; only a stale
+    // two-engine result still makes the row "changed since".
+    if (stale && !(stored && stored.solve)) stale = false;
+  }
+  const state = live ? live.state : "";
+  const status = qckVerdict({ rules, sense, solve, wanted, state, stale: stale && !live });
+  return {
+    id: q.id, q, where, order, title: q.title || "Untitled question", level: q.level || "",
+    createdAt: q.createdAt || "", rules, sense, solve, wanted, stale, aiAt, status,
+    reason: stale && status.id === "stale" ? "The question was edited after it was checked — ↻ check it again." : qckReason({ rules, sense, solve }),
+    key: (() => { try { return akcStatedAnswer(q); } catch (_) { return q.expected || ""; } })(),
+    mcq: (() => { try { return wsHasMcq(q); } catch (_) { return false; } })(),
+    liveError: live && live.error ? live.error : ""
+  };
+}
+function qckRows() {
+  return qckScope().map((x, i) => qckRowOf(x, i));
+}
+
+// ---- running the AI checks -------------------------------------------------
+function qckEnginesWanted() {
+  const s = qckState();
+  if (!s.want.solve) return [];
+  try { return akcEngines(); } catch (_) { return []; }
+}
+async function qckCheckOne(id, engines) {
+  const s = qckState();
+  const found = qckFind(id);
+  if (!found) { s.live.delete(id); return { skipped: true }; }
+  // A frozen copy: the lists are re-read underneath a long run, and the check
+  // must describe ONE version of the question.
+  const q = JSON.parse(JSON.stringify(found.q));
+  const sig = aicSig(q);
+  const wanted = { sense: !!s.want.sense, solve: !!(s.want.solve && engines.length) };
+  s.live.set(id, { state: "running" });
+  qckPaintRow(id);
+  const sensePromise = wanted.sense
+    ? aicRunCheck(q).then(entry => entry, err => ({ error: aiErrorMessage(err), outage: aicOutageOf(err) }))
+    : Promise.resolve(null);
+  const solvePromise = wanted.solve
+    ? akcCheckQuestion(q, engines).then(results => {
+        const compare = akcCompare(q, results);
+        const consensus = qckConsensus(results, akcAnswersAgree);
+        const keyAgrees = consensus ? (() => {
+          const opt = akcStatedOption(q);
+          if (consensus.optionNumber && opt) return consensus.optionNumber === opt;
+          const stated = akcStatedAnswer(q);
+          return stated ? akcAnswersAgree(stated, consensus.answer) : false;
+        })() : true;
+        return Object.assign({}, compare, { results, consensus: keyAgrees ? null : consensus });
+      }, err => ({ error: aiErrorMessage(err), outage: aicOutageOf(err) }))
+    : Promise.resolve(null);
+  const [sense, solve] = await Promise.all([sensePromise, solvePromise]);
+
+  // Every engine down at once: stop the run rather than fail the rest.
+  const senseOutage = sense && sense.outage;
+  // Both engines of the work-out refused: read their failures apart the same
+  // way the sense check's are read (engine by engine).
+  let solveOutage = solve && solve.outage ? solve.outage : null;
+  if (!solveOutage && solve && solve.status === "failed" && (solve.results || []).length) {
+    const err = new Error((solve.results || []).map(r => r.engine + ": " + (r.error || "")).join(" | "));
+    err.engineFailures = (solve.results || []).map(r => ({ engine: r.engine, message: String(r.error || ""), code: "", details: null }));
+    solveOutage = aicOutageOf(err);
+  }
+  // A run stops when no engine could answer. The sense check walks EVERY
+  // engine in turn (ChatGPT, Gemini, Kimi), so its outage is the whole
+  // family's; the work-out's counts when the sense check was not asked for.
+  if ((senseOutage || (!wanted.sense && solveOutage)) && !s.stop) {
+    s.stop = true;
+    s.outage = senseOutage || solveOutage;
+  }
+  const entry = qckStoreEntry({ sig, wanted, sense, solve });
+  qckStore().rows[id] = entry;
+  qckStoreWrite();
+
+  // 🚦 Keep the light on the question, exactly as the vetting card does.
+  if (s.keepLight && sense && !sense.error && sense.verdict) {
+    try { await qckKeepLight(id, sense); }
+    catch (e) {
+      console.warn("question checker: light not saved", e);
+      if (!s.lightWriteWarned) { s.lightWriteWarned = true; toast("The 🚦 lights could not be saved onto the questions — the results are still kept on this device", "error"); }
+    }
+  }
+  s.live.delete(id);
+  const failed = (!sense || sense.error) && (!solve || solve.error || solve.status === "failed");
+  return { failed: failed && (wanted.sense || wanted.solve) };
+}
+// Append the light to the question's `aiChecks` — the vetting doc for a
+// draft, the ADMIN-ONLY key half for a bank question (aiChecks is on
+// QUESTION_KEY_FIELDS). A merge of that one field: the rest of the question is
+// never rewritten behind the teacher's back.
+async function qckKeepLight(id, entry) {
+  const found = qckFind(id);
+  if (!found) return;
+  const next = aicAppend(found.q.aiChecks, entry);
+  if (found.where === "vetting") {
+    const doc2 = Object.assign({}, found.q, { aiChecks: next });
+    await saveVettingDoc(doc2, { quiet: true });
+    const i = vettingList.findIndex(x => x && x.id === id);
+    if (i >= 0) vettingList[i] = doc2;
+    return;
+  }
+  const owner = _bankOwnerOrThrow();
+  await setDoc(doc(db, "users", owner, "mathQuestionKeys", String(id)), { aiChecks: next }, { merge: true });
+  found.q.aiChecks = next;
+}
+async function qckRun(ids, label) {
+  const s = qckState();
+  if (!canManageQuestions()) { toast("Only admin accounts can check questions", "error"); return; }
+  if (s.running) { toast("A check is already running", "error"); return; }
+  if (!s.want.sense && !s.want.solve) { toast("Tick 🚦 Makes sense or 🧮 Work it out first — the rules have already run on every question", "error"); return; }
+  if (typeof aiReady === "function" && !aiReady()) { toast("AI isn't ready yet — please wait a moment", "error"); return; }
+  let engines = qckEnginesWanted();
+  if (s.want.solve && !engines.length && !s.want.sense) { toast("No AI engine is available to work the questions out — check your connection", "error"); return; }
+  let list = Array.from(new Set((ids || []).map(String))).filter(id => qckFind(id));
+  if (!list.length) { toast("There are no questions to check here", "error"); return; }
+  let capped = 0;
+  if (list.length > QCK_MAX) { capped = list.length - QCK_MAX; list = list.slice(0, QCK_MAX); }
+  const perQ = (s.want.sense ? 1 : 0) + engines.length;
+  if (list.length > QCK_CONFIRM_OVER &&
+      !confirm(`Check ${list.length} question${list.length === 1 ? "" : "s"}${label ? ` (${label})` : ""}? That is about ${list.length * perQ} AI calls and will take a few minutes. You can stop it at any time.`)) return;
+  if (capped) toast(`Checking the first ${QCK_MAX} — run again for the other ${capped}`, "");
+  Object.assign(s, { running: true, stop: false, total: list.length, done: 0, failed: 0, outage: null, startedAt: Date.now(), lightWriteWarned: false });
+  list.forEach(id => s.live.set(id, { state: "pending" }));
+  qckPaintAll();
+  let next = 0;
+  const worker = async () => {
+    while (!s.stop) {
+      const i = next++;
+      if (i >= list.length) return;
+      let res = {};
+      try { res = await qckCheckOne(list[i], engines); }
+      catch (e) { console.error("question checker", e); s.live.delete(list[i]); res = { failed: true }; }
+      s.done++;
+      if (res.failed) s.failed++;
+      qckPaintRow(list[i]);
+      qckPaintTally();
+      qckPaintRun();
+    }
+  };
+  try { await Promise.all(Array.from({ length: Math.min(QCK_PAR, list.length) }, worker)); }
+  finally {
+    // Anything still waiting was stopped before it started.
+    list.forEach(id => { const l = s.live.get(id); if (l && l.state === "pending") s.live.delete(id); });
+    s.running = false;
+    qckPaintAll();
+    const rows = qckRows().filter(r => list.includes(String(r.id)));
+    const t = qckTally(rows);
+    if (s.outage) toast("Stopped — no AI engine could answer. The panel above says what brings each one back.", "error");
+    else if (s.stop) toast(`Stopped after ${s.done} question${s.done === 1 ? "" : "s"}`, "");
+    else toast(t.wrong + t.look ? `Checked ${list.length} — ${t.wrong} wrong, ${t.look} worth a look` : `Checked ${list.length} — every one looks right`, t.wrong + t.look ? "" : "success");
+  }
+}
+function qckStop() {
+  const s = qckState();
+  if (!s.running) return;
+  s.stop = true;
+  toast("Stopping after the questions already being checked…", "");
+  qckPaintRun();
+}
+
+// ---- acting on a row --------------------------------------------------------
+function qckEdit(id) {
+  const found = qckFind(id);
+  if (!found) { toast("That question is no longer in the bank or vetting", "error"); return; }
+  if (found.where === "vetting") {
+    vetEdit(found.q.id);
+  } else {
+    loadQuestionIntoEditor(found.q);
+  }
+  // Set AFTER the load, which clears it: Save and Cancel come back here.
+  qEditReturn = { page: "qcheck" };
+}
+// Both engines agree on an answer that is not the key: the teacher can take
+// it with one press — never without one.
+async function qckUseAnswer(id) {
+  const found = qckFind(id);
+  const stored = qckStore().rows[id];
+  const cons = stored && stored.solve && stored.solve.consensus;
+  if (!found || !cons) return;
+  const q = found.q;
+  const mcq = wsHasMcq(q);
+  let next;
+  if (mcq && cons.optionNumber) {
+    if (!q.options[cons.optionNumber - 1]) return;
+    if (!confirm(`Change the key of “${q.title || "this question"}” to option ${cons.optionNumber} (${q.options[cons.optionNumber - 1]})?\n\nBoth engines chose it independently. Make sure you agree before you change it.`)) return;
+    next = Object.assign({}, q, { correctOption: cons.optionNumber - 1 });
+  } else {
+    if (!confirm(`Change the answer of “${q.title || "this question"}” from “${q.expected || "(none)"}” to “${cons.answer}”?\n\nBoth engines got it independently. Make sure you agree before you change it — the marking guide is not changed.`)) return;
+    next = Object.assign({}, q, { expected: cons.answer });
+  }
+  try {
+    if (found.where === "vetting") {
+      await saveVettingDoc(next, { quiet: true });
+      const i = vettingList.findIndex(x => x && x.id === id);
+      if (i >= 0) vettingList[i] = next;
+    } else {
+      await saveQuestionDoc(next, { quiet: true });
+      const i = questionBank.findIndex(x => x && x.id === id);
+      if (i >= 0) questionBank[i] = next;
+    }
+    toast("Answer key changed — ↻ check it again to confirm", "success");
+  } catch (e) {
+    console.error(e);
+    toast("Could not save the answer: " + (e && e.message ? e.message : e), "error");
+  }
+  qckPaintAll();
+}
+// The teacher's own verdict, kept on the question like the vetting card's.
+async function qckMarkChecked(id, verdict) {
+  const found = qckFind(id);
+  if (!found) return;
+  try {
+    await qckKeepLight(id, aicManualEntry(found.q, verdict || "green", "Checked by hand on the Question Checker."));
+    toast(verdict === "red" ? "Marked 🔴 by you" : "Marked 🟢 checked by you", "success");
+  } catch (e) { toast("Could not save your verdict: " + (e && e.message ? e.message : e), "error"); }
+  qckPaintAll();
+}
+
+// ---- the page ---------------------------------------------------------------
+function renderQuestionCheckerPage() {
+  const root = $("qckRoot");
+  if (!root) return;
+  qckState();
+  if (!canManageQuestions()) { root.innerHTML = `<div class="qck-empty">Only admin accounts can use the question checker.</div>`; return; }
+  root.innerHTML = `
+    <section class="qck-hero">
+      <div class="qck-hero-text">
+        <div class="qck-eyebrow">Quality gate</div>
+        <h2>🧪 Question Checker</h2>
+        <p>Every question in your bank and in vetting, checked three ways and laid out in one table. <b>📏 Rules</b> run instantly on every question — they re-work each sum in the working and catch missing diagrams, broken MCQ keys, impossible answers and wrong units. <b>🚦 Makes sense</b> asks the AI whether the story, working and answer hang together. <b>🧮 Work it out</b> has ChatGPT and Gemini solve it from scratch and compares their answers with your key. Nothing in a question is changed unless you press a button.</p>
+      </div>
+      <div class="qck-hero-tally" id="qckTally"></div>
+    </section>
+    <section class="qck-card" id="qckScope"></section>
+    <section class="qck-card qck-runcard" id="qckRun"></section>
+    <section class="qck-card qck-tablecard">
+      <div class="qck-toolbar" id="qckToolbar"></div>
+      <div class="qck-table-wrap" id="qckTable"></div>
+    </section>`;
+  qckPaintScope();
+  qckPaintAll();
+}
+function qckPaintAll() {
+  if (!$("qckRoot") || !$("qckTable")) return;
+  qckPaintTally();
+  qckPaintRun();
+  qckPaintToolbar();
+  qckPaintTable();
+}
+function qckLevelsInBank() {
+  const set = new Set();
+  qckSourceList("both").forEach(({ q }) => { const l = String(q.level || "").trim(); if (l) set.add(l); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+function qckTopicsInBank() {
+  const set = new Set();
+  qckSourceList("both").forEach(({ q }) => qckTopicsOf(q).forEach(t => t && set.add(t)));
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+}
+function qckPaintScope() {
+  const el = $("qckScope");
+  if (!el) return;
+  const s = qckState();
+  const picked = qckPickedIds().size;
+  const opt = (v, label, cur) => `<option value="${escapeHtml(v)}"${v === cur ? " selected" : ""}>${escapeHtml(label)}</option>`;
+  const hidden = qckHiddenCount();
+  const windows = [[0, "Any time"], [1, "Past hour"], [6, "Past 6 hours"], [24, "Past day"], [72, "Past 3 days"], [168, "Past week"], [720, "Past 30 days"]];
+  el.innerHTML = `
+    <div class="qck-card-head"><h4>Which questions</h4><p>The rules run on every question you pick here straight away. The AI checks run only when you press ▶.</p></div>
+    <div class="qck-scope-grid">
+      <label class="qck-field"><span>From</span>
+        <select data-qck-scope="source">
+          ${opt("both", `Bank and vetting (${qckSourceList("both").length})`, s.source)}
+          ${opt("bank", `Question bank (${qckSourceList("bank").length})`, s.source)}
+          ${opt("vetting", `Vetting only (${qckSourceList("vetting").length})`, s.source)}
+          ${opt("picked", `Ticked in the Question Bank (${picked})`, s.source)}
+        </select></label>
+      <label class="qck-field"><span>Level</span>
+        <select data-qck-scope="level">${opt("", "Every level", s.level)}${qckLevelsInBank().map(l => opt(l, l, s.level)).join("")}</select></label>
+      <label class="qck-field"><span>Topic</span>
+        <select data-qck-scope="topic">${opt("", "Every topic", s.topic)}${qckTopicsInBank().map(t => opt(t, t, s.topic)).join("")}</select></label>
+      <label class="qck-field"><span>Added</span>
+        <select data-qck-scope="hours">${windows.map(([h, l]) => opt(String(h), l, String(s.hours))).join("")}</select></label>
+      <label class="qck-field qck-field-wide"><span>Words in the question</span>
+        <input type="search" data-qck-scope="search" placeholder="e.g. ratio, Ali, marbles…" value="${escapeHtml(s.search)}" autocomplete="off"></label>
+    </div>
+    <div class="qck-switches">
+      <label class="qck-switch"><input type="checkbox" data-qck-opt="sense"${s.want.sense ? " checked" : ""}><span><b>🚦 Makes sense</b> — one AI reads the story, working and answer together</span></label>
+      <label class="qck-switch"><input type="checkbox" data-qck-opt="solve"${s.want.solve ? " checked" : ""}><span><b>🧮 Work it out</b> — ChatGPT and Gemini solve it separately and are compared with your key</span></label>
+      <label class="qck-switch"><input type="checkbox" data-qck-opt="keepLight"${s.keepLight ? " checked" : ""}><span><b>Keep the 🚦 light on the question</b> — so the vetting card and the editor show it too</span></label>
+      <label class="qck-switch"><input type="checkbox" data-qck-opt="onlyUnchecked"${s.onlyUnchecked ? " checked" : ""}><span><b>Only questions not AI-checked yet</b>, or changed since</span></label>
+    </div>
+    ${hidden ? `<p class="qck-note">🚫 ${hidden} question${hidden === 1 ? " is" : "s are"} out of the syllabus (Speed) and ${hidden === 1 ? "is" : "are"} left out of the checker.</p>` : ""}`;
+}
+function qckPaintTally() {
+  const el = $("qckTally");
+  if (!el) return;
+  const t = qckTally(qckRows());
+  const tile = (id, n, label, tone) => `<button type="button" class="qck-tile tone-${tone}${qckState().filter === id ? " on" : ""}" data-qck-filter="${id}"><b>${n}</b><span>${label}</span></button>`;
+  el.innerHTML = tile("all", t.total, "in scope", "idle")
+    + tile("wrong", t.wrong, "🔴 wrong", "bad")
+    + tile("look", t.look, "🟠 worth a look", "warn")
+    + tile("ok", t.ok, "🟢 right", "good")
+    + tile("unchecked", t.unchecked, "not AI-checked", "idle");
+}
+function qckPaintRun() {
+  const el = $("qckRun");
+  if (!el) return;
+  const s = qckState();
+  const rows = qckRows();
+  const engines = qckEnginesWanted();
+  const eng = [s.want.sense ? "🚦 one AI" : "", s.want.solve ? (engines.length ? `🧮 ${engines.map(e => e.label).join(" + ")}` : "🧮 (no engine available)") : ""].filter(Boolean).join(" · ");
+  const ticked = Array.from(s.ticked).filter(id => rows.some(r => String(r.id) === id));
+  const shown = rows.filter(r => qckFilterMatch(s.filter, r));
+  const todo = rows.filter(r => !r.aiAt || r.stale);
+  const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+  const outage = s.outage ? (typeof aicOutageHtml === "function" ? aicOutageHtml(s.outage) : "") : "";
+  el.innerHTML = s.running ? `
+    <div class="qck-progress">
+      <div class="qck-progress-head"><b>Checking ${s.done} of ${s.total}…</b><span>${s.failed ? `${s.failed} could not be checked · ` : ""}${escapeHtml(eng)}</span></div>
+      <div class="qck-bar"><i style="width:${pct}%"></i></div>
+      <div class="qck-run-actions"><button type="button" class="btn btn-ghost" data-qck-act="stop"${s.stop ? " disabled" : ""}>${s.stop ? "Stopping…" : "⏹ Stop"}</button></div>
+    </div>` : `
+    <div class="qck-run-row">
+      <div class="qck-run-text"><b>Run the AI checks</b><span>${escapeHtml(eng || "Tick 🚦 or 🧮 above to add the AI checks")}. The 📏 rules have already run on all ${rows.length}.</span></div>
+      <div class="qck-run-actions">
+        <button type="button" class="btn btn-primary" data-qck-act="run-todo"${todo.length && (s.want.sense || s.want.solve) ? "" : " disabled"}>▶ Check ${todo.length} not checked yet</button>
+        <button type="button" class="btn btn-ghost" data-qck-act="run-shown"${shown.length && (s.want.sense || s.want.solve) ? "" : " disabled"}>↻ Check all ${shown.length} shown</button>
+        <button type="button" class="btn btn-ghost" data-qck-act="run-ticked"${ticked.length && (s.want.sense || s.want.solve) ? "" : " disabled"}>☑ Check ${ticked.length} ticked</button>
+      </div>
+    </div>${outage}`;
+}
+function qckPaintToolbar() {
+  const el = $("qckToolbar");
+  if (!el) return;
+  const s = qckState();
+  const rows = qckRows();
+  const chips = QCK_FILTERS.map(f => {
+    const n = rows.filter(r => qckFilterMatch(f.id, r)).length;
+    return `<button type="button" class="qck-chip${s.filter === f.id ? " on" : ""}" data-qck-filter="${f.id}">${escapeHtml(f.label)} <span>${n}</span></button>`;
+  }).join("");
+  el.innerHTML = `
+    <div class="qck-chips">${chips}</div>
+    <div class="qck-tools">
+      <label class="qck-sort">Sort <select data-qck-sort>${QCK_SORTS.map(o => `<option value="${o.id}"${o.id === s.sort ? " selected" : ""}>${escapeHtml(o.label)}</option>`).join("")}</select></label>
+      <button type="button" class="btn btn-ghost btn-sm" data-qck-act="csv" title="Download the table as a spreadsheet">⬇ CSV</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-qck-act="print" title="Open the problems as a printable report">🖨️ Report</button>
+      <button type="button" class="btn btn-ghost btn-sm" data-qck-act="forget" title="Forget the AI results kept on this device for the questions shown">🧹 Clear results</button>
+    </div>`;
+}
+function qckShownRows() {
+  const s = qckState();
+  return qckSortRows(qckRows().filter(r => qckFilterMatch(s.filter, r)), s.sort);
+}
+function qckRulesCellHtml(r) {
+  const c = qckCounts(r.rules);
+  if (!c.bad && !c.warn) return `<span class="qck-pill tone-good" title="${escapeHtml(c.info ? c.info + " note(s) — open the row to read them" : "Nothing found")}">✓ Pass</span>`;
+  return [c.bad ? `<span class="qck-pill tone-bad">✗ ${c.bad}</span>` : "", c.warn ? `<span class="qck-pill tone-warn">⚠ ${c.warn}</span>` : ""].join(" ");
+}
+function qckSenseCellHtml(r) {
+  const live = qckState().live.get(r.id);
+  if (live && live.state === "running" && qckState().want.sense) return `<span class="qck-spin"></span>`;
+  const s = r.sense;
+  if (!s) return `<span class="qck-dim">—</span>`;
+  if (s.error) return `<span class="qck-pill tone-idle" title="${escapeHtml(s.error)}">⚪ Failed</span>`;
+  const v = AIC_VERDICTS[s.verdict];
+  if (!v) return `<span class="qck-dim">—</span>`;
+  const tone = s.verdict === "green" ? "good" : s.verdict === "red" ? "bad" : "warn";
+  return `<span class="qck-pill tone-${tone}" title="${escapeHtml(s.summary || v.title)}">${v.dot} ${v.word}${s.kind === "manual" ? " ✋" : ""}</span>`;
+}
+function qckSolveCellHtml(r) {
+  const live = qckState().live.get(r.id);
+  if (live && live.state === "running" && qckState().want.solve) return `<span class="qck-spin"></span>`;
+  const s = r.solve;
+  if (!s) return `<span class="qck-dim">—</span>`;
+  if (s.error) return `<span class="qck-pill tone-idle" title="${escapeHtml(s.error)}">⚪ Failed</span>`;
+  const answers = (s.results || []).map(x => {
+    const agree = s.agreeKey ? s.agreeKey[x.engine] : undefined;
+    const mark = !x.ok ? "⚪" : agree === true ? "✓" : agree === false ? "✗" : "·";
+    const ans = !x.ok ? "failed" : (x.optionNumber && r.mcq ? `option ${x.optionNumber}` : (x.answer || "—"));
+    return `<div class="qck-ans ${agree === true ? "ok" : agree === false ? "no" : ""}"><span>${escapeHtml(x.label)}</span> ${escapeHtml(ans)} <i>${mark}</i></div>`;
+  }).join("");
+  return `<div class="qck-solve"><span class="qck-pill tone-${escapeHtml(s.tone || "idle")}">${escapeHtml(s.label || "")}</span>${answers}</div>`;
+}
+function qckRowHtml(r, n) {
+  const s = qckState();
+  const st = r.status;
+  const open = s.open.has(String(r.id));
+  const snippet = (() => { try { return questionText(r.q).slice(0, 140); } catch (_) { return ""; } })();
+  const chips = [
+    r.where === "vetting" ? `<span class="qck-tag vet">📋 Vetting</span>` : `<span class="qck-tag">📚 Bank</span>`,
+    r.level ? `<span class="qck-tag">${escapeHtml(r.level)}</span>` : "",
+    r.mcq ? `<span class="qck-tag">MCQ</span>` : "",
+    r.aiAt ? `<span class="qck-when">checked ${escapeHtml(aicWhen(r.aiAt))}</span>` : ""
+  ].join("");
+  return `<tr class="qck-row tone-${st.tone}${open ? " open" : ""}" data-qck-row="${escapeHtml(r.id)}">
+    <td class="qck-c-tick" data-label=""><input type="checkbox" class="qck-tick" data-qck-tick="${escapeHtml(r.id)}"${s.ticked.has(String(r.id)) ? " checked" : ""} aria-label="Tick this question"></td>
+    <td class="qck-c-n" data-label="#">${n}</td>
+    <td class="qck-c-q" data-label="Question">
+      <button type="button" class="qck-title" data-qck-toggle="${escapeHtml(r.id)}">${escapeHtml(r.title)}</button>
+      <div class="qck-snip">${escapeHtml(snippet)}${snippet.length >= 140 ? "…" : ""}</div>
+      <div class="qck-chips-row">${chips}</div>
+    </td>
+    <td class="qck-c-rules" data-label="📏 Rules">${qckRulesCellHtml(r)}</td>
+    <td class="qck-c-sense" data-label="🚦 Makes sense">${qckSenseCellHtml(r)}</td>
+    <td class="qck-c-solve" data-label="🧮 Worked out">${qckSolveCellHtml(r)}</td>
+    <td class="qck-c-key" data-label="Your key">${r.key ? escapeHtml(r.key) : `<span class="qck-dim">none</span>`}</td>
+    <td class="qck-c-status" data-label="Status">
+      <span class="qck-status tone-${st.tone}">${st.dot} ${escapeHtml(st.label)}</span>
+      ${r.reason ? `<div class="qck-reason">${escapeHtml(String(r.reason).replace(/<[^>]+>/g, ""))}</div>` : ""}
+    </td>
+    <td class="qck-c-act" data-label=""><div class="qck-actbox">
+      <button type="button" class="mini-btn" data-qck-toggle="${escapeHtml(r.id)}" title="${open ? "Hide" : "Show"} the details">${open ? "▾" : "▸"}</button>
+      <button type="button" class="mini-btn" data-qck-recheck="${escapeHtml(r.id)}" title="Run the AI checks on this question"${s.running ? " disabled" : ""}>↻</button>
+      <button type="button" class="mini-btn" data-qck-edit="${escapeHtml(r.id)}" title="${r.where === "vetting" ? "Edit — saving it approves it into the bank" : "Edit this question"}">✎</button>
+    </div></td>
+  </tr>${open ? `<tr class="qck-detail" data-qck-detail="${escapeHtml(r.id)}"><td colspan="9">${qckDetailHtml(r)}</td></tr>` : ""}`;
+}
+function qckDetailHtml(r) {
+  const groups = QCK_PARTS.map(p => {
+    const list = r.rules.filter(x => x.part === p.id);
+    if (!list.length) return "";
+    return `<div class="qck-rgroup"><h6>${escapeHtml(p.label)}</h6><ul>${list.map(x => `<li class="sev-${x.sev}"><span>${x.sev === "bad" ? "✗" : x.sev === "warn" ? "⚠" : "ℹ"}</span>${escapeHtml(x.msg)}</li>`).join("")}</ul></div>`;
+  }).join("");
+  const sense = r.sense;
+  const senseHtml = !sense ? `<p class="qck-dim">Not checked yet — press ↻.</p>`
+    : sense.error ? `<p class="qck-err">Couldn't finish the check: ${escapeHtml(sense.error)}</p>`
+    : `<p><b>${escapeHtml((AIC_VERDICTS[sense.verdict] || {}).title || sense.verdict)}</b>${sense.kind === "manual" ? ` <span class="qck-dim">(set by ${escapeHtml(sense.by || "you")})</span>` : ""}</p>
+       ${sense.summary ? `<p>${escapeHtml(sense.summary)}</p>` : ""}
+       ${sense.checks && Object.keys(sense.checks).length ? `<div class="qck-aspects">${["scenario", "working", "answer"].map(k => sense.checks[k] ? `<span class="qck-pill tone-${sense.checks[k] === "ok" ? "good" : "bad"}">${k === "scenario" ? "Story" : k === "working" ? "Working" : "Answer"} ${sense.checks[k] === "ok" ? "✓" : "✗"}</span>` : "").join("")}</div>` : ""}
+       ${(sense.issues || []).length ? `<ul>${sense.issues.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}`;
+  const solve = r.solve;
+  const solveHtml = !solve ? `<p class="qck-dim">Not worked out yet — press ↻.</p>`
+    : solve.error ? `<p class="qck-err">Couldn't work it out: ${escapeHtml(solve.error)}</p>`
+    : `<p class="qck-rec">${solve.rec || ""}</p>
+       <div class="qck-engines">${(solve.results || []).map(x => `<div class="qck-engine">
+         <div class="qck-engine-head"><b>${escapeHtml(x.label)}</b><span>${escapeHtml(x.model || "")}${x.confidence ? ` · ${escapeHtml(x.confidence)} confidence` : ""}</span></div>
+         ${x.ok ? `<div class="qck-engine-ans">${escapeHtml(x.optionNumber && r.mcq ? `Option ${x.optionNumber}${x.answer ? " — " + x.answer : ""}` : (x.answer || "(no answer)"))}</div>
+           ${x.working ? `<pre>${escapeHtml(x.working)}</pre>` : ""}
+           ${(x.issues || []).length ? `<ul>${x.issues.map(i => `<li>${escapeHtml(i)}</li>`).join("")}</ul>` : ""}`
+           : `<p class="qck-err">${escapeHtml(x.error || "No answer")}</p>`}
+       </div>`).join("")}</div>
+       ${solve.consensus ? `<div class="qck-fix"><span>Both engines got <b>${escapeHtml(solve.consensus.optionNumber && r.mcq ? `option ${solve.consensus.optionNumber}` : solve.consensus.answer)}</b>. If you agree:</span><button type="button" class="btn btn-primary btn-sm" data-qck-use="${escapeHtml(r.id)}">✍️ Use this answer</button></div>` : ""}`;
+  let preview = "";
+  try {
+    preview = `${renderQuestionBlocksHtml(r.q.blocks || [], r.q)}${typeof mcqOptionsPreviewHtml === "function" ? mcqOptionsPreviewHtml(r.q, true) : ""}`;
+  } catch (_) { preview = `<p>${escapeHtml(questionText(r.q))}</p>`; }
+  return `<div class="qck-detail-grid">
+    <div class="qck-dcol qck-dcol-q">
+      <h5>The question</h5>
+      <div class="qck-preview">${preview}</div>
+      <dl class="qck-keybox"><dt>Answer</dt><dd>${escapeHtml(r.key || "(none)")}</dd>
+        <dt>Working</dt><dd><pre>${escapeHtml(r.q.markingGuide || "(none)")}</pre></dd></dl>
+    </div>
+    <div class="qck-dcol">
+      <h5>📏 Rules</h5>
+      ${groups || `<p class="qck-dim">Every rule passed.</p>`}
+      <h5>🚦 Makes sense</h5>
+      ${senseHtml}
+    </div>
+    <div class="qck-dcol">
+      <h5>🧮 Worked out</h5>
+      ${solveHtml}
+      <div class="qck-detail-actions">
+        <button type="button" class="btn btn-ghost btn-sm" data-qck-recheck="${escapeHtml(r.id)}"${qckState().running ? " disabled" : ""}>↻ Check again</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-qck-edit="${escapeHtml(r.id)}">✎ Edit</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-qck-mark="${escapeHtml(r.id)}" title="Keep your own green light on the question — you checked it by hand">✋ I checked it — fine</button>
+      </div>
+    </div>
+  </div>`;
+}
+function qckPaintTable() {
+  const el = $("qckTable");
+  if (!el) return;
+  const s = qckState();
+  const rows = qckShownRows();
+  if (!rows.length) {
+    const any = qckRows().length;
+    el.innerHTML = `<div class="qck-empty">${any ? "No question matches this filter." : "No questions in scope — widen the pickers above."}</div>`;
+    return;
+  }
+  const shown = rows.slice(0, s.limit);
+  const allTicked = shown.length && shown.every(r => s.ticked.has(String(r.id)));
+  el.innerHTML = `<table class="qck-table">
+    <thead><tr>
+      <th class="qck-c-tick"><input type="checkbox" data-qck-tickall${allTicked ? " checked" : ""} aria-label="Tick every question shown"></th>
+      <th class="qck-c-n">#</th><th>Question</th><th>📏 Rules</th><th>🚦 Makes sense</th><th>🧮 Worked out</th><th>Your key</th><th>Status</th><th></th>
+    </tr></thead>
+    <tbody>${shown.map((r, i) => qckRowHtml(r, i + 1)).join("")}</tbody>
+  </table>
+  ${rows.length > shown.length ? `<div class="qck-more"><button type="button" class="btn btn-ghost" data-qck-act="more">Show ${Math.min(QCK_PAGE, rows.length - shown.length)} more of ${rows.length - shown.length}</button></div>` : ""}`;
+}
+// Repaint ONE row in place while a run is going, so an open details panel
+// and the scroll position survive every result that lands.
+function qckPaintRow(id) {
+  const el = $("qckTable");
+  if (!el) return;
+  const tr = Array.from(el.querySelectorAll("tr[data-qck-row]")).find(x => x.dataset.qckRow === String(id));
+  if (!tr) return;
+  const scope = qckScope();
+  const idx = scope.findIndex(x => String(x.q.id) === String(id));
+  if (idx < 0) return;
+  const r = qckRowOf(scope[idx], idx);
+  const n = tr.querySelector(".qck-c-n") ? tr.querySelector(".qck-c-n").textContent : "";
+  const tmp = document.createElement("tbody");
+  tmp.innerHTML = qckRowHtml(r, n);
+  const detail = tr.nextElementSibling && tr.nextElementSibling.matches("tr[data-qck-detail]") ? tr.nextElementSibling : null;
+  if (detail) detail.remove();
+  const fresh = Array.from(tmp.children);
+  tr.replaceWith(...fresh);
+}
+
+// ---- reports ------------------------------------------------------------------
+function qckDownloadCsv() {
+  const rows = qckShownRows();
+  if (!rows.length) { toast("Nothing to download", "error"); return; }
+  const blob = new Blob(["﻿" + qckCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `question-check-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function qckPrintReport() {
+  const rows = qckShownRows().filter(r => r.status.tone === "bad" || r.status.tone === "warn");
+  const w = window.open("", "_blank");
+  if (!w) { toast("Please allow pop-ups so the report can open", "error"); return; }
+  const body = rows.map((r, i) => `<section class="row ${r.status.tone}">
+      <h3>${i + 1}. ${escapeHtml(r.title)} <span class="v">${escapeHtml(r.status.dot + " " + r.status.label)} · ${r.where === "vetting" ? "Vetting" : "Bank"}${r.level ? " · " + escapeHtml(r.level) : ""}</span></h3>
+      <p class="q">${escapeHtml((() => { try { return questionText(r.q).slice(0, 400); } catch (_) { return ""; } })())}</p>
+      <p><b>Your key:</b> ${escapeHtml(r.key || "(none)")}${r.solve && r.solve.results ? " · " + r.solve.results.map(x => `<b>${escapeHtml(x.label)}:</b> ${escapeHtml(x.ok ? (x.answer || (x.optionNumber ? "option " + x.optionNumber : "")) : "failed")}`).join(" · ") : ""}</p>
+      <ul>${r.rules.filter(x => x.sev !== "info").map(x => `<li>📏 ${escapeHtml(x.msg)}</li>`).join("")}
+        ${r.sense && !r.sense.error && r.sense.verdict !== "green" ? [r.sense.summary].concat(r.sense.issues || []).filter(Boolean).map(x => `<li>🚦 ${escapeHtml(x)}</li>`).join("") : ""}
+        ${r.solve && r.solve.rec && r.solve.tone !== "good" ? `<li>🧮 ${String(r.solve.rec).replace(/<(?!\/?b>)[^>]*>/g, "")}</li>` : ""}</ul>
+    </section>`).join("");
+  const css = `body{font-family:Arial,Helvetica,sans-serif;color:#2c2a27;margin:0;padding:24px;background:#fff;}
+    h1{font-size:19pt;margin:0 0 4px;} .sub{color:#7a756d;font-size:10pt;margin-bottom:18px;}
+    .row{border:1pt solid #ded8ce;border-left:4pt solid #ded8ce;border-radius:6px;padding:12px 14px;margin-bottom:12px;break-inside:avoid;}
+    .row.warn{border-left-color:#d69e2e;} .row.bad{border-left-color:#c53030;}
+    h3{font-size:11.5pt;margin:0 0 6px;} .v{font-size:8.5pt;color:#7a756d;font-weight:400;}
+    .q{font-size:10pt;color:#514d47;line-height:1.55;margin:0 0 6px;} p{font-size:10pt;margin:4px 0;line-height:1.55;}
+    ul{margin:6px 0 0;padding-left:18px;font-size:9.5pt;line-height:1.6;}
+    .bar{position:fixed;top:14px;right:18px;} .bar button{font:600 13px Arial;padding:10px 15px;border:0;border-radius:9px;background:#4a7c59;color:#fff;cursor:pointer;}
+    @media print{.bar{display:none;}}`;
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Question check</title><style>${css}</style></head>
+    <body><div class="bar"><button onclick="window.print()">🖨️ Print / Save PDF</button></div>
+    <h1>🧪 Question check — what needs fixing</h1>
+    <div class="sub">${rows.length} question${rows.length === 1 ? "" : "s"} · ${escapeHtml(new Date().toLocaleString())}</div>
+    ${body || "<p>Nothing needs fixing in the questions shown. 🎉</p>"}</body></html>`);
+  w.document.close();
+}
+
+// ---- one delegated handler ------------------------------------------------------
+function qckWire() {
+  const root = $("qckRoot");
+  if (!root || root.dataset.wired) return;
+  root.dataset.wired = "1";
+  root.addEventListener("click", e => {
+    const s = qckState();
+    const t = e.target.closest("[data-qck-filter], [data-qck-toggle], [data-qck-recheck], [data-qck-edit], [data-qck-use], [data-qck-mark], [data-qck-act]");
+    if (!t) return;
+    if (t.dataset.qckFilter) { s.filter = t.dataset.qckFilter; s.limit = QCK_PAGE; qckPaintAll(); return; }
+    if (t.dataset.qckToggle) {
+      const id = t.dataset.qckToggle;
+      if (s.open.has(id)) s.open.delete(id); else s.open.add(id);
+      qckPaintTable();
+      return;
+    }
+    if (t.dataset.qckRecheck) { qckRun([t.dataset.qckRecheck], ""); return; }
+    if (t.dataset.qckEdit) { qckEdit(t.dataset.qckEdit); return; }
+    if (t.dataset.qckUse) { qckUseAnswer(t.dataset.qckUse); return; }
+    if (t.dataset.qckMark) { qckMarkChecked(t.dataset.qckMark, "green"); return; }
+    const act = t.dataset.qckAct;
+    if (act === "stop") qckStop();
+    else if (act === "more") { s.limit += QCK_PAGE; qckPaintTable(); }
+    else if (act === "csv") qckDownloadCsv();
+    else if (act === "print") qckPrintReport();
+    else if (act === "run-todo") qckRun(qckRows().filter(r => !r.aiAt || r.stale).map(r => r.id), "not checked yet");
+    else if (act === "run-shown") qckRun(qckShownRows().map(r => r.id), "shown");
+    else if (act === "run-ticked") qckRun(Array.from(s.ticked), "ticked");
+    else if (act === "forget") {
+      const ids = qckShownRows().map(r => r.id);
+      if (!ids.length || !confirm(`Forget the AI results kept on this device for ${ids.length} question${ids.length === 1 ? "" : "s"}? The 🚦 lights saved on the questions themselves stay.`)) return;
+      qckForget(ids);
+      qckPaintAll();
+    }
+  });
+  root.addEventListener("change", e => {
+    const s = qckState();
+    const el = e.target;
+    if (el.matches("[data-qck-tick]")) {
+      const id = el.dataset.qckTick;
+      if (el.checked) s.ticked.add(id); else s.ticked.delete(id);
+      qckPaintRun();
+      return;
+    }
+    if (el.matches("[data-qck-tickall]")) {
+      const shown = qckShownRows().slice(0, s.limit);
+      shown.forEach(r => { if (el.checked) s.ticked.add(String(r.id)); else s.ticked.delete(String(r.id)); });
+      qckPaintTable();
+      qckPaintRun();
+      return;
+    }
+    if (el.matches("[data-qck-sort]")) { s.sort = el.value; qckSavePrefs(); qckPaintTable(); return; }
+    if (el.matches("[data-qck-opt]")) {
+      const k = el.dataset.qckOpt;
+      if (k === "sense" || k === "solve") s.want[k] = el.checked;
+      else s[k] = el.checked;
+      qckSavePrefs();
+      qckPaintAll();
+      return;
+    }
+    if (el.matches("[data-qck-scope]")) {
+      const k = el.dataset.qckScope;
+      s[k] = k === "hours" ? Number(el.value) || 0 : el.value;
+      s.limit = QCK_PAGE;
+      qckSavePrefs();
+      qckPaintAll();
+    }
+  });
+  root.addEventListener("input", e => {
+    const el = e.target;
+    if (!el.matches("[data-qck-scope='search']")) return;
+    const s = qckState();
+    s.search = el.value;
+    s.limit = QCK_PAGE;
+    clearTimeout(s._searchT);
+    s._searchT = setTimeout(qckPaintAll, 180);
+  });
+}
+function qckOnNavigate(page) {
+  if (page !== "qcheck") return;
+  renderQuestionCheckerPage();
+  qckWire();
+}
+// 🧪 END QUESTION CHECKER
 
 // =====================================================================
 // ADMIN TEXT TOOLS — 🎤 Dictate (Gemini transcription) + ✨ Improve
@@ -39203,7 +40101,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.124.0 · 2026-12-11";
+const APP_VERSION = "v1.125.0 · 2026-12-11";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)

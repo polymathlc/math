@@ -2,6 +2,38 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧪 Question Checker — every question, three checks, one table (v1.125.0)
+
+`question-checker.js` (pure ES module: `qckRules`, `qckArithmetic`, `qckEvaluate`, `qckNormaliseExpr`,
+`qckVerdict`, `qckReason`, `qckFilterMatch`, `qckSortRows`, `qckTally`, `qckCsv`, `qckStoreClean`,
+`qckStoreEntry`, `qckConsensus`, …) + `question-checker.css`, and in `index.html` the block
+`🧪 QUESTION CHECKER` … `🧪 END QUESTION CHECKER` (`renderQuestionCheckerPage`, `qckScope`, `qckRowOf`,
+`qckRun`, `qckCheckOne`, `qckKeepLight`, `qckUseAnswer`, `qckWire`), `#page-qcheck` and the 🧪 nav item
+(admin + employee). Zhi Kai asked for "a really solid question checker with a table showing the status of
+each question checked … whether the question makes sense and work out the question".
+
+- **Three layers, one status** (`qckVerdict`): 📏 **rules** run instantly on EVERY question in scope (no AI);
+  🚦 **makes sense** is `aicRunCheck` — the SAME check as the vetting card and the editor; 🧮 **worked out**
+  is `akcCheckQuestion` + `akcCompare` — ChatGPT and Gemini solve it separately, compared with the key.
+  Red if anything is red, amber if anything is amber, green only when every layer asked for answered.
+- **The arithmetic re-work (`qckArithmetic`) reads only what it can read COMPLETELY**: digits, operators,
+  brackets, known units, `a% of b`, mixed numbers, "1 200" thousands. A piece with any other word
+  ("3 units", "Total", "r 1"), two different units, a compound quantity ("2 h 30 min"), ≈ / about /
+  rounded, or a ratio is skipped, and a skipped piece BREAKS the chain ("12 = 3 units = 36" never compares
+  12 with 36). A false alarm costs the whole table its trust — keep every rule erring towards silence and
+  add a "never flags" case to the tests for every new rule.
+- **Nothing in a question changes without a press.** ✍️ Use this answer (both engines agree on an answer
+  that is not the key) is behind a confirm. The only automatic write is the 🚦 light (toggle, default on):
+  a vetting draft through `saveVettingDoc`, a bank question as a MERGE of `aiChecks` alone into
+  `mathQuestionKeys/{id}` (the admin-only half) — never the public doc.
+- **The two-engine result lives on the device** (`QCK_STORE_KEY`, newest `QCK_STORE_MAX`), signed with
+  `aicSig`; an edited question shows 🔘 Changed since. No new Firestore collection (rules are shared).
+- **Out of the syllabus is out of the checker**: `qckVisible` asks `syllabusHideQ` when it exists.
+- **A run stops at the first outage** (the sense check walks every engine, so its outage is everyone's).
+- Run `node --test tools/question-checker-tests.mjs` and
+  `PLAYWRIGHT_MODULE=… node tools/question-checker-browser.mjs` (the REAL page, Firebase stand-ins, a
+  scripted AI; computer and phone). CI: `.github/workflows/question-checker.yml`.
+
 ## 🚀 Term 1 Starter Pack — 5 problem sums a level, apps, drills, print (v1.124.0)
 
 `term-starter.js` (pure ES module: `TS_LEVELS`, `TS_HEURISTICS`, `TS_DRILLS`, `TS_SPOTTER`, `tsDrillItems`,
