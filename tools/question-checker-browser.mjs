@@ -1,4 +1,4 @@
-// 🧪 The Question Checker in a REAL browser on the REAL page (v1.124.0).
+// 🧪 The Question Checker in a REAL browser on the REAL page (v1.125.0).
 //
 // The whole of index.html is loaded and its own module runs. Firebase is
 // replaced by small in-memory stand-ins (the same ones the vetting traffic

@@ -308,5 +308,5 @@ test('the block reuses the ONE sense check and the ONE cross-check', () => {
 test('the version was bumped and is shown', () => {
   const v = html.match(/const APP_VERSION = "v(\d+)\.(\d+)\.(\d+)/);
   assert.ok(v);
-  assert.ok(Number(v[1]) > 1 || Number(v[2]) >= 124, 'version is at least v1.124.0');
+  assert.ok(Number(v[1]) > 1 || Number(v[2]) >= 124, 'version is at least v1.125.0');
 });

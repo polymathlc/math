@@ -5227,7 +5227,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.124.0"></script>
+<script src="explanation-apps.js?v=1.125.0"></script>
 </head>
 <body>
 
@@ -24129,7 +24129,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.124.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.125.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -26686,7 +26686,7 @@ $("akcFoot").addEventListener("click", e => {
 });
 
 // =====================================================================
-// 🧪 QUESTION CHECKER — every question, three checks, one table (v1.124.0)
+// 🧪 QUESTION CHECKER — every question, three checks, one table (v1.125.0)
 // =====================================================================
 // Zhi Kai asked for "a really solid question checker with a table showing the
 // status of each question checked": does the question make sense, and when it
@@ -40101,7 +40101,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.124.0 · 2026-12-11";
+const APP_VERSION = "v1.125.0 · 2026-12-11";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)

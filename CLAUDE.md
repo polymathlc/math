@@ -2,7 +2,7 @@
 
 Guidance for Claude when working in this repo.
 
-## 🧪 Question Checker — every question, three checks, one table (v1.124.0)
+## 🧪 Question Checker — every question, three checks, one table (v1.125.0)
 
 `question-checker.js` (pure ES module: `qckRules`, `qckArithmetic`, `qckEvaluate`, `qckNormaliseExpr`,
 `qckVerdict`, `qckReason`, `qckFilterMatch`, `qckSortRows`, `qckTally`, `qckCsv`, `qckStoreClean`,

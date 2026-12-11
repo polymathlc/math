@@ -1,5 +1,5 @@
 // =====================================================================
-// 🧪 QUESTION CHECKER — the engine (v1.124.0)
+// 🧪 QUESTION CHECKER — the engine (v1.125.0)
 //
 // Pure functions, no DOM, no Firebase, no AI: everything here can be run in
 // node and is (tools/question-checker-tests.mjs). index.html's
