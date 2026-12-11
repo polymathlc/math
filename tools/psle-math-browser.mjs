@@ -65,6 +65,8 @@ function mkBank() {
   return out;
 }
 var questionBank = mkBank();
+// 🚫 v1.123.0: the out-of-syllabus filter the shipped block calls (no speed question in this bank).
+var syllabusVisible = list => (list || []).slice();
 var vettingList = [{ id: "v1", title: "Q3 — fresh from Rapid add", sourcePdf: "PSLE-2018-P1A — scan.pdf", sourceQuestionNumber: "3", options: ["1","2","3","4"], blocks: [{ type: "text", content: "Which is the largest?" }] }];
 var currentUser = { uid: "u1", role: window.__ROLE || "student", name: "Test" };
 var canManageQuestions = () => currentUser.role === "admin";

@@ -2,6 +2,37 @@
 
 Guidance for Claude when working in this repo.
 
+## 🚫 Speed is out of the syllabus — hidden everywhere, deleted nowhere (v1.123.0)
+
+`syllabus-hide.js` (pure ES module: `SYLLABUS_HIDDEN_TOPICS`, `syllabusHideReason`, `syllabusHidden`,
+`syllabusPartition`, `syllabusPruneTree`, `syllabusPromptRule`, …) is the ONE rule for what is hidden, and in
+`index.html` the block `🚫 OUT OF SYLLABUS` (`syllabusSweep`, `syllabusHideQ`, `syllabusVisible`,
+`_syllabusHiddenBank` / `_syllabusHiddenVetting`, `syllabusOpenHidden`, `syllabusShowOne`, `syllabusRehideOne`),
+`#bankHiddenNote` / `#vetHiddenNote` and `#syllabusHiddenOverlay`. `game.html` imports the same rule.
+
+Zhi Kai (2026-12-11): Speed is no longer in the syllabus, so every speed question is hidden and appears nowhere,
+and any speed question added later is hidden too.
+- **A speed question is ANY of**: a `P6.RS.*` objective (P5.RS is RATE and stays), a Speed / Distance-and-time
+  topic, concept or `psle.topic` label, or the WORDING (title + text/table blocks; never MCQ options): "speed",
+  a number with km/h · m/s · m/min · cm/s, or a speed written out. The wording rule is what catches an untagged
+  Rapid add / PDF / hand-typed question.
+- **Nothing is deleted or rewritten.** Questions stay in Firestore; the app sets them aside at load. A pupil's
+  `loadBank` drops one before the release / foundation gates; an author's load merges keys and then sweeps.
+- **`syllabusSweep()` runs at every door**: end of `loadBank` / `loadVettingList`, `navigateTo`,
+  `updateVettingBadge` (every route that adds a vetting card repaints it), `renderBank`. On top of that the pupil
+  feed (`_studentFeedCandidates`), the game pools (`_tcgQuizPool`, both `getBank`s), `psleIndexPool` and
+  `wsQuestionById` (a saved sheet prints without it) filter. A weakness question the AI writes on speed is refused.
+- **The built-in set**: `TCG_QUIZ_ALL` is the written list; ids are stamped over ALL of it, THEN `TCG_QUIZ` is the
+  filtered view every reader uses. 📥 Import to bank takes each doc id from `_tcgQuizIndex(x)`, never the position.
+- **The syllabus tree** is pruned before it is indexed (`SYL_HIDDEN_LO_IDS = syllabusPruneTree(MOE_SYLLABUS)`):
+  no Speed on the 📐 map, the pickers, ✨ Suggest, auto-filing or diagnostics; P5 "Rate and Speed" reads "Rate".
+- **Reversible**: one false match → "↩ Show this one" in 👁 View hidden stores `syllabusShow: true` (public half,
+  merge; `collectQuestion` carries it through an edit), "🚫 Hide again" removes it. The whole topic back →
+  `enabled: false` on its row in `syllabus-hide.js` and bump the import's `?v=`.
+- The reading prompts still name Speed as a topic example ON PURPOSE: a screenshot labelled Speed is hidden by rule 2.
+- Run `node --test tools/syllabus-hide-tests.mjs` and `PLAYWRIGHT_MODULE=… node tools/syllabus-hide-browser.mjs`
+  (CI: `.github/workflows/syllabus-hide.yml`).
+
 ## 🪪 The teacher billed as a pupil — the server checks its own records (v1.121.0)
 
 Reported (2026-12-08) as Rapid add's amber card *Not read yet — this screenshot · ChatGPT daily allowance used up

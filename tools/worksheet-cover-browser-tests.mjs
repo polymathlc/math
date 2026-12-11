@@ -341,6 +341,7 @@ try {
       // and wsQuestionById.
       let wsOrder = ["c"];
       const questionBank = Object.values(bank), studentGeneratedQuestions = [], foundationQuestions = {};
+      const syllabusHideQ = () => null;   // 🚫 v1.123.0 out-of-syllabus check wsQuestionById makes (nothing hidden here)
       function toast(msg, kind) { toasts.push({ msg, kind }); }
       function wsFind(id) { return sheets.find(w => w.id === id) || null; }
       function wsMine(ws) { return !!(currentUser && ws && ws.ownerUid === currentUser.uid); }

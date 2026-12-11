@@ -523,7 +523,7 @@ test('psleSlotHolder finds who else holds a slot, and psleShotSummary counts a b
 
 test('a teacher\'s page counts questions still in Vetting; a pupil\'s never does', () => {
   const block = html.slice(html.indexOf('// 🎓 PSLE MATH — THE PAPERS PAGE'), html.indexOf('// 🎓 END PSLE MATH'));
-  assert.match(block, /function psleIndexPool\(\) \{\s*const bank = questionBank \|\| \[\];\s*if \(!psleCanManage\(\)\) return bank;/, 'a pupil is built from the bank alone');
+  assert.match(block, /function psleIndexPool\(\) \{[\s\S]{0,300}?const bank = syllabusVisible\(questionBank \|\| \[\]\);\s*if \(!psleCanManage\(\)\) return bank;/, 'a pupil is built from the bank alone (less anything out of syllabus — v1.123.0)');
   assert.match(block, /psleBuildIndex\(psleIndexPool\(\)/, 'the index reads the pool');
   assert.match(block, /e\.vetting = true/, 'vetting entries are marked');
   assert.match(block, /filter\(e => e && !e\.vetting\)/, 'practice never serves a vetting question');

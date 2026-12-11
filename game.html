@@ -1306,6 +1306,8 @@ body.drawing-active { overscroll-behavior: none; touch-action: none; }
 // so it never collides with the Science app's documents).
 // =====================================================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+// 🚫 Speed is out of the syllabus — the same rule index.html uses (syllabus-hide.js).
+import { syllabusHidden } from "./syllabus-hide.js?v=1";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   updateProfile, GoogleAuthProvider, signInWithPopup, signOut, browserPopupRedirectResolver }
   from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -2985,6 +2987,9 @@ async function loadBank(uid) {
     snap.forEach(d => {
       const q = d.data();
       if (canManageQuestions() && QUESTION_KEY_FIELDS.some(f => q[f])) needsSplit.push(q.id);
+      // 🚫 A question on a topic taken out of the syllabus (Speed) is never
+      // served here either — set aside at load, never deleted.
+      if (syllabusHidden(q)) return;
       questionBank.push(q);
     });
     if (canManageQuestions()) {
