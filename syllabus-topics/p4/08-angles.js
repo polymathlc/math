@@ -1,47 +1,30 @@
 // =====================================================================
 // P4 · Topic 8 · Angles  (Term 2, Weeks 6–7)
 //
-// MOE Primary Mathematics Syllabus (2021) objectives:
-//   P4.GEO.1.1  using notation such as ∠ABC and ∠a to name angles
+// MOE Primary Mathematics Syllabus (2021) objectives — ONLY these three:
+//   P4.GEO.1.1  using notation such as ∠ABC and ∠x to name angles
 //   P4.GEO.1.2  measuring angles in degrees
 //   P4.GEO.1.3  drawing an angle of given size
-//   P4.GEO.1.4  relating quarter, half and complete turns to angles in degrees
-//   P4.GEO.1.5  8-point compass
 //
 // No diagram is printed with any of this content, so every protractor
 // reading is described in words ("the other arm passes through the marks
 // 48 and 132") and every item can be answered without a picture.
 //
-// Compass directions are measured CLOCKWISE from north in steps of 45°:
-//   N 0°, NE 45°, E 90°, SE 135°, S 180°, SW 225°, W 270°, NW 315°.
+// What a P4 pupil may use here: naming with three letters or one small
+// letter; comparing an angle with a right angle (90°) and a straight
+// angle (180°) to estimate it and to call it acute, obtuse or reflex;
+// reading the scale that starts at 0 on one arm; the two numbers at one
+// mark adding up to 180; the parts of a right angle adding up to 90°;
+// and simple comparing (more than / less than / times as big). No P5
+// angle properties (angles on a straight line, at a point, vertically
+// opposite) are used anywhere.
 // =====================================================================
 
 import { swRng, swInt, swPick, swShuffle } from "../../syllabus-kit.js";
 
-// The eight compass directions in clockwise order, 45° apart.
-const COMPASS_DIRECTIONS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-
 // "48°"
 function degrees(value) {
   return `${value}°`;
-}
-
-// Index (0–7) of a compass direction after turning `turnDegrees` (a multiple of 45)
-// clockwise (positive) or anticlockwise (negative).
-function directionAfterTurn(startIndex, turnDegrees) {
-  const steps = turnDegrees / 45;
-  return (((startIndex + steps) % 8) + 8) % 8;
-}
-
-// The clockwise turn, in degrees, from one direction to another (0–315).
-function clockwiseTurn(fromIndex, toIndex) {
-  return (((toIndex - fromIndex) % 8) + 8) % 8 * 45;
-}
-
-// The smaller angle between two compass directions (0–180).
-function smallerAngleBetween(fromIndex, toIndex) {
-  const clockwise = clockwiseTurn(fromIndex, toIndex);
-  return Math.min(clockwise, 360 - clockwise);
 }
 
 // A multiple of 5 in [lo, hi] (both multiples of 5) that is not in `avoid`.
@@ -55,167 +38,252 @@ function fiveAvoiding(rng, lo, hi, avoid) {
   return value;
 }
 
+// "acute" (less than 90°), "right", "obtuse" (between 90° and 180°),
+// "straight" (180°) or "reflex" (more than 180°).
+function angleKind(size) {
+  if (size < 90) return "acute";
+  if (size === 90) return "right";
+  if (size < 180) return "obtuse";
+  if (size === 180) return "straight";
+  return "reflex";
+}
+
 // Three different capital letters for naming an angle or a triangle.
 const LETTER_SETS = [
   ["A", "B", "C"], ["P", "Q", "R"], ["X", "Y", "Z"], ["D", "E", "F"],
   ["L", "M", "N"], ["J", "K", "L"], ["S", "T", "U"], ["G", "H", "K"],
 ];
 
+const PUPILS = ["Lily", "Ravi", "Hui Min", "Aiman", "Wei Jie", "Siti", "Arjun", "Mei Ling", "Farid", "Nurul"];
+
 function makeDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (q, a) => items.push({ q, a });
+  const add = (q, a, w) => items.push({ q, a, w });
   const letterSets = swShuffle(rng, LETTER_SETS);
+  const pupils = swShuffle(rng, PUPILS);
 
-  // ---------- 1. Recall: a turn in degrees ----------
-  const turnFacts = swShuffle(rng, [
-    ["a quarter turn", 90],
-    ["a half turn", 180],
-    ["a three-quarter turn", 270],
-    ["a complete turn", 360],
-  ]);
-  add(`How many degrees are there in ${turnFacts[0][0]}?`, degrees(turnFacts[0][1]));
+  // =================== NAMING (P4.GEO.1.1) ===================
 
-  // ---------- 2. Naming: which letter is the vertex? ----------
+  // 1. Which letter names the vertex?
   const [nameA, nameB, nameC] = letterSets[0];
-  add(`In ∠${nameA}${nameB}${nameC}, which letter names the vertex?`, nameB);
+  add(
+    `In ∠${nameA}${nameB}${nameC}, which letter names the vertex?`,
+    nameB,
+    "The vertex is always the middle letter of a three-letter name."
+  );
 
-  // ---------- 3. Naming: another name for the same angle ----------
+  // 2. Another three-letter name for the same angle.
   const [otherA, otherB, otherC] = letterSets[1];
-  add(`Write another three-letter name for ∠${otherA}${otherB}${otherC}.`, `∠${otherC}${otherB}${otherA}`);
-
-  // ---------- 4. Naming: the angle at one vertex of a triangle ----------
-  const [triangleP, triangleQ, triangleR] = letterSets[2];
-  const triangleVertex = swPick(rng, [0, 1, 2]);
-  const triangleLetters = [triangleP, triangleQ, triangleR];
-  const vertexLetter = triangleLetters[triangleVertex];
-  const sideLetters = triangleLetters.filter((letter, index) => index !== triangleVertex);
   add(
-    `Use three letters to name the angle at vertex ${vertexLetter} in triangle ${triangleP}${triangleQ}${triangleR}.`,
-    `∠${sideLetters[0]}${vertexLetter}${sideLetters[1]} (or ∠${sideLetters[1]}${vertexLetter}${sideLetters[0]})`
+    `Write another three-letter name for ∠${otherA}${otherB}${otherC}.`,
+    `∠${otherC}${otherB}${otherA}`,
+    `Read it backwards. The vertex ${otherB} stays in the middle.`
   );
 
-  // ---------- 5. A second turn fact in degrees ----------
-  add(`How many degrees are there in ${turnFacts[1][0]}?`, degrees(turnFacts[1][1]));
-
-  // ---------- 6. Right angles in a turn ----------
-  const rightAngleTurn = swPick(rng, [["a half turn", 2], ["a three-quarter turn", 3], ["a complete turn", 4]]);
-  add(`How many right angles make ${rightAngleTurn[0]}?`, String(rightAngleTurn[1]));
-
-  // ---------- 7. Degrees back to a fraction of a turn ----------
-  const turnFraction = swPick(rng, [[90, "1/4 (a quarter turn)"], [180, "1/2 (a half turn)"], [270, "3/4 (a three-quarter turn)"]]);
-  add(`A turn of ${degrees(turnFraction[0])} is what fraction of a complete turn?`, turnFraction[1]);
-
-  // ---------- 8. The minute hand of a clock turning clockwise ----------
-  const clockStart = swInt(rng, 1, 12);
-  const clockQuarters = swPick(rng, [1, 2, 3]);
-  const clockEnd = ((clockStart - 1 + clockQuarters * 3) % 12) + 1;
+  // 3. The angle at one corner of a triangle.
+  const triangleLetters = letterSets[2];
+  const triangleVertexIndex = swPick(rng, [0, 1, 2]);
+  const vertexLetter = triangleLetters[triangleVertexIndex];
+  const sideLetters = triangleLetters.filter((letter, index) => index !== triangleVertexIndex);
   add(
-    `The minute hand of a clock turns clockwise from ${clockStart} to ${clockEnd}. How many degrees does it turn?`,
-    degrees(clockQuarters * 90)
+    `Use three letters to name the angle at vertex ${vertexLetter} in triangle ${triangleLetters.join("")}.`,
+    `∠${sideLetters[0]}${vertexLetter}${sideLetters[1]}`,
+    `Put ${vertexLetter} in the middle. ∠${sideLetters[1]}${vertexLetter}${sideLetters[0]} is also correct.`
   );
 
-  // ---------- 9. Protractor: base arm on 0 of the inner scale ----------
+  // 4. A small-letter angle written with three letters.
+  const [rayEndOne, rayVertex, rayEndTwo] = letterSets[3];
+  const smallLetter = swPick(rng, ["a", "x", "m", "p"]);
+  add(
+    `Arms ${rayVertex}${rayEndOne} and ${rayVertex}${rayEndTwo} meet at ${rayVertex}, and ∠${smallLetter} is written between them. Name ∠${smallLetter} with three letters.`,
+    `∠${rayEndOne}${rayVertex}${rayEndTwo}`,
+    `The vertex ${rayVertex} goes in the middle: ∠${rayEndOne}${rayVertex}${rayEndTwo} or ∠${rayEndTwo}${rayVertex}${rayEndOne}.`
+  );
+
+  // =================== ESTIMATING AND SORTING ===================
+
+  // 5. Acute, obtuse or reflex? (a second kind is asked in spare item 21)
+  const kindOrder = swShuffle(rng, ["acute", "obtuse", "reflex"]);
+  const sizeForKind = kind => {
+    if (kind === "acute") return swInt(rng, 12, 84);
+    if (kind === "obtuse") return swInt(rng, 96, 172);
+    return swInt(rng, 190, 340);
+  };
+  const kindHints = {
+    acute: size => `${size}° is less than 90°, so it is smaller than a right angle.`,
+    obtuse: size => `${size}° is between 90° and 180°.`,
+    reflex: size => `${size}° is more than 180°, the size of a straight angle.`,
+  };
+  const firstKindSize = sizeForKind(kindOrder[0]);
+  add(`Is an angle of ${degrees(firstKindSize)} acute, obtuse or reflex?`, kindOrder[0], kindHints[kindOrder[0]](firstKindSize));
+
+  // 6. Estimate: pick the possible size from three choices.
+  const estimateBigger = rng() < 0.5;
+  const estimateSmall = fiveAvoiding(rng, 20, 70, []);
+  const estimateLarge = fiveAvoiding(rng, 110, 165, [180 - estimateSmall]);
+  const estimateChoices = swShuffle(rng, [estimateSmall, 90, estimateLarge]).map(degrees).join(", ");
+  add(
+    `An angle is ${estimateBigger ? "bigger" : "smaller"} than a right angle. Which of ${estimateChoices} could be its size?`,
+    degrees(estimateBigger ? estimateLarge : estimateSmall),
+    `${estimateBigger ? "Bigger" : "Smaller"} than a right angle means ${estimateBigger ? "more" : "less"} than 90°.`
+  );
+
+  // =================== MEASURING (P4.GEO.1.2) ===================
+
+  // 7. Base arm on 0 of the inner scale.
   const innerReading = fiveAvoiding(rng, 15, 165, [90]);
   add(
     `A protractor is placed on an angle. One arm passes through 0 on the inner scale. The other arm passes through ${innerReading} on the inner scale and ${180 - innerReading} on the outer scale. What is the size of the angle?`,
-    degrees(innerReading)
+    degrees(innerReading),
+    "The base arm is on 0 of the inner scale, so read the inner scale."
   );
 
-  // ---------- 10. Protractor: base arm on 0 of the outer scale ----------
+  // 8. Base arm on 0 of the outer scale.
   const outerReading = fiveAvoiding(rng, 15, 165, [90, innerReading, 180 - innerReading]);
   add(
     `One arm of an angle passes through 0 on the outer scale of a protractor. The other arm passes through ${180 - outerReading} on the inner scale and ${outerReading} on the outer scale. What is the size of the angle?`,
-    degrees(outerReading)
+    degrees(outerReading),
+    "The base arm is on 0 of the outer scale, so read the outer scale."
   );
 
-  // ---------- 11. Estimate first: smaller than a right angle ----------
+  // 9. Estimate first: smaller than a right angle.
   const smallMark = swInt(rng, 21, 74);
   add(
-    `An angle is smaller than a right angle. The arm of the angle crosses the protractor at the marks ${smallMark} and ${180 - smallMark}. What is the size of the angle?`,
-    degrees(smallMark)
+    `An angle is smaller than a right angle. Its arm crosses the protractor at the marks ${smallMark} and ${180 - smallMark}. What is the size of the angle?`,
+    degrees(smallMark),
+    `Smaller than a right angle means less than 90°, so it is ${smallMark}°, not ${180 - smallMark}°.`
   );
 
-  // ---------- 12. Estimate first: bigger than a right angle ----------
+  // 10. Estimate first: bigger than a right angle.
   let bigMark = swInt(rng, 106, 163);
   while (bigMark === 180 - smallMark) bigMark = swInt(rng, 106, 163);
   add(
-    `An angle is bigger than a right angle. The arm of the angle crosses the protractor at the marks ${180 - bigMark} and ${bigMark}. What is the size of the angle?`,
-    degrees(bigMark)
+    `An angle is bigger than a right angle. Its arm crosses the protractor at the marks ${180 - bigMark} and ${bigMark}. What is the size of the angle?`,
+    degrees(bigMark),
+    `Bigger than a right angle means more than 90°, so it is ${bigMark}°, not ${180 - bigMark}°.`
   );
 
-  // ---------- 13. Drawing: reading the wrong scale ----------
+  // 11. Counting the small marks after a ten.
+  const tensMark = 10 * swInt(rng, 2, 15);
+  const smallMarks = swInt(rng, 2, 8);
+  add(
+    `On the scale you are reading, the arm of an angle is ${smallMarks} small marks past the ${tensMark} mark (counting upwards). Each small mark is 1°. What is the size of the angle?`,
+    degrees(tensMark + smallMarks),
+    `${tensMark}° + ${smallMarks}° = ${tensMark + smallMarks}°`
+  );
+
+  // 12. Neither arm on 0: count from one arm to the other on the same scale.
+  const startMark = 5 * swInt(rng, 2, 8);
+  const gapSize = 5 * swInt(rng, 7, 22);
+  add(
+    `One arm of an angle passes through ${startMark} on a protractor scale. The other arm passes through ${startMark + gapSize} on the same scale. What is the size of the angle?`,
+    degrees(gapSize),
+    `Count from ${startMark} to ${startMark + gapSize}: ${startMark + gapSize} − ${startMark} = ${gapSize}.`
+  );
+
+  // =================== DRAWING (P4.GEO.1.3) ===================
+
+  // 13. Reading the wrong scale while drawing.
   const wrongScaleTarget = fiveAvoiding(rng, 20, 160, [90, innerReading, outerReading]);
-  const drawer = swPick(rng, ["Lily", "Ravi", "Hui Min", "Aiman", "Wei Jie"]);
+  const wrongDrawer = pupils[0];
   add(
-    `${drawer} wants to draw an angle of ${degrees(wrongScaleTarget)} but reads the wrong scale on the protractor. What size of angle does ${drawer} draw?`,
-    degrees(180 - wrongScaleTarget)
+    `${wrongDrawer} wants to draw an angle of ${degrees(wrongScaleTarget)} but reads the wrong scale on the protractor. What size of angle does ${wrongDrawer} draw?`,
+    degrees(180 - wrongScaleTarget),
+    `The two numbers at one mark add up to 180: 180 − ${wrongScaleTarget} = ${180 - wrongScaleTarget}.`
   );
 
-  // ---------- 14. Compass: turn through right angles ----------
-  const rightStart = 2 * swInt(rng, 0, 3);                         // N, E, S or W
-  const rightTurn = swPick(rng, [90, 180, 270]);
-  const rightClockwise = rng() < 0.5;
+  // 14. Where is the same dot on the other scale?
+  const dotTarget = fiveAvoiding(rng, 25, 155, [90, wrongScaleTarget, 180 - wrongScaleTarget]);
+  const dotDrawer = pupils[1];
   add(
-    `Facing ${COMPASS_DIRECTIONS[rightStart]}, you turn ${degrees(rightTurn)} ${rightClockwise ? "clockwise" : "anticlockwise"}. Which direction are you facing now?`,
-    COMPASS_DIRECTIONS[directionAfterTurn(rightStart, rightClockwise ? rightTurn : -rightTurn)]
+    `To draw ∠ABC = ${degrees(dotTarget)}, ${dotDrawer} marks a dot at ${dotTarget} on the outer scale. Which number on the inner scale is at the same dot?`,
+    String(180 - dotTarget),
+    `The inner and outer numbers at one mark add up to 180: 180 − ${dotTarget} = ${180 - dotTarget}.`
   );
 
-  // ---------- 15. Compass: the opposite direction (a half turn) ----------
-  const oppositeStart = 2 * swInt(rng, 0, 3) + 1;                  // NE, SE, SW or NW
-  add(`Which direction is opposite to ${COMPASS_DIRECTIONS[oppositeStart]}?`, COMPASS_DIRECTIONS[directionAfterTurn(oppositeStart, 180)]);
+  // =================== PUTTING ANGLES TOGETHER ===================
 
-  // ---------- 16. Compass: turn through an odd multiple of 45° ----------
-  let eighthStart = swInt(rng, 0, 7);
-  if (eighthStart === rightStart) eighthStart = (eighthStart + 3) % 8;
-  const eighthTurn = swPick(rng, [45, 135, 225]);
-  const eighthClockwise = rng() < 0.5;
+  // 15. A right angle split into two parts.
+  const splitPart = swInt(rng, 14, 76);
+  const [splitA, splitB, splitC] = letterSets[4];
+  const splitD = ["D", "S", "W", "V"].find(letter => !letterSets[4].includes(letter));
   add(
-    `Facing ${COMPASS_DIRECTIONS[eighthStart]}, you turn ${degrees(eighthTurn)} ${eighthClockwise ? "clockwise" : "anticlockwise"}. Which direction are you facing now?`,
-    COMPASS_DIRECTIONS[directionAfterTurn(eighthStart, eighthClockwise ? eighthTurn : -eighthTurn)]
+    `∠${splitA}${splitB}${splitC} is a right angle. Line ${splitB}${splitD} is drawn inside it and ∠${splitA}${splitB}${splitD} = ${degrees(splitPart)}. Find ∠${splitD}${splitB}${splitC}.`,
+    degrees(90 - splitPart),
+    `A right angle is 90°: 90° − ${splitPart}° = ${90 - splitPart}°.`
   );
 
-  // ---------- 17. Compass: the smaller angle between two directions ----------
-  const betweenFrom = swInt(rng, 0, 7);
-  const betweenGap = swPick(rng, [3, 5]);                           // 135° either way round
-  const betweenTo = (betweenFrom + betweenGap) % 8;
+  // 16. "More than": ∠PQR is some degrees more than ∠XYZ.
+  const baseAngle = swInt(rng, 24, 70);
+  const moreBy = 5 * swInt(rng, 3, 12);
   add(
-    `What is the smaller angle between ${COMPASS_DIRECTIONS[betweenFrom]} and ${COMPASS_DIRECTIONS[betweenTo]}?`,
-    degrees(smallerAngleBetween(betweenFrom, betweenTo))
+    `∠PQR is ${degrees(moreBy)} more than ∠XYZ. ∠XYZ = ${degrees(baseAngle)}. Find ∠PQR.`,
+    degrees(baseAngle + moreBy),
+    `${baseAngle}° + ${moreBy}° = ${baseAngle + moreBy}°`
   );
 
-  // ---------- 18. Compass: the smaller turn, and which way ----------
-  const shortFrom = swInt(rng, 0, 7);
-  const shortGap = swPick(rng, [1, 2, 3, 5, 6, 7]);                 // never 4 (a half turn is the same either way)
-  const shortTo = (shortFrom + shortGap) % 8;
-  const shortClockwise = clockwiseTurn(shortFrom, shortTo);
-  const shortAnswer = shortClockwise < 180
-    ? `${degrees(shortClockwise)} clockwise`
-    : `${degrees(360 - shortClockwise)} anticlockwise`;
+  // 17. How much bigger is one angle than the other?
+  const biggerAngle = swInt(rng, 101, 168);
+  const smallerAngle = swInt(rng, 25, 88);
   add(
-    `Facing ${COMPASS_DIRECTIONS[shortFrom]}, what is the smaller turn to face ${COMPASS_DIRECTIONS[shortTo]}? Give the size and say clockwise or anticlockwise.`,
-    shortAnswer
+    `∠a = ${degrees(biggerAngle)} and ∠b = ${degrees(smallerAngle)}. How many degrees bigger is ∠a than ∠b?`,
+    degrees(biggerAngle - smallerAngle),
+    `${biggerAngle}° − ${smallerAngle}° = ${biggerAngle - smallerAngle}°`
   );
 
-  // ---------- 19. Compass: a big clockwise turn ----------
-  const bigFrom = 2 * swInt(rng, 0, 3);
-  const bigGap = swPick(rng, [5, 6, 7]);
-  const bigTo = (bigFrom + bigGap) % 8;
+  // 18. Times as big.
+  const timesSmall = 5 * swInt(rng, 3, 8);
+  const times = swPick(rng, [2, 3, 4]);
   add(
-    `Facing ${COMPASS_DIRECTIONS[bigFrom]}, you turn clockwise until you face ${COMPASS_DIRECTIONS[bigTo]}. How many degrees do you turn?`,
-    degrees(clockwiseTurn(bigFrom, bigTo))
+    `∠m is ${times} times as big as ∠n. ∠n = ${degrees(timesSmall)}. Find ∠m.`,
+    degrees(times * timesSmall),
+    `${times} × ${timesSmall}° = ${times * timesSmall}°`
   );
 
-  // ---------- 20. Two turns, one after the other ----------
-  const twoStart = swInt(rng, 0, 7);
-  const firstTurn = swPick(rng, [["a quarter turn", 90], ["a three-quarter turn", 270], ["a half turn", 180]]);
-  const firstClockwise = rng() < 0.5;
-  const secondTurn = swPick(rng, [45, 135]);
-  const afterFirst = directionAfterTurn(twoStart, firstClockwise ? firstTurn[1] : -firstTurn[1]);
-  const afterSecond = directionAfterTurn(afterFirst, firstClockwise ? -secondTurn : secondTurn);
+  // 19. A right angle split into three parts.
+  const threeFirst = 5 * swInt(rng, 2, 6);
+  let threeSecond = 5 * swInt(rng, 2, 7);
+  if (threeSecond === threeFirst) threeSecond += 5;               // two different sizes read better
+  const threeLast = 90 - threeFirst - threeSecond;
   add(
-    `Facing ${COMPASS_DIRECTIONS[twoStart]}, you make ${firstTurn[0]} ${firstClockwise ? "clockwise" : "anticlockwise"}, then turn ${degrees(secondTurn)} ${firstClockwise ? "anticlockwise" : "clockwise"}. Which direction are you facing now?`,
-    COMPASS_DIRECTIONS[afterSecond]
+    `A right angle is split into three angles. Two of them are ${degrees(threeFirst)} and ${degrees(threeSecond)}. Find the third angle.`,
+    degrees(threeLast),
+    `90° − ${threeFirst}° − ${threeSecond}° = ${threeLast}°`
+  );
+
+  // 20. A right angle split into equal parts, or into "2 times as big" parts.
+  if (rng() < 0.5) {
+    const equalParts = swPick(rng, [2, 3, 5, 6]);
+    add(
+      `A right angle is split into ${equalParts} equal angles. What is the size of each angle?`,
+      degrees(90 / equalParts),
+      `90° ÷ ${equalParts} = ${90 / equalParts}°`
+    );
+  } else {
+    const timesPart = swPick(rng, [2, 4, 5]);
+    const oneUnit = 90 / (timesPart + 1);
+    add(
+      `A right angle is split into ∠x and ∠y. ∠x is ${timesPart} times as big as ∠y. Find ∠y.`,
+      degrees(oneUnit),
+      `${timesPart + 1} units = 90°, so 1 unit = 90° ÷ ${timesPart + 1} = ${oneUnit}°.`
+    );
+  }
+
+  // =================== TWO SPARE ITEMS (after the printed 20) ===================
+
+  // 21. A second "acute, obtuse or reflex?" of a different kind.
+  const secondKindSize = sizeForKind(kindOrder[1]);
+  add(`Is an angle of ${degrees(secondKindSize)} acute, obtuse or reflex?`, kindOrder[1], kindHints[kindOrder[1]](secondKindSize));
+
+  // 22. A drawn angle that came out the wrong size.
+  const meantSize = fiveAvoiding(rng, 100, 160, []);
+  const drewSize = 180 - meantSize;
+  const checkDrawer = pupils[2];
+  add(
+    `${checkDrawer} was asked to draw ∠PQR = ${degrees(meantSize)}. ∠PQR measures ${degrees(drewSize)}. How many degrees too small is it?`,
+    degrees(meantSize - drewSize),
+    `${meantSize}° − ${drewSize}° = ${meantSize - drewSize}°`
   );
 
   return items;
@@ -226,58 +294,58 @@ export default {
   appTitle: "Angles",
 
   notes: {
-    big: "An angle is the amount of turn between two arms that meet at a vertex. We name angles with letters, measure and draw them in degrees with a protractor, and use turns and the 8-point compass to describe direction.",
+    big: "An angle is made by two arms that meet at a vertex, and its size tells us how wide the arms open. We name angles with letters, estimate them by comparing with a right angle, and measure and draw them in degrees with a protractor.",
 
     learn: [
-      "I can name an angle with three letters, such as ∠ABC (the vertex B in the middle), or with one small letter, such as ∠a.",
+      "I can name an angle with three letters, such as ∠ABC (the vertex B in the middle), or with one small letter, such as ∠x.",
+      "I can estimate an angle by comparing it with a right angle, and say if it is acute, obtuse or reflex.",
       "I can measure an angle in degrees with a protractor, reading the scale that starts at 0 on one arm.",
       "I can draw an angle of a given size with a ruler and a protractor.",
-      "I know that a quarter turn is 90°, a half turn is 180°, a three-quarter turn is 270° and a complete turn is 360°.",
-      "I can use the 8-point compass to give directions and to find the angle turned between two directions.",
+      "I can find an unknown part of a right angle, and compare the sizes of two angles.",
     ],
 
     keyIdeas: [
       {
         title: "Naming an angle",
-        text: "∠ABC is the angle at B, between arms BA and BC. The vertex is always the MIDDLE letter, so ∠ABC and ∠CBA are the same angle.\nAn angle can also be named with one small letter written inside it, such as ∠a.",
+        text: "∠ABC is the angle at B, between arms BA and BC. The vertex is always the MIDDLE letter, so ∠ABC and ∠CBA are the same angle.\nAn angle can also be named with one small letter written inside it, such as ∠x.",
+      },
+      {
+        title: "Estimate first",
+        text: "Compare the angle with a right angle (90°).\nAcute: less than 90°.   Obtuse: between 90° and 180°.   Reflex: more than 180°.\nA straight angle is 180°.",
       },
       {
         title: "Measuring with a protractor",
-        text: "1. Put the centre of the protractor on the vertex.\n2. Line up the base line with one arm.\n3. Read the scale that starts at 0 on that arm, and stop where the other arm crosses it.\nEstimate first: smaller than a right angle means less than 90°.",
+        text: "1. Put the centre of the protractor on the vertex.\n2. Line up the base line with one arm.\n3. Read the scale that starts at 0 on that arm, and stop where the other arm crosses it.\nThe two numbers at one mark add up to 180, so check with your estimate.",
       },
       {
         title: "Drawing an angle of 65°",
         text: "Draw a line BC. Put the protractor's centre on B and its base line along BC. Start at 0 on BC, count round to 65 and make a dot A. Join B to A. ∠ABC = 65°.",
       },
       {
-        title: "Turns and degrees",
-        text: "1/4 turn = 90° (1 right angle)   1/2 turn = 180°   3/4 turn = 270°   complete turn = 360°.\nClockwise is the way the hands of a clock turn. Anticlockwise is the other way.",
-      },
-      {
-        title: "The 8-point compass",
-        text: "Clockwise from north: N, NE, E, SE, S, SW, W, NW. Two directions next to each other are 45° apart, so N to E is 90° and N to S is 180°.",
+        title: "Parts of a right angle",
+        text: "If a right angle is split into two angles, the two parts add up to 90°.\n∠ABD + ∠DBC = 90°, so ∠DBC = 90° − ∠ABD.",
       },
     ],
 
     example: {
-      question: "Ahmad is facing south-west.\n(a) He turns 90° clockwise. Which direction is he facing now?\n(b) From there, he turns to face east by the smaller turn. How many degrees does he turn, and is it clockwise or anticlockwise?",
+      question: "∠PQR is a right angle. Line QS is drawn inside it. To measure ∠SQR, Amir lines up QR with 0 on the outer scale of his protractor. QS passes through 128 on the inner scale and 52 on the outer scale.\n(a) What is the size of ∠SQR?\n(b) Find ∠PQS.\n(c) Which is bigger, ∠PQS or ∠SQR? By how many degrees?",
       steps: [
-        "(a) Clockwise from south-west: west (45°), then north-west (90°).",
-        "So after turning 90° clockwise, Ahmad faces north-west.",
-        "(b) Clockwise from north-west: north (45°), north-east (90°), east (135°). That is 3 steps of 45° = 135°.",
-        "The other way round is 360° − 135° = 225° anticlockwise, which is bigger.",
-        "So the smaller turn is 135° clockwise.",
+        "(a) QR is on 0 of the outer scale, so read the outer scale: ∠SQR = 52°.",
+        "Check: ∠SQR is part of a right angle, so it must be less than 90°. 52° makes sense; 128° does not.",
+        "(b) ∠PQS + ∠SQR = 90°, so ∠PQS = 90° − 52° = 38°.",
+        "(c) 52° is more than 38°, so ∠SQR is bigger.",
+        "52° − 38° = 14°",
       ],
-      answer: "(a) North-west (b) 135° clockwise",
+      answer: "(a) 52° (b) 38° (c) ∠SQR is bigger, by 14°",
     },
 
     vocab: [
       { term: "Vertex", meaning: "The point where the two arms of an angle meet. In ∠ABC the vertex is B, the middle letter." },
-      { term: "Degree (°)", meaning: "The unit for measuring the size of an angle. A complete turn is 360°." },
+      { term: "Degree (°)", meaning: "The unit for measuring the size of an angle. A right angle is 90°." },
       { term: "Protractor", meaning: "A tool for measuring and drawing angles. It has two scales, an inner one and an outer one, both from 0° to 180°." },
-      { term: "Right angle", meaning: "An angle of 90°, a quarter turn. It is marked with a small square." },
-      { term: "Clockwise / anticlockwise", meaning: "Clockwise is the way the hands of a clock turn. Anticlockwise is the opposite way." },
-      { term: "8-point compass", meaning: "N, NE, E, SE, S, SW, W and NW. Each direction is 45° from the next." },
+      { term: "Right angle", meaning: "An angle of 90°, like the corner of a square. It is marked with a small square." },
+      { term: "Acute / obtuse angle", meaning: "An acute angle is less than 90°. An obtuse angle is between 90° and 180°." },
+      { term: "Reflex angle", meaning: "An angle that is more than 180°, bigger than a straight angle." },
     ],
 
     watchOut: [
@@ -288,8 +356,8 @@ export default {
   },
 
   drill: {
-    title: "Quick drill: naming, measuring, turns and the compass",
-    instructions: "No protractor needed. Write each angle in degrees and each direction in words, for example north-east.",
+    title: "Quick drill: naming, measuring, drawing and comparing angles",
+    instructions: "No protractor needed. Give each angle in degrees, for example 35°. Use the space to show your working.",
     make(seed) {
       return makeDrill(seed);
     },
@@ -298,16 +366,16 @@ export default {
   problemSums: [
     {
       id: "sw27_p4_08_q1",
-      title: "The minute hand turns",
+      title: "The biggest angle in the triangle",
       marks: 2,
-      los: ["P4.GEO.1.4"],
-      text: "The minute hand of a clock is pointing at 12. It turns clockwise until it points at 9.\n(a) What fraction of a complete turn has the minute hand made?\n(b) How many degrees has it turned?",
-      expected: "(a) 3/4 (b) 270°",
+      los: ["P4.GEO.1.1", "P4.GEO.1.2"],
+      text: "The three angles of triangle ABC measure 28°, 37° and 115°. The angle at A is bigger than a right angle. The angle at C is the smallest angle.\n(a) Name the angle at C using three letters.\n(b) What is the size of ∠BAC?",
+      expected: "(a) ∠ACB (or ∠BCA) (b) 115°",
       working: [
-        "(a) From 12 to 3 is a quarter turn, from 3 to 6 is another quarter turn and from 6 to 9 is another quarter turn.",
-        "3 quarter turns = 3/4 of a complete turn",
-        "(b) A quarter turn = 90°",
-        "3 × 90° = 270°",
+        "(a) The vertex C goes in the middle, with A and B on either side: ∠ACB (or ∠BCA).",
+        "(b) ∠BAC is the angle at A, because A is the middle letter.",
+        "Bigger than a right angle means more than 90°.",
+        "Of 28°, 37° and 115°, only 115° is more than 90°, so ∠BAC = 115°.",
       ],
     },
     {
@@ -319,41 +387,41 @@ export default {
       expected: "(a) ∠PQR = 48° (b) 145° (c) 110°",
       working: [
         "(a) QR passes through 0 on the inner scale, so read the inner scale: ∠PQR = 48°.",
-        "Check: the outer scale's 132° would be bigger than a right angle, but QP is only a little way round from QR.",
+        "Check: 48 + 132 = 180, the two numbers at one mark. The 132 on the outer scale is the wrong reading, because the outer scale does not start at 0 on QR.",
         "(b) The two scales always add up to 180° at the same mark, so the wrong scale gives 180° − 35° = 145°.",
         "(c) 145° − 35° = 110° too big",
       ],
     },
     {
       id: "sw27_p4_08_q3",
-      title: "Turning in the field",
+      title: "Comparing three angles",
       marks: 4,
-      los: ["P4.GEO.1.4", "P4.GEO.1.5"],
-      text: "Siti stands in the middle of a field, facing north-east.\n(a) She turns 135° clockwise. Which direction is she facing now?\n(b) From there, she turns 225° anticlockwise. Which direction is she facing now?\n(c) What is the smaller angle between north-east and the direction she faces at the end?",
-      expected: "(a) South (b) North-west (c) 90°",
+      los: ["P4.GEO.1.1", "P4.GEO.1.2"],
+      text: "Mei measures ∠DEF with a protractor. Arm ED passes through 0 on the outer scale. Arm EF passes through 116 on the inner scale and 64 on the outer scale.\n(a) What is the size of ∠DEF?\n∠XYZ is 18° smaller than ∠DEF. ∠PQR is 35° bigger than ∠XYZ.\n(b) Find ∠PQR.\n(c) Is ∠PQR smaller or bigger than a right angle? By how many degrees?",
+      expected: "(a) 64° (b) 81° (c) Smaller, by 9°",
       working: [
-        "Each step round the 8-point compass is 45°.",
-        "(a) 135° ÷ 45° = 3 steps clockwise from north-east: east, south-east, south. Siti faces south.",
-        "(b) 225° ÷ 45° = 5 steps anticlockwise from south: south-east, east, north-east, north, north-west. Siti faces north-west.",
-        "(c) From north-west to north-east clockwise: north (45°), north-east (90°).",
-        "The smaller angle is 90°. (The other way round is 360° − 90° = 270°.)",
+        "(a) ED is on 0 of the outer scale, so read the outer scale: ∠DEF = 64°.",
+        "(b) ∠XYZ = 64° − 18° = 46°",
+        "∠PQR = 46° + 35° = 81°",
+        "(c) A right angle is 90°. 81° is less than 90°, so ∠PQR is smaller than a right angle.",
+        "90° − 81° = 9°",
       ],
     },
     {
       id: "sw27_p4_08_q4",
-      title: "The robot's commands",
+      title: "Three angles in a right angle",
       marks: 5,
-      los: ["P4.GEO.1.4", "P4.GEO.1.5"],
-      text: "A robot is facing north. It follows three commands in order:\nCommand 1: Turn 90° clockwise.\nCommand 2: Make a three-quarter turn anticlockwise.\nCommand 3: Turn 45° clockwise.\n(a) Which direction is the robot facing after each command?\n(b) How many degrees does the robot turn altogether?\n(c) What is the smaller turn the robot must make to face north again? Say whether it is clockwise or anticlockwise.",
-      expected: "(a) East, south, south-west (b) 405° (c) 135° clockwise",
+      los: ["P4.GEO.1.1", "P4.GEO.1.2", "P4.GEO.1.3"],
+      text: "∠ABC is a right angle. Two lines, BD and BE, are drawn from B inside the angle. Going from arm BA towards arm BC, the lines come in the order BD, then BE. This splits ∠ABC into three angles: ∠ABD, ∠DBE and ∠EBC.\n∠DBE = 30° and ∠ABD is 2 times as big as ∠EBC.\n(a) Find ∠EBC.\n(b) Find ∠ABD.\n(c) Ali draws ∠DBC with a protractor. He lines up BC with 0 on the inner scale. At which number on the inner scale should he mark D? Which number on the outer scale is at the same mark?",
+      expected: "(a) 20° (b) 40° (c) 50 on the inner scale; 130 on the outer scale",
       working: [
-        "(a) Command 1: 90° clockwise from north is east.",
-        "Command 2: a three-quarter turn = 3 × 90° = 270°. Anticlockwise from east: north (90°), west (180°), south (270°). The robot faces south.",
-        "Command 3: 45° clockwise from south is south-west.",
-        "(b) 90° + 270° + 45° = 405°",
-        "(c) Clockwise from south-west: west (45°), north-west (90°), north (135°).",
-        "Anticlockwise from south-west to north is 360° − 135° = 225°, which is bigger.",
-        "The smaller turn is 135° clockwise.",
+        "∠ABD + ∠DBE + ∠EBC = 90° (the three parts make up the right angle).",
+        "So ∠ABD + ∠EBC = 90° − 30° = 60°.",
+        "∠EBC is 1 unit and ∠ABD is 2 units, so 3 units = 60°.",
+        "(a) 1 unit = 60° ÷ 3 = 20°, so ∠EBC = 20°.",
+        "(b) ∠ABD = 2 × 20° = 40°",
+        "(c) ∠DBC = ∠DBE + ∠EBC = 30° + 20° = 50°, so Ali marks D at 50 on the inner scale.",
+        "The two numbers at one mark add up to 180: 180 − 50 = 130 on the outer scale.",
       ],
     },
   ],

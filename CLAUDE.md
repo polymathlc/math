@@ -21,7 +21,22 @@ P6, then P4.
   (Ratio and Average stay in P5 with a note that many schools teach them in P6). Every P4–P6 objective except Speed is on
   it exactly once (`P5.FR.2.6` twice on purpose); Speed has no topic. Topic and built-in ids are PERMANENT — append only.
 - **A level is `ready: false` until its apps and modules are built**; the page shows its timeline greyed "coming next".
-- **Built so far**: P5 (15 topics, v1.126.0), P6 (9 topics, v1.127.0) and P4 (14 topics, v1.128.0) — every level is ready. A new level's apps
+- **Built so far**: every level is ready. **v1.129.0 re-levelled the timeline to MOE's 2021 syllabus** (CPDD, "Mathematics
+  Syllabus Primary One to Six", updated 2023 — the one P4–P6 are taught and examined on): Ratio and Average moved P5 → P6
+  (`p6-10-ratio`, one topic for all of P6 Ratio; `p6-11-average`), Pie Charts and Nets moved P6 → P4 (`p4-15-pie-charts`,
+  fractions only — no degrees or %; `p4-16-nets`), P4 Angles lost turns and the 8-point compass, P4 Time (24-hour clock)
+  is P3 now. P5 13 topics, P6 8, P4 15. The order follows Tampines North's 2026 schemes of work.
+- **`SW_RETIRED`** lists the topics taken off the timeline (`p5-14`, `p5-15`, `p6-02`, `p6-07`, `p6-08`, `p4-13`). Their
+  files STAY so a QR on an old print still opens; ids are never reused. **`SW_OLD_SYLLABUS_LOS`** maps the old-level
+  objective ids the `MOE_SYLLABUS` tree still carries to their 2021 home; a topic's **`alsoLos`** lets bank questions
+  filed under the old ids match (no level penalty). The 2021 ids were APPENDED to the tree (P6.RAT.1.3–1.9, P6.DA,
+  P4.DRI.1.4–1.5, P4.GEO.4.1–4.4). The 📐 map itself is still the old tree — a full 2021 re-levelling of it is separate.
+- **A topic's place is `meta.pos`** (its index in teaching order), never its id number: `p6-10-ratio` is P6 Topic 2.
+- **The drill has working space** (Zhi Kai, 2026-12-13): `swDrillPagesHtml` prints each question in its own box with a
+  dotted working area and an answer box, 6 on the first sheet then 8 a sheet (3 sheets for 20). **Every drill has an
+  app**: `concept-apps/drill.html?t=<id>&s=<seed>` (`swDrillAppUrl`, QR on the first drill sheet) shows the SAME 20
+  questions, marks typed answers (right / almost / wrong / pupil self-marks words), hints on a first miss, keeps
+  progress on the device. Every drill item carries **`w`**, one line of working the app shows (the tests require it). A new level's apps
   and modules follow the same contract; flip `ready: true` and update the browser harness's timeline scenario.
 - **A topic module keeps the contract `swValidateTopic` checks** (notes.big/learn/keyIdeas/example/vocab/watchOut,
   `drill.make(seed)` repeatable and ≥ 20 items, exactly four `problemSums` `sw27_<lv>_<nn>_qN` with 2–5 marks, bank

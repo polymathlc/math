@@ -46,6 +46,11 @@ function seriesFromChanges(start, changes) {
   return values;
 }
 
+// +5, −10, 0 — a change between two points, with its sign.
+function signedChange(change) {
+  return change > 0 ? `+${change}` : change < 0 ? `−${-change}` : "0";
+}
+
 function makeDrillItems(seed) {
   const rng = swRng(seed);
   const items = [];
@@ -64,14 +69,15 @@ function makeDrillItems(seed) {
   addItem(() => {
     const groupsOfFive = swInt(rng, 2, 5);
     const extra = swInt(rng, 1, 4);
-    return { q: `A tally shows ${groupsOfFive} groups of 5 and ${extra} more. What number goes in the table?`, a: String(groupsOfFive * 5 + extra) };
+    return { q: `A tally shows ${groupsOfFive} groups of 5 and ${extra} more. What number goes in the table?`, a: String(groupsOfFive * 5 + extra), w: `Each group is 5: ${groupsOfFive} × 5 + ${extra} = ${groupsOfFive * 5 + extra}` };
   });
   // 2. a missing number from the total (3 rows)
   addItem(() => {
     const [first, second, missing] = differentNumbers(rng, 3, 6, 19);
     const colours = swShuffle(rng, ["Red", "Blue", "Green", "Yellow", "Purple"]).slice(0, 3);
     const total = first + second + missing;
-    return { q: `Favourite colour. ${colours[0]}: ${first}, ${colours[1]}: ${second}, ${colours[2]}: ?, Total: ${total}. How many chose ${colours[2].toLowerCase()}?`, a: String(missing) };
+    return { q: `Favourite colour. ${colours[0]}: ${first}, ${colours[1]}: ${second}, ${colours[2]}: ?, Total: ${total}. How many chose ${colours[2].toLowerCase()}?`, a: String(missing),
+      w: `Missing number = Total − the others: ${total} − ${first} − ${second} = ${missing}` };
   });
   // 3. a missing number from the total (4 rows, bigger numbers)
   addItem(() => {
@@ -79,24 +85,25 @@ function makeDrillItems(seed) {
     const missingIndex = swInt(rng, 0, 3);
     const total = values.reduce((sum, value) => sum + value, 0);
     const rows = DAY_NAMES.slice(0, 4).map((day, index) => `${day}: ${index === missingIndex ? "?" : values[index]}`).join(", ");
-    return { q: `Books borrowed. ${rows}, Total: ${total}. Find the missing number.`, a: String(values[missingIndex]) };
+    return { q: `Books borrowed. ${rows}, Total: ${total}. Find the missing number.`, a: String(values[missingIndex]),
+      w: `Total − the others: ${total} − ${values.filter((value, index) => index !== missingIndex).join(" − ")} = ${values[missingIndex]}` };
   });
   // 4. the total of a row
   addItem(() => {
     const [first, second, third] = differentNumbers(rng, 3, 28, 42);
-    return { q: `Pupils in each class. 4A: ${first}, 4B: ${second}, 4C: ${third}. What number goes in the Total box?`, a: String(first + second + third) };
+    return { q: `Pupils in each class. 4A: ${first}, 4B: ${second}, 4C: ${third}. What number goes in the Total box?`, a: String(first + second + third), w: `Add the row: ${first} + ${second} + ${third} = ${first + second + third}` };
   });
   // 5. a two-way table: the missing cell in a row
   addItem(() => {
     const girls = swInt(rng, 14, 22);
     const boys = swInt(rng, 14, 22);
     const className = swPick(rng, ["4A", "4B", "4C", "4D"]);
-    return { q: `Class ${className} row of a table. Boys: ?, Girls: ${girls}, Total: ${boys + girls}. How many boys are in ${className}?`, a: String(boys) };
+    return { q: `Class ${className} row of a table. Boys: ?, Girls: ${girls}, Total: ${boys + girls}. How many boys are in ${className}?`, a: String(boys), w: `Boys = Total − Girls: ${boys + girls} − ${girls} = ${boys}` };
   });
   // 6. a two-way table: the missing cell in a column
   addItem(() => {
     const [first, second, third] = differentNumbers(rng, 3, 15, 24);
-    return { q: `The Girls column of a table. 4A: ${first}, 4B: ?, 4C: ${third}, Total: ${first + second + third}. How many girls are in 4B?`, a: String(second) };
+    return { q: `The Girls column of a table. 4A: ${first}, 4B: ?, 4C: ${third}, Total: ${first + second + third}. How many girls are in 4B?`, a: String(second), w: `Total − the others: ${first + second + third} − ${first} − ${third} = ${second}` };
   });
 
   // ---------- P4.DRI.1.2 — reading a table ----------
@@ -105,14 +112,14 @@ function makeDrillItems(seed) {
     const values = differentNumbers(rng, 4, 18, 39);
     const days = DAY_NAMES.slice(0, 4);
     const most = days[values.indexOf(Math.max(...values))];
-    return { q: `Pupils who walked to school. ${listPairs(days, values)}. On which day did the most pupils walk?`, a: most };
+    return { q: `Pupils who walked to school. ${listPairs(days, values)}. On which day did the most pupils walk?`, a: most, w: `The greatest number is ${Math.max(...values)}, so the day = ${most}` };
   });
   // 8. the fewest
   addItem(() => {
     const values = differentNumbers(rng, 4, 12, 45);
     const fruits = swShuffle(rng, ["Apples", "Pears", "Oranges", "Mangoes", "Bananas"]).slice(0, 4);
     const fewest = fruits[values.indexOf(Math.min(...values))];
-    return { q: `Fruits sold. ${listPairs(fruits, values)}. Which fruit sold the fewest?`, a: fewest };
+    return { q: `Fruits sold. ${listPairs(fruits, values)}. Which fruit sold the fewest?`, a: fewest, w: `The smallest number is ${Math.min(...values)}, so the fruit = ${fewest}` };
   });
   // 9. one cell of a two-way table
   addItem(() => {
@@ -123,6 +130,7 @@ function makeDrillItems(seed) {
     return {
       q: `Table rows: Apples — Monday ${appleMonday}, Tuesday ${appleTuesday}. Pears — Monday ${pearMonday}, Tuesday ${pearTuesday}. How many ${askApple ? "apples" : "pears"} were sold on ${askMonday ? "Monday" : "Tuesday"}?`,
       a: String(answer),
+      w: `Find where the ${askApple ? "Apples" : "Pears"} row meets ${askMonday ? "Monday" : "Tuesday"}: the number there = ${answer}`,
     };
   });
 
@@ -131,13 +139,13 @@ function makeDrillItems(seed) {
   addItem(() => {
     const step = swPick(rng, [2, 5, 10, 20, 50]);
     const lines = swInt(rng, 3, 9);
-    return { q: `On a line graph, each line on the vertical axis stands for ${step}. A point is on the ${ordinal(lines)} line above 0. What value does the point show?`, a: swFmt(step * lines) };
+    return { q: `On a line graph, each line on the vertical axis stands for ${step}. A point is on the ${ordinal(lines)} line above 0. What value does the point show?`, a: swFmt(step * lines), w: `Each line stands for ${step}: ${lines} × ${step} = ${swFmt(step * lines)}` };
   });
   // 11. a point halfway between two labelled lines
   addItem(() => {
     const step = swPick(rng, [10, 20, 100, 200]);
     const lower = swInt(rng, 2, 8) * step;
-    return { q: `The labels on a line graph go up in ${step}s. A point is halfway between ${swFmt(lower)} and ${swFmt(lower + step)}. What value does it show?`, a: swFmt(lower + step / 2) };
+    return { q: `The labels on a line graph go up in ${step}s. A point is halfway between ${swFmt(lower)} and ${swFmt(lower + step)}. What value does it show?`, a: swFmt(lower + step / 2), w: `Halfway is half of ${step} above ${swFmt(lower)}: ${swFmt(lower)} + ${step / 2} = ${swFmt(lower + step / 2)}` };
   });
   // 12. the greatest increase (one interval is clearly the steepest)
   addItem(() => {
@@ -145,7 +153,8 @@ function makeDrillItems(seed) {
     const heights = seriesFromChanges(swInt(rng, 2, 6), changes);
     const weeks = heights.map((height, index) => `Week ${index + 1}`);
     const greatest = changes.indexOf(Math.max(...changes));
-    return { q: `A line graph shows a plant's height. ${listPairs(weeks, heights, "cm")}. Between which two weeks was the greatest increase?`, a: `Week ${greatest + 1} and Week ${greatest + 2}` };
+    return { q: `A line graph shows a plant's height. ${listPairs(weeks, heights, "cm")}. Between which two weeks was the greatest increase?`, a: `Week ${greatest + 1} and Week ${greatest + 2}`,
+      w: `Increases each week: ${changes.join(", ")} cm. Greatest ${Math.max(...changes)} cm, so the weeks = Week ${greatest + 1} and Week ${greatest + 2}` };
   });
   // 13. no change (a flat line)
   addItem(() => {
@@ -155,7 +164,8 @@ function makeDrillItems(seed) {
     for (let index = 0; index < changes.length; index++) if (index !== flatAt && changes[index] === 0) changes[index] = 5;
     const visitors = seriesFromChanges(swInt(rng, 8, 10) * 5, changes);
     const days = DAY_NAMES.slice(0, 5);
-    return { q: `A line graph shows visitors to a library. ${listPairs(days, visitors)}. Between which two days was there no change?`, a: `${days[flatAt]} and ${days[flatAt + 1]}` };
+    return { q: `A line graph shows visitors to a library. ${listPairs(days, visitors)}. Between which two days was there no change?`, a: `${days[flatAt]} and ${days[flatAt + 1]}`,
+      w: `Changes: ${changes.map(signedChange).join(", ")}. The change is 0, so the days = ${days[flatAt]} and ${days[flatAt + 1]}` };
   });
   // 14. the one decrease
   addItem(() => {
@@ -163,49 +173,50 @@ function makeDrillItems(seed) {
     const changes = [0, 1, 2, 3].map(index => (index === fallAt ? -swInt(rng, 2, 6) : swInt(rng, 1, 5)));
     const temperatures = seriesFromChanges(swInt(rng, 23, 26), changes);
     const times = ["8 am", "10 am", "12 pm", "2 pm", "4 pm"];
-    return { q: `A line graph shows the temperature. ${listPairs(times, temperatures, "°C")}. Between which two times did the temperature decrease?`, a: `${times[fallAt]} and ${times[fallAt + 1]}` };
+    return { q: `A line graph shows the temperature. ${listPairs(times, temperatures, "°C")}. Between which two times did the temperature decrease?`, a: `${times[fallAt]} and ${times[fallAt + 1]}`,
+      w: `Changes: ${changes.map(signedChange).join(", ")}°C. Only one fall, so the times = ${times[fallAt]} and ${times[fallAt + 1]}` };
   });
   // 15. an increase between two points
   addItem(() => {
     const start = swInt(rng, 8, 19) * 10;
     const rise = swInt(rng, 3, 9) * 5 + swPick(rng, [0, 10]);
-    return { q: `A line graph shows the water in a tank. At 9 am there was ${start} ℓ. At 11 am there was ${start + rise} ℓ. By how much did the water increase?`, a: `${rise} ℓ` };
+    return { q: `A line graph shows the water in a tank. At 9 am there was ${start} ℓ. At 11 am there was ${start + rise} ℓ. By how much did the water increase?`, a: `${rise} ℓ`, w: `Increase = later − earlier: ${start + rise} − ${start} = ${rise} ℓ` };
   });
   // 16. a decrease between two points
   addItem(() => {
     const high = swInt(rng, 30, 34);
     const fall = swInt(rng, 3, 7);
-    return { q: `A line graph shows the temperature was ${high}°C at 2 pm and ${high - fall}°C at 6 pm. By how much did the temperature decrease?`, a: `${fall}°C` };
+    return { q: `A line graph shows the temperature was ${high}°C at 2 pm and ${high - fall}°C at 6 pm. By how much did the temperature decrease?`, a: `${fall}°C`, w: `Decrease = earlier − later: ${high} − ${high - fall} = ${fall}°C` };
   });
 
   // ---------- P4.DRI.1.3 — 1-step problems ----------
   // 17. the total of two days
   addItem(() => {
     const [saturday, sunday] = differentNumbers(rng, 2, 105, 189);
-    return { q: `A table shows tickets sold: Saturday ${saturday}, Sunday ${sunday}. How many tickets were sold on the two days altogether?`, a: `${swFmt(saturday + sunday)} tickets` };
+    return { q: `A table shows tickets sold: Saturday ${saturday}, Sunday ${sunday}. How many tickets were sold on the two days altogether?`, a: `${swFmt(saturday + sunday)} tickets`, w: `Add: ${saturday} + ${sunday} = ${swFmt(saturday + sunday)}` };
   });
   // 18. how many more
   addItem(() => {
     const [smaller, larger] = differentNumbers(rng, 2, 120, 480).sort((first, second) => first - second);
-    return { q: `A table shows cans collected: Class 4A ${larger}, Class 4B ${smaller}. How many more cans did 4A collect than 4B?`, a: `${larger - smaller} cans` };
+    return { q: `A table shows cans collected: Class 4A ${larger}, Class 4B ${smaller}. How many more cans did 4A collect than 4B?`, a: `${larger - smaller} cans`, w: `Subtract: ${larger} − ${smaller} = ${larger - smaller}` };
   });
   // 19. multiply: boxes into pens
   addItem(() => {
     const boxes = swInt(rng, 23, 68);
     const perBox = swInt(rng, 4, 9);
-    return { q: `A table shows that a shop sold ${boxes} boxes of pens on Monday. Each box has ${perBox} pens. How many pens did it sell on Monday?`, a: `${swFmt(boxes * perBox)} pens` };
+    return { q: `A table shows that a shop sold ${boxes} boxes of pens on Monday. Each box has ${perBox} pens. How many pens did it sell on Monday?`, a: `${swFmt(boxes * perBox)} pens`, w: `Multiply: ${boxes} × ${perBox} = ${swFmt(boxes * perBox)}` };
   });
   // 20. divide: cupcakes into boxes
   addItem(() => {
     const perBox = swPick(rng, [4, 6, 8]);
     const boxes = swInt(rng, 18, 45);
-    return { q: `A table shows that a bakery baked ${boxes * perBox} cupcakes on Tuesday. They were packed equally into boxes of ${perBox}. How many boxes were used?`, a: `${boxes} boxes` };
+    return { q: `A table shows that a bakery baked ${boxes * perBox} cupcakes on Tuesday. They were packed equally into boxes of ${perBox}. How many boxes were used?`, a: `${boxes} boxes`, w: `Divide: ${boxes * perBox} ÷ ${perBox} = ${boxes}` };
   });
   // 21. money from a line graph
   addItem(() => {
     const price = swInt(rng, 3, 9);
     const tickets = swInt(rng, 46, 95);
-    return { q: `A line graph shows that ${tickets} tickets were sold on Friday. Each ticket cost ${swMoney(price)}. How much money was collected on Friday?`, a: swMoney(price * tickets) };
+    return { q: `A line graph shows that ${tickets} tickets were sold on Friday. Each ticket cost ${swMoney(price)}. How much money was collected on Friday?`, a: swMoney(price * tickets), w: `Multiply: ${tickets} × ${swMoney(price)} = ${swMoney(price * tickets)}` };
   });
   // 22. money saved between two months
   addItem(() => {
@@ -215,6 +226,7 @@ function makeDrillItems(seed) {
     return {
       q: `A line graph shows Mei's savings at the end of each month. ${months.map((month, index) => `${month} ${swMoney(savings[index])}`).join(", ")}. How much more did she have at the end of April than at the end of January?`,
       a: swMoney(savings[3] - savings[0]),
+      w: `April − January: ${swMoney(savings[3])} − ${swMoney(savings[0])} = ${swMoney(savings[3] - savings[0])}`,
     };
   });
 

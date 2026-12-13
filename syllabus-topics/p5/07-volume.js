@@ -105,7 +105,7 @@ export default {
     make(seed) {
       const rng = swRng(seed);
       const items = [];
-      const add = (q, a) => items.push({ q, a });
+      const add = (q, a, w) => items.push({ q, a, w });
 
       // 1. Counting unit cubes stack by stack (P5.AV.2.1)
       {
@@ -113,7 +113,8 @@ export default {
         const second = swInt(rng, 1, 3);
         const third = swInt(rng, 2, 5);
         add(`A solid is made of three stacks of unit cubes. The stacks have ${first}, ${second} and ${third} cubes. What is its volume?`,
-          `${first + second + third} cubic units`);
+          `${first + second + third} cubic units`,
+          `Add the cubes in each stack: ${first} + ${second} + ${third} = ${first + second + third} cubic units`);
       }
 
       // 2. Counting unit cubes layer by layer (P5.AV.2.1)
@@ -121,19 +122,22 @@ export default {
         const layers = swInt(rng, 2, 4);
         const cubesInOneLayer = swInt(rng, 4, 9);
         add(`A solid has ${layers} layers. Each layer has ${cubesInOneLayer} unit cubes. What is its volume?`,
-          `${layers * cubesInOneLayer} cubic units`);
+          `${layers * cubesInOneLayer} cubic units`,
+          `Cubes in one layer × number of layers: ${cubesInOneLayer} × ${layers} = ${layers * cubesInOneLayer} cubic units`);
       }
 
       // 3. Centimetre cubes give cm³ (P5.AV.2.2)
       {
         const cubeCount = swInt(rng, 11, 39);
-        add(`A solid is built from ${cubeCount} cubes of edge 1 cm. What is its volume?`, `${cubeCount} cm³`);
+        add(`A solid is built from ${cubeCount} cubes of edge 1 cm. What is its volume?`, `${cubeCount} cm³`,
+          `Each 1-cm cube is 1 cm³, so ${cubeCount} cubes = ${cubeCount} cm³`);
       }
 
       // 4. Choosing between cm³ and m³ (P5.AV.2.2)
       {
         const [thing, unit] = swPick(rng, VOLUME_UNIT_ITEMS);
-        add(`Which unit is more sensible for the volume of ${thing}: cm³ or m³?`, unit);
+        add(`Which unit is more sensible for the volume of ${thing}: cm³ or m³?`, unit,
+          unit === "m³" ? `${thing[0].toUpperCase()}${thing.slice(1)} is a big space, so measure it in m³.` : `${thing[0].toUpperCase()}${thing.slice(1)} is small enough to hold, so measure it in cm³.`);
       }
 
       // 5. A cuboid on isometric dot paper (P5.AV.2.3)
@@ -142,7 +146,8 @@ export default {
         const breadth = swInt(rng, 2, 3);
         const height = swInt(rng, 2, 4);
         add(`On isometric dot paper, a cuboid is drawn ${length} units long, ${breadth} units wide and ${height} units high. What is its volume?`,
-          `${length * breadth * height} cubic units`);
+          `${length * breadth * height} cubic units`,
+          `Volume = length × breadth × height = ${length} × ${breadth} × ${height} = ${length * breadth * height} cubic units`);
       }
 
       // 6. Volume of a small cuboid (P5.AV.2.4)
@@ -151,31 +156,35 @@ export default {
         const breadth = swInt(rng, 2, 4);
         const height = swInt(rng, 2, 3);
         add(`Find the volume of a cuboid ${length} cm long, ${breadth} cm wide and ${height} cm high.`,
-          cubicCentimetres(length * breadth * height));
+          cubicCentimetres(length * breadth * height),
+          `Volume = ${length} × ${breadth} × ${height} = ${cubicCentimetres(length * breadth * height)}`);
       }
 
       // 7. Volume of a small cube (P5.AV.2.4)
       {
         const edge = swInt(rng, 2, 5);
-        add(`Find the volume of a cube of edge ${edge} cm.`, cubicCentimetres(edge * edge * edge));
+        add(`Find the volume of a cube of edge ${edge} cm.`, cubicCentimetres(edge * edge * edge),
+          `Edge × edge × edge = ${edge} × ${edge} × ${edge} = ${cubicCentimetres(edge * edge * edge)}`);
       }
 
       // 8. cm³ to ml (P5.AV.2.6)
       {
         const amount = swPick(rng, [250, 320, 475, 560, 680, 725, 840, 950]);
-        add(`Change ${amount} cm³ to millilitres.`, `${amount} ml`);
+        add(`Change ${amount} cm³ to millilitres.`, `${amount} ml`, `1 cm³ = 1 ml, so ${amount} cm³ = ${amount} ml`);
       }
 
       // 9. Whole litres to cm³ (P5.AV.2.6)
       {
         const wholeLitres = swInt(rng, 2, 9);
-        add(`Change ${wholeLitres} ℓ to cubic centimetres.`, cubicCentimetres(wholeLitres * 1000));
+        add(`Change ${wholeLitres} ℓ to cubic centimetres.`, cubicCentimetres(wholeLitres * 1000),
+          `1 ℓ = 1000 cm³, so ${wholeLitres} × 1000 = ${cubicCentimetres(wholeLitres * 1000)}`);
       }
 
       // 10. Thousands of cm³ to litres (P5.AV.2.6)
       {
         const wholeLitres = swInt(rng, 11, 25);
-        add(`Change ${swFmt(wholeLitres * 1000)} cm³ to litres.`, `${wholeLitres} ℓ`);
+        add(`Change ${swFmt(wholeLitres * 1000)} cm³ to litres.`, `${wholeLitres} ℓ`,
+          `1000 cm³ = 1 ℓ, so ${swFmt(wholeLitres * 1000)} ÷ 1000 = ${wholeLitres} ℓ`);
       }
 
       // 11. A cuboid measured in metres (P5.AV.2.2, P5.AV.2.4)
@@ -184,14 +193,16 @@ export default {
         const breadth = swInt(rng, 3, 4);
         const height = swInt(rng, 2, 4);
         add(`A storeroom is ${length} m long, ${breadth} m wide and ${height} m high. Find its volume.`,
-          `${length * breadth * height} m³`);
+          `${length * breadth * height} m³`,
+          `Volume = ${length} × ${breadth} × ${height} = ${length * breadth * height} m³`);
       }
 
       // 12. A cube on isometric dot paper (P5.AV.2.3, P5.AV.2.4)
       {
         const edge = swInt(rng, 2, 4);
         add(`A cube is drawn on isometric dot paper. Each edge is ${edge} units long. What is its volume?`,
-          `${edge * edge * edge} cubic units`);
+          `${edge * edge * edge} cubic units`,
+          `Edge × edge × edge = ${edge} × ${edge} × ${edge} = ${edge * edge * edge} cubic units`);
       }
 
       // 13. Volume of a larger cuboid (P5.AV.2.4)
@@ -200,20 +211,23 @@ export default {
         const breadth = swInt(rng, 5, 8);
         const height = swInt(rng, 4, 6);
         add(`Find the volume of a cuboid measuring ${length} cm by ${breadth} cm by ${height} cm.`,
-          cubicCentimetres(length * breadth * height));
+          cubicCentimetres(length * breadth * height),
+          `Volume = ${length} × ${breadth} × ${height} = ${cubicCentimetres(length * breadth * height)}`);
       }
 
       // 14. Litres and millilitres to cm³ (P5.AV.2.6)
       {
         const wholeLitres = swInt(rng, 1, 6);
         const millilitres = swPick(rng, [50, 80, 125, 250, 400, 605, 750]);
-        add(`Change ${wholeLitres} ℓ ${millilitres} ml to cubic centimetres.`, cubicCentimetres(wholeLitres * 1000 + millilitres));
+        add(`Change ${wholeLitres} ℓ ${millilitres} ml to cubic centimetres.`, cubicCentimetres(wholeLitres * 1000 + millilitres),
+          `${wholeLitres} ℓ = ${swFmt(wholeLitres * 1000)} cm³ and ${millilitres} ml = ${millilitres} cm³: ${swFmt(wholeLitres * 1000)} + ${millilitres} = ${cubicCentimetres(wholeLitres * 1000 + millilitres)}`);
       }
 
       // 15. cm³ to litres as a decimal (P5.AV.2.6)
       {
         const amount = swPick(rng, [1500, 2500, 750, 4200, 3600, 6500, 900, 8400]);
-        add(`Change ${amount} cm³ to litres. Give your answer as a decimal.`, litres(amount));
+        add(`Change ${amount} cm³ to litres. Give your answer as a decimal.`, litres(amount),
+          `1000 cm³ = 1 ℓ, so ${amount} ÷ 1000 = ${litres(amount)}`);
       }
 
       // 16. Volume of water from its depth (P5.AV.2.5)
@@ -222,7 +236,8 @@ export default {
         const breadth = swPick(rng, [10, 15]);
         const depth = swInt(rng, 4, 9);
         add(`A rectangular tank is ${length} cm long and ${breadth} cm wide. The water in it is ${depth} cm deep. Find the volume of the water.`,
-          cubicCentimetres(length * breadth * depth));
+          cubicCentimetres(length * breadth * depth),
+          `Use the depth of the water: ${length} × ${breadth} × ${depth} = ${cubicCentimetres(length * breadth * depth)}`);
       }
 
       // 17. Capacity of a full tank in litres (P5.AV.2.5, P5.AV.2.6)
@@ -231,7 +246,8 @@ export default {
         const breadth = swPick(rng, [10, 20]);
         const height = swPick(rng, [10, 20, 30]);
         add(`A rectangular tank measuring ${length} cm by ${breadth} cm by ${height} cm is full of water. How many litres of water does it hold?`,
-          litres(length * breadth * height));
+          litres(length * breadth * height),
+          `${length} × ${breadth} × ${height} = ${cubicCentimetres(length * breadth * height)}; ${swFmt(length * breadth * height)} ÷ 1000 = ${litres(length * breadth * height)}`);
       }
 
       // 18. A fraction of a tank, in litres (P5.AV.2.5, P5.AV.2.6)
@@ -242,7 +258,8 @@ export default {
         const [numerator, denominator] = swPick(rng, [[1, 2], [1, 4], [3, 4]]);
         const waterVolume = length * breadth * height * numerator / denominator;
         add(`A rectangular tank measuring ${length} cm by ${breadth} cm by ${height} cm is ${numerator}/${denominator} filled with water. How many litres of water are in it?`,
-          litres(waterVolume));
+          litres(waterVolume),
+          `${length} × ${breadth} × ${height} = ${swFmt(length * breadth * height)} cm³; ${numerator}/${denominator} of it = ${cubicCentimetres(waterVolume)} = ${litres(waterVolume)}`);
       }
 
       // 19. How much more to fill (P5.AV.2.5, P5.AV.2.6)
@@ -250,7 +267,8 @@ export default {
         const capacityInLitres = swInt(rng, 6, 12);
         const waterVolume = swInt(rng, 3, capacityInLitres * 2 - 3) * 500;
         add(`A tank can hold ${capacityInLitres} ℓ. It contains ${swFmt(waterVolume)} cm³ of water. How many more cm³ of water are needed to fill it?`,
-          cubicCentimetres(capacityInLitres * 1000 - waterVolume));
+          cubicCentimetres(capacityInLitres * 1000 - waterVolume),
+          `${capacityInLitres} ℓ = ${swFmt(capacityInLitres * 1000)} cm³; ${swFmt(capacityInLitres * 1000)} − ${swFmt(waterVolume)} = ${cubicCentimetres(capacityInLitres * 1000 - waterVolume)}`);
       }
 
       // 20. Cutting cubes from a block (P5.AV.2.1, P5.AV.2.4)
@@ -260,18 +278,21 @@ export default {
         const alongBreadth = swInt(rng, 2, 4);
         const alongHeight = swInt(rng, 1, 3);
         add(`How many cubes of edge ${edge} cm can be cut from a block ${alongLength * edge} cm long, ${alongBreadth * edge} cm wide and ${alongHeight * edge} cm high?`,
-          `${alongLength * alongBreadth * alongHeight} cubes`);
+          `${alongLength * alongBreadth * alongHeight} cubes`,
+          `${alongLength * edge} ÷ ${edge} = ${alongLength}, ${alongBreadth * edge} ÷ ${edge} = ${alongBreadth}, ${alongHeight * edge} ÷ ${edge} = ${alongHeight}; ${alongLength} × ${alongBreadth} × ${alongHeight} = ${alongLength * alongBreadth * alongHeight} cubes`);
       }
 
       // Two spare items, used when a longer drill is wanted.
       {
         const wholeLitres = swInt(rng, 1, 7);
         const millilitres = swPick(rng, [150, 275, 340, 460, 625, 890]);
-        add(`Change ${wholeLitres * 1000 + millilitres} cm³ to litres and millilitres.`, `${wholeLitres} ℓ ${millilitres} ml`);
+        add(`Change ${wholeLitres * 1000 + millilitres} cm³ to litres and millilitres.`, `${wholeLitres} ℓ ${millilitres} ml`,
+          `${wholeLitres * 1000 + millilitres} cm³ = ${wholeLitres * 1000} ml + ${millilitres} ml = ${wholeLitres} ℓ ${millilitres} ml`);
       }
       {
         const edge = swInt(rng, 6, 10);
-        add(`A cube has edges of ${edge} cm. Find its volume.`, cubicCentimetres(edge * edge * edge));
+        add(`A cube has edges of ${edge} cm. Find its volume.`, cubicCentimetres(edge * edge * edge),
+          `Edge × edge × edge = ${edge} × ${edge} × ${edge} = ${cubicCentimetres(edge * edge * edge)}`);
       }
 
       return items;

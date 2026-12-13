@@ -53,6 +53,13 @@ function numberToRound(rng, place) {
   return number;
 }
 
+// One line of working for a rounding item: the digit to look at, then the answer.
+function roundingWorking(number, place) {
+  const digit = Math.floor(number / (place / 10)) % 10;
+  const look = { 10: "ones", 100: "tens", 1000: "hundreds" }[place];
+  return `Look at the ${look} digit, ${digit}: ${digit >= 5 ? "5 or more, round up" : "less than 5, round down"}. Nearest ${place} = ${swFmt(roundToNearest(number, place))}`;
+}
+
 function makeDrillItems(seed) {
   const rng = swRng(seed);
   const items = [];
@@ -63,7 +70,7 @@ function makeDrillItems(seed) {
     let item = buildItem();
     for (let attempt = 0; attempt < 60 && questionsUsed.has(item.q); attempt++) item = buildItem();
     questionsUsed.add(item.q);
-    items.push({ q: item.q, a: String(item.a) });
+    items.push({ q: item.q, a: String(item.a), w: item.w });
   }
 
   // ---------- P4.WN.1.1 — place value, notation, representations ----------
@@ -72,14 +79,16 @@ function makeDrillItems(seed) {
     const number = fiveDigitNumberWithDifferentDigits(rng, false);
     const digits = digitsOf(number);
     const index = swPick(rng, [0, 1]);
-    return { q: `What is the value of the digit ${digits[index]} in ${swFmt(number)}?`, a: swFmt(digits[index] * PLACE_VALUES_FROM_LEFT[index]) };
+    return { q: `What is the value of the digit ${digits[index]} in ${swFmt(number)}?`, a: swFmt(digits[index] * PLACE_VALUES_FROM_LEFT[index]),
+      w: `The ${digits[index]} is in the ${PLACE_NAMES_FROM_LEFT[index]} place: ${digits[index]} × ${swFmt(PLACE_VALUES_FROM_LEFT[index])} = ${swFmt(digits[index] * PLACE_VALUES_FROM_LEFT[index])}` };
   });
   // 2. which digit is in a given place (hundreds or tens)
   addItem(() => {
     const number = fiveDigitNumberWithDifferentDigits(rng, false);
     const digits = digitsOf(number);
     const index = swPick(rng, [1, 2, 3]);
-    return { q: `In ${swFmt(number)}, which digit is in the ${PLACE_NAMES_FROM_LEFT[index]} place?`, a: digits[index] };
+    return { q: `In ${swFmt(number)}, which digit is in the ${PLACE_NAMES_FROM_LEFT[index]} place?`, a: digits[index],
+      w: `Places from the left: ten thousands ${digits[0]}, thousands ${digits[1]}, hundreds ${digits[2]}, tens ${digits[3]}, ones ${digits[4]}. Answer = ${digits[index]}` };
   });
   // 3. expanded form → numeral (one place is 0)
   addItem(() => {
@@ -87,7 +96,8 @@ function makeDrillItems(seed) {
     digits[swPick(rng, [1, 2, 3])] = 0;
     const parts = digits.map((digit, index) => digit * PLACE_VALUES_FROM_LEFT[index]).filter(value => value > 0);
     const number = Number(digits.join(""));
-    return { q: `${parts.map(swFmt).join(" + ")} =`, a: swFmt(number) };
+    return { q: `${parts.map(swFmt).join(" + ")} =`, a: swFmt(number),
+      w: `Digits from ten thousands to ones: ${digits.join(", ")} (0 holds the empty place), so the number = ${swFmt(number)}` };
   });
   // 4. place-value "units" → numeral (ten thousands, thousands, … given in words)
   addItem(() => {
@@ -100,6 +110,7 @@ function makeDrillItems(seed) {
     return {
       q: `What number has ${named(tenThousands, "ten thousand", "ten thousands")}, ${named(thousands, "thousand", "thousands")}, ${named(hundreds, "hundred", "hundreds")}, 0 tens and ${named(ones, "one", "ones")}?`,
       a: swFmt(number),
+      w: `Digits from ten thousands to ones: ${tenThousands}, ${thousands}, ${hundreds}, 0, ${ones}, so the number = ${swFmt(number)}`,
     };
   });
   // 5. missing part of the expanded form
@@ -109,31 +120,33 @@ function makeDrillItems(seed) {
     const hiddenIndex = swPick(rng, [0, 1, 2].filter(index => digits[index] !== 0));
     const shown = digits.map((digit, index) => (index === hiddenIndex ? "____" : swFmt(digit * PLACE_VALUES_FROM_LEFT[index])))
       .filter((text, index) => index === hiddenIndex || digits[index] !== 0);
-    return { q: `${swFmt(number)} = ${shown.join(" + ")}`, a: swFmt(digits[hiddenIndex] * PLACE_VALUES_FROM_LEFT[hiddenIndex]) };
+    return { q: `${swFmt(number)} = ${shown.join(" + ")}`, a: swFmt(digits[hiddenIndex] * PLACE_VALUES_FROM_LEFT[hiddenIndex]),
+      w: `The ${PLACE_NAMES_FROM_LEFT[hiddenIndex]} digit is ${digits[hiddenIndex]}: ${digits[hiddenIndex]} × ${swFmt(PLACE_VALUES_FROM_LEFT[hiddenIndex])} = ${swFmt(digits[hiddenIndex] * PLACE_VALUES_FROM_LEFT[hiddenIndex])}` };
   });
 
   // ---------- P4.WN.1.2 — numerals and words ----------
   // 6. words → numerals (no zeros)
   addItem(() => {
     const number = swInt(rng, 11, 99) * 1000 + swInt(rng, 1, 9) * 100 + swInt(rng, 21, 99);
-    return { q: `Write in numerals: ${swWords(number)}`, a: swFmt(number) };
+    return { q: `Write in numerals: ${swWords(number)}`, a: swFmt(number), w: `Thousands part, then the rest: ${swFmt(Math.floor(number / 1000) * 1000)} + ${number % 1000} = ${swFmt(number)}` };
   });
   // 7. words → numerals (zeros hold the places)
   addItem(() => {
     const number = swInt(rng, 2, 9) * 10000 + swPick(rng, [swInt(rng, 1, 9) * 10, swInt(rng, 1, 9), swInt(rng, 1, 9) * 100 + swInt(rng, 1, 9)]);
-    return { q: `Write in numerals: ${swWords(number)}`, a: swFmt(number) };
+    return { q: `Write in numerals: ${swWords(number)}`, a: swFmt(number), w: `Zeros hold the empty places: ${swFmt(Math.floor(number / 1000) * 1000)} + ${number % 1000} = ${swFmt(number)}` };
   });
   // 8. numerals → words
   addItem(() => {
     const number = swInt(rng, 11, 99) * 1000 + swPick(rng, [swInt(rng, 1, 9) * 100 + swInt(rng, 11, 99), swInt(rng, 1, 9) * 100 + swInt(rng, 1, 9), swInt(rng, 1, 9) * 10]);
-    return { q: `Write in words: ${swFmt(number)}`, a: swWords(number) };
+    return { q: `Write in words: ${swFmt(number)}`, a: swWords(number), w: `Read the thousands first (${swWords(Math.floor(number / 1000) * 1000)}), then ${swWords(number % 1000)}.` };
   });
   // 9. 10 000 / 1000 / 100 more or less
   addItem(() => {
     const step = swPick(rng, [10000, 1000, 100]);
     const isMore = swInt(rng, 0, 1) === 0;
     const number = isMore ? swInt(rng, 12000, 88999) : swInt(rng, 21000, 98999);
-    return { q: `What is ${swFmt(step)} ${isMore ? "more" : "less"} than ${swFmt(number)}?`, a: swFmt(isMore ? number + step : number - step) };
+    return { q: `What is ${swFmt(step)} ${isMore ? "more" : "less"} than ${swFmt(number)}?`, a: swFmt(isMore ? number + step : number - step),
+      w: `Only the ${{ 10000: "ten thousands", 1000: "thousands", 100: "hundreds" }[step]} digit changes by 1: ${swFmt(number)} ${isMore ? "+" : "−"} ${swFmt(step)} = ${swFmt(isMore ? number + step : number - step)}` };
   });
 
   // ---------- P4.WN.1.3 — comparing and ordering ----------
@@ -145,7 +158,10 @@ function makeDrillItems(seed) {
     while (second === first || second < 10000 || second > 99999) {
       second = first + swPick(rng, [-1, 1]) * swInt(rng, 1, 5) * swapPlace;
     }
-    return { q: `Write > or < : ${swFmt(first)} ___ ${swFmt(second)}`, a: first > second ? ">" : "<" };
+    const fa = String(first), fb = String(second);
+    const k = fa.split("").findIndex((c, i) => c !== fb[i]);
+    return { q: `Write > or < : ${swFmt(first)} ___ ${swFmt(second)}`, a: first > second ? ">" : "<",
+      w: `The first place that differs from the left is the ${PLACE_NAMES_FROM_LEFT[k]}: ${fa[k]} and ${fb[k]}. Sign = ${first > second ? ">" : "<"}` };
   });
   // 11. the greatest (or smallest) of four numbers made from the same digits
   addItem(() => {
@@ -162,7 +178,8 @@ function makeDrillItems(seed) {
     const list = swShuffle(rng, Array.from(choices));
     const wantGreatest = swInt(rng, 0, 1) === 0;
     const answer = wantGreatest ? Math.max(...list) : Math.min(...list);
-    return { q: `Which is the ${wantGreatest ? "greatest" : "smallest"}: ${list.map(swFmt).join(", ")}?`, a: swFmt(answer) };
+    return { q: `Which is the ${wantGreatest ? "greatest" : "smallest"}: ${list.map(swFmt).join(", ")}?`, a: swFmt(answer),
+      w: `All start with ${digits[0]}. Compare the next digits from the left: the ${wantGreatest ? "greatest" : "smallest"} = ${swFmt(answer)}` };
   });
   // 12. order three numbers from the smallest
   addItem(() => {
@@ -173,7 +190,8 @@ function makeDrillItems(seed) {
     }
     const numbers = Array.from(list);
     const sorted = numbers.slice().sort((a, b) => a - b);
-    return { q: `Order from the smallest: ${numbers.map(swFmt).join(", ")}`, a: sorted.map(swFmt).join(", ") };
+    return { q: `Order from the smallest: ${numbers.map(swFmt).join(", ")}`, a: sorted.map(swFmt).join(", "),
+      w: `Compare the thousands first, then the hundreds. Order = ${sorted.map(swFmt).join(", ")}` };
   });
   // 13. the greatest / smallest 5-digit number from digit cards (no repeats)
   addItem(() => {
@@ -189,7 +207,8 @@ function makeDrillItems(seed) {
       const lead = ascending.splice(firstNonZero, 1)[0];
       answerDigits = [lead].concat(ascending);
     }
-    return { q: `Use each of the digits ${cards.join(", ")} once. Make the ${wantGreatest ? "greatest" : "smallest"} 5-digit number.`, a: swFmt(Number(answerDigits.join(""))) };
+    return { q: `Use each of the digits ${cards.join(", ")} once. Make the ${wantGreatest ? "greatest" : "smallest"} 5-digit number.`, a: swFmt(Number(answerDigits.join(""))),
+      w: wantGreatest ? `Put the digits from the greatest to the smallest: greatest = ${swFmt(Number(answerDigits.join("")))}` : `0 cannot go first, so start with ${answerDigits[0]}, then the rest from the smallest = ${swFmt(Number(answerDigits.join("")))}` };
   });
 
   // ---------- P4.WN.1.4 — number patterns ----------
@@ -198,7 +217,8 @@ function makeDrillItems(seed) {
     const step = swPick(rng, [1000, 10000, -100, 100]);
     const start = step === 10000 ? swInt(rng, 10, 49) * 1000 + swInt(rng, 101, 999) : swInt(rng, 20, 80) * 1000 + swInt(rng, 401, 899);
     const terms = [0, 1, 2, 3].map(k => start + k * step);
-    return { q: `What comes next? ${terms.map(swFmt).join(", ")}, ___`, a: swFmt(start + 4 * step) };
+    return { q: `What comes next? ${terms.map(swFmt).join(", ")}, ___`, a: swFmt(start + 4 * step),
+      w: `The rule is ${step > 0 ? "+" : "−"} ${swFmt(Math.abs(step))}: ${swFmt(terms[3])} ${step > 0 ? "+" : "−"} ${swFmt(Math.abs(step))} = ${swFmt(start + 4 * step)}` };
   });
   // 15. a missing number in the middle (step 500, 200, 2000 or 250)
   addItem(() => {
@@ -207,34 +227,35 @@ function makeDrillItems(seed) {
     const terms = [0, 1, 2, 3, 4].map(k => start + k * step);
     const hidden = swPick(rng, [1, 2, 3]);
     const shown = terms.map((term, index) => (index === hidden ? "___" : swFmt(term)));
-    return { q: `Fill in the missing number: ${shown.join(", ")}`, a: swFmt(terms[hidden]) };
+    return { q: `Fill in the missing number: ${shown.join(", ")}`, a: swFmt(terms[hidden]),
+      w: `The rule is ${step > 0 ? "+" : "−"} ${swFmt(Math.abs(step))}: ${swFmt(terms[hidden - 1])} ${step > 0 ? "+" : "−"} ${swFmt(Math.abs(step))} = ${swFmt(terms[hidden])}` };
   });
 
   // ---------- P4.WN.1.5 / P4.WN.1.6 — rounding and ≈ ----------
   // 16. to the nearest 10
   addItem(() => {
     const number = numberToRound(rng, 10);
-    return { q: `Round ${swFmt(number)} to the nearest 10.`, a: swFmt(roundToNearest(number, 10)) };
+    return { q: `Round ${swFmt(number)} to the nearest 10.`, a: swFmt(roundToNearest(number, 10)), w: roundingWorking(number, 10) };
   });
   // 17. to the nearest 100 (the digit to look at is sometimes 5)
   addItem(() => {
     let number = numberToRound(rng, 100);
     if (swInt(rng, 0, 2) === 0) number = Math.floor(number / 100) * 100 + 50 + swInt(rng, 0, 9);
-    return { q: `Round ${swFmt(number)} to the nearest 100.`, a: swFmt(roundToNearest(number, 100)) };
+    return { q: `Round ${swFmt(number)} to the nearest 100.`, a: swFmt(roundToNearest(number, 100)), w: roundingWorking(number, 100) };
   });
   // 18. to the nearest 1000, written with ≈
   addItem(() => {
     const number = numberToRound(rng, 1000);
-    return { q: `${swFmt(number)} ≈ ____ (to the nearest 1000)`, a: swFmt(roundToNearest(number, 1000)) };
+    return { q: `${swFmt(number)} ≈ ____ (to the nearest 1000)`, a: swFmt(roundToNearest(number, 1000)), w: roundingWorking(number, 1000) };
   });
   // 19. rounding that regroups: …9 9xx to the nearest 100 or …99x to the nearest 10
   addItem(() => {
     if (swInt(rng, 0, 1) === 0) {
       const number = swInt(rng, 1, 8) * 10000 + 9000 + 900 + swInt(rng, 50, 99);
-      return { q: `Round ${swFmt(number)} to the nearest 100.`, a: swFmt(roundToNearest(number, 100)) };
+      return { q: `Round ${swFmt(number)} to the nearest 100.`, a: swFmt(roundToNearest(number, 100)), w: roundingWorking(number, 100) };
     }
     const number = swInt(rng, 10, 98) * 1000 + 990 + swInt(rng, 5, 9);
-    return { q: `Round ${swFmt(number)} to the nearest 10.`, a: swFmt(roundToNearest(number, 10)) };
+    return { q: `Round ${swFmt(number)} to the nearest 10.`, a: swFmt(roundToNearest(number, 10)), w: roundingWorking(number, 10) };
   });
   // 20. working backwards: the smallest / greatest whole number that rounds to a given value
   addItem(() => {
@@ -245,6 +266,9 @@ function makeDrillItems(seed) {
     return {
       q: `A whole number rounded to the nearest ${swFmt(place)} is ${swFmt(rounded)}. What is the ${wantSmallest ? "smallest" : "greatest"} the number can be?`,
       a: swFmt(answer),
+      w: wantSmallest
+        ? `Numbers from ${swFmt(place / 2)} below round up to it: ${swFmt(rounded)} − ${swFmt(place / 2)} = ${swFmt(answer)}`
+        : `${swFmt(rounded + place / 2)} would round up, so take 1 less: ${swFmt(rounded)} + ${swFmt(place / 2)} − 1 = ${swFmt(answer)}`,
     };
   });
 

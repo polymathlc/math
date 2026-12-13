@@ -44,6 +44,14 @@ function simplestNumerator(rng, denominator) {
   return swPick(rng, choices);
 }
 
+// List multiples of the bigger number until one is also a multiple of the smaller.
+function lcmWorking(a, b) {
+  const big = Math.max(a, b), small = Math.min(a, b);
+  const multiples = [];
+  for (let m = big; ; m += big) { multiples.push(m); if (m % small === 0) break; }
+  return `Multiples of ${big}: ${multiples.join(", ")}. The first that ${small} also divides = ${multiples[multiples.length - 1]}`;
+}
+
 // A mixed number exactly as given (not simplified): "2 3/4", "3/4" or "5".
 function asWritten(whole, numerator, denominator) {
   if (numerator === 0) return String(whole);
@@ -54,6 +62,28 @@ function asWritten(whole, numerator, denominator) {
 // Either order of a pair, chosen by the generator.
 function eitherOrder(rng, pair) {
   return rng() < 0.5 ? [pair[0], pair[1]] : [pair[1], pair[0]];
+}
+
+// One line of working for a sum of two mixed numbers, in like fractions
+// (parts counted in pieces of 1/common). Ends "= <answer>".
+function mixedWorking(operation, firstWhole, firstLike, secondWhole, secondLike, common, answer) {
+  const steps = [];
+  let lead;
+  if (operation === "+") {
+    lead = "Make like fractions";
+    steps.push(`${asWritten(firstWhole, firstLike, common)} + ${asWritten(secondWhole, secondLike, common)}`);
+    steps.push(asWritten(firstWhole + secondWhole, firstLike + secondLike, common));
+  } else if (firstLike >= secondLike) {
+    lead = "Make like fractions";
+    steps.push(`${asWritten(firstWhole, firstLike, common)} − ${asWritten(secondWhole, secondLike, common)}`);
+    steps.push(asWritten(firstWhole - secondWhole, firstLike - secondLike, common));
+  } else {
+    lead = "Like fractions, rename 1 whole";
+    steps.push(`${asWritten(firstWhole - 1, firstLike + common, common)} − ${asWritten(secondWhole, secondLike, common)}`);
+    steps.push(asWritten(firstWhole - 1 - secondWhole, firstLike + common - secondLike, common));
+  }
+  if (steps[steps.length - 1] !== answer) steps.push(answer);
+  return `${lead}: ${steps.join(" = ")}`;
 }
 
 // Two mixed numbers to add or subtract.
@@ -80,21 +110,23 @@ function makeMixedPair(rng, operation, pairs, kind) {
     const firstValue = firstWhole * common + firstLike;      // counted in pieces of 1/common
     const secondValue = secondWhole * common + secondLike;
     const answerValue = operation === "+" ? firstValue + secondValue : firstValue - secondValue;
+    const answer = swFrac(answerValue, common);
     return {
       firstText: asWritten(firstWhole, firstNumerator, firstDenominator),
       secondText: asWritten(secondWhole, secondNumerator, secondDenominator),
-      answer: swFrac(answerValue, common),
+      answer,
+      working: mixedWorking(operation, firstWhole, firstLike, secondWhole, secondLike, common, answer),
     };
   }
   // Never reached in practice; a safe, correct fallback.
   return operation === "+"
-    ? { firstText: "2 3/4", secondText: "1 2/3", answer: "4 5/12" }
-    : { firstText: "3 1/4", secondText: "1 2/3", answer: "1 7/12" };
+    ? { firstText: "2 3/4", secondText: "1 2/3", answer: "4 5/12", working: "Make like fractions: 2 9/12 + 1 8/12 = 3 17/12 = 4 5/12" }
+    : { firstText: "3 1/4", secondText: "1 2/3", answer: "1 7/12", working: "Like fractions, rename 1 whole: 2 15/12 − 1 8/12 = 1 7/12" };
 }
 
 function sumItem(rng, operation, pairs, kind) {
   const made = makeMixedPair(rng, operation, pairs, kind);
-  return { q: `${made.firstText} ${operation === "+" ? "+" : "−"} ${made.secondText} =`, a: made.answer };
+  return { q: `${made.firstText} ${operation === "+" ? "+" : "−"} ${made.secondText} =`, a: made.answer, w: made.working };
 }
 
 // ---------------------------------------------------------------------
@@ -121,11 +153,11 @@ function makeDrill(seed) {
   // 1–2. Lowest common multiple
   add(() => {
     const [a, b] = swPick(rng, SHARED_FACTOR_PAIRS);
-    return { q: `What is the lowest common multiple of ${a} and ${b}?`, a: String(swLcm(a, b)) };
+    return { q: `What is the lowest common multiple of ${a} and ${b}?`, a: String(swLcm(a, b)), w: lcmWorking(a, b) };
   });
   add(() => {
     const [a, b] = swPick(rng, NO_COMMON_FACTOR_PAIRS);
-    return { q: `What is the lowest common multiple of ${a} and ${b}?`, a: String(swLcm(a, b)) };
+    return { q: `What is the lowest common multiple of ${a} and ${b}?`, a: String(swLcm(a, b)), w: lcmWorking(a, b) };
   });
 
   // 3. Changing a fraction to a like fraction
@@ -136,9 +168,11 @@ function makeDrill(seed) {
     if (common === denominator) {
       // nothing would change — use the other fraction of the pair instead
       const otherNumerator = simplestNumerator(rng, other);
-      return { q: `How many ${PIECE_NAMES[common]} are equal to ${otherNumerator}/${other}?`, a: String(otherNumerator * (common / other)) };
+      return { q: `How many ${PIECE_NAMES[common]} are equal to ${otherNumerator}/${other}?`, a: String(otherNumerator * (common / other)),
+        w: `${common} ÷ ${other} = ${common / other}, so multiply top and bottom by ${common / other}: ${otherNumerator} × ${common / other} = ${otherNumerator * (common / other)}` };
     }
-    return { q: `How many ${PIECE_NAMES[common]} are equal to ${numerator}/${denominator}?`, a: String(numerator * (common / denominator)) };
+    return { q: `How many ${PIECE_NAMES[common]} are equal to ${numerator}/${denominator}?`, a: String(numerator * (common / denominator)),
+      w: `${common} ÷ ${denominator} = ${common / denominator}, so multiply top and bottom by ${common / denominator}: ${numerator} × ${common / denominator} = ${numerator * (common / denominator)}` };
   });
 
   // 4. Renaming 1 whole of a mixed number
@@ -149,6 +183,7 @@ function makeDrill(seed) {
     return {
       q: `Rename 1 whole: ${whole} ${numerator}/${denominator} = ${whole - 1} wholes and how many ${PIECE_NAMES[denominator]}?`,
       a: String(numerator + denominator),
+      w: `1 whole = ${denominator}/${denominator}, so ${numerator}/${denominator} + ${denominator}/${denominator} gives ${numerator} + ${denominator} = ${numerator + denominator}`,
     };
   });
 
@@ -159,6 +194,7 @@ function makeDrill(seed) {
     return {
       q: `Rename 1 whole: ${whole} = ${whole - 1} wholes and how many ${PIECE_NAMES[denominator]}?`,
       a: String(denominator),
+      w: `1 whole is cut into ${denominator} equal pieces: 1 = ${denominator}/${denominator}, so the answer = ${denominator}`,
     };
   });
 
@@ -170,6 +206,7 @@ function makeDrill(seed) {
     return {
       q: `Regroup so that the fraction part is less than 1: ${whole} ${denominator + extra}/${denominator} =`,
       a: swFrac((whole + 1) * denominator + extra, denominator),
+      w: `${denominator + extra}/${denominator} = 1 ${extra}/${denominator}, so ${whole} + 1 ${extra}/${denominator} = ${swFrac((whole + 1) * denominator + extra, denominator)}`,
     };
   });
 
@@ -199,6 +236,7 @@ function makeDrill(seed) {
     return {
       q: `${firstWhole} − ${secondWhole} ${numerator}/${denominator} =`,
       a: swFrac(firstWhole * denominator - (secondWhole * denominator + numerator), denominator),
+      w: `Rename 1 whole: ${firstWhole} = ${firstWhole - 1} ${denominator}/${denominator}; ${firstWhole - 1} ${denominator}/${denominator} − ${secondWhole} ${numerator}/${denominator} = ${swFrac(firstWhole * denominator - (secondWhole * denominator + numerator), denominator)}`,
     };
   });
 
@@ -216,9 +254,10 @@ function makeDrill(seed) {
       return {
         q: `${whole} ${firstNumerator}/${firstDenominator} − ${secondNumerator}/${secondDenominator} =`,
         a: swFrac(whole * common + firstLike - secondLike, common),
+        w: mixedWorking("−", whole, firstLike, 0, secondLike, common, swFrac(whole * common + firstLike - secondLike, common)),
       };
     }
-    return { q: "2 1/3 − 5/6 =", a: "1 1/2" };
+    return { q: "2 1/3 − 5/6 =", a: "1 1/2", w: "Like fractions, rename 1 whole: 1 8/6 − 5/6 = 1 3/6 = 1 1/2" };
   });
 
   // 19. A one-step "altogether" word problem
@@ -229,7 +268,7 @@ function makeDrill(seed) {
       { text: `A baker used ${made.firstText} kg of flour for bread and ${made.secondText} kg for cakes. How much flour did he use altogether?`, unit: "kg" },
       { text: `Siti poured ${made.firstText} ℓ of water and ${made.secondText} ℓ of syrup into a pot. How much liquid was in the pot?`, unit: "ℓ" },
     ]);
-    return { q: stories[0].text, a: `${made.answer} ${stories[0].unit}` };
+    return { q: stories[0].text, a: `${made.answer} ${stories[0].unit}`, w: `${made.firstText} + ${made.secondText}. ${made.working} ${stories[0].unit}` };
   });
 
   // 20. A one-step "how much left / how much more" word problem
@@ -240,7 +279,7 @@ function makeDrill(seed) {
       { text: `Devi read for ${made.firstText} h. Kai read for ${made.secondText} h. How much longer did Devi read than Kai?`, unit: "h" },
       { text: `A bag held ${made.firstText} kg of rice. ${made.secondText} kg of the rice was used. How much rice was left?`, unit: "kg" },
     ]);
-    return { q: stories[0].text, a: `${made.answer} ${stories[0].unit}` };
+    return { q: stories[0].text, a: `${made.answer} ${stories[0].unit}`, w: `${made.firstText} − ${made.secondText}. ${made.working} ${stories[0].unit}` };
   });
 
   return items;

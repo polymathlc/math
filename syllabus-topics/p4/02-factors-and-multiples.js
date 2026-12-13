@@ -37,6 +37,11 @@ function listText(numbers) {
   return numbers.join(", ");
 }
 
+// "1 × 12, 2 × 6, 3 × 4" — the factor pairs of a number.
+function pairsText(number) {
+  return factorsOf(number).filter((factor) => factor * factor <= number).map((factor) => `${factor} × ${number / factor}`).join(", ");
+}
+
 function makeDrillItems(seed) {
   const rng = swRng(seed);
   const items = [];
@@ -55,29 +60,32 @@ function makeDrillItems(seed) {
   addItem(() => {
     const first = swInt(rng, 3, 9);
     const second = swInt(rng, 3, 9);
-    return { q: `${first} × ${second} = ${first * second}. So ${first * second} is a ________ of ${second}.`, a: "multiple" };
+    return { q: `${first} × ${second} = ${first * second}. So ${first * second} is a ________ of ${second}.`, a: "multiple",
+      w: `${first} × ${second} gives ${first * second}, so ${first * second} is in the ${second} times table: a multiple of ${second}.` };
   });
   // 2. a times-table fact → "factor"
   addItem(() => {
     const first = swInt(rng, 3, 9);
     const second = swInt(rng, 4, 9);
-    return { q: `${first} × ${second} = ${first * second}. So ${first} is a ________ of ${first * second}.`, a: "factor" };
+    return { q: `${first} × ${second} = ${first * second}. So ${first} is a ________ of ${first * second}.`, a: "factor",
+      w: `${first} divides ${first * second} exactly (${first * second} ÷ ${first} gives ${second}), so ${first} is a factor of ${first * second}.` };
   });
   // 3. the first five multiples of a 1-digit number
   addItem(() => {
     const number = swInt(rng, 3, 9);
-    return { q: `Write the first five multiples of ${number}.`, a: listText([1, 2, 3, 4, 5].map((k) => k * number)) };
+    return { q: `Write the first five multiples of ${number}.`, a: listText([1, 2, 3, 4, 5].map((k) => k * number)),
+      w: `Count on in ${number}s: ${number} × 1, × 2, × 3, × 4, × 5 = ${listText([1, 2, 3, 4, 5].map((k) => k * number))}` };
   });
   // 4. a missing factor
   addItem(() => {
     const first = swInt(rng, 3, 9);
     const second = swInt(rng, 6, 12);
-    return { q: `Fill in the missing factor: ${first} × ___ = ${first * second}`, a: String(second) };
+    return { q: `Fill in the missing factor: ${first} × ___ = ${first * second}`, a: String(second), w: `Divide: ${first * second} ÷ ${first} = ${second}` };
   });
   // 5. all the factors of a small number
   addItem(() => {
     const number = swPick(rng, [12, 15, 16, 18, 20, 21, 22, 26, 27, 28]);
-    return { q: `List all the factors of ${number}.`, a: listText(factorsOf(number)) };
+    return { q: `List all the factors of ${number}.`, a: listText(factorsOf(number)), w: `Factor pairs: ${pairsText(number)}. Factors = ${listText(factorsOf(number))}` };
   });
 
   // ---------- P4.WN.2.2 — is a 1-digit number a factor? ----------
@@ -86,7 +94,8 @@ function makeDrillItems(seed) {
     const divisor = swInt(rng, 3, 9);
     const quotient = swInt(rng, 6, Math.floor(100 / divisor));
     const number = divisor * quotient;
-    return { q: `Is ${divisor} a factor of ${number}? Write Yes or No.`, a: `Yes (${number} ÷ ${divisor} = ${quotient})` };
+    return { q: `Is ${divisor} a factor of ${number}? Write Yes or No.`, a: `Yes (${number} ÷ ${divisor} = ${quotient})`,
+      w: `${number} ÷ ${divisor} = ${quotient} with no remainder, so ${divisor} is a factor: Yes` };
   });
   // 7. no: there is a remainder
   addItem(() => {
@@ -94,7 +103,8 @@ function makeDrillItems(seed) {
     const quotient = swInt(rng, 5, Math.floor(99 / divisor) - 1);
     const remainder = swInt(rng, 1, divisor - 1);
     const number = divisor * quotient + remainder;
-    return { q: `Is ${divisor} a factor of ${number}? Write Yes or No.`, a: `No (${number} ÷ ${divisor} = ${quotient} R ${remainder})` };
+    return { q: `Is ${divisor} a factor of ${number}? Write Yes or No.`, a: `No (${number} ÷ ${divisor} = ${quotient} R ${remainder})`,
+      w: `${number} ÷ ${divisor} = ${quotient} R ${remainder}. There is a remainder, so No` };
   });
   // 8. the odd one out: which is NOT a factor?
   addItem(() => {
@@ -105,18 +115,21 @@ function makeDrillItems(seed) {
     const chosen = swShuffle(rng, factors).slice(0, 3);
     const odd = swPick(rng, notFactors);
     const options = chosen.concat([odd]).sort((x, y) => x - y);
-    return { q: `Which of these is NOT a factor of ${number}?  ${options.join(",  ")}`, a: String(odd) };
+    return { q: `Which of these is NOT a factor of ${number}?  ${options.join(",  ")}`, a: String(odd),
+      w: `${chosen.slice().sort((x, y) => x - y).join(", ")} divide ${number} exactly, but ${number} ÷ ${odd} = ${Math.floor(number / odd)} R ${number % odd}. Answer = ${odd}` };
   });
   // 9. every 1-digit factor of a number
   addItem(() => {
     const number = swPick(rng, [30, 42, 45, 56, 60, 63, 70, 72, 84, 90]);
     const digits = [2, 3, 4, 5, 6, 7, 8, 9].filter((digit) => number % digit === 0);
-    return { q: `Which of the numbers 2, 3, 4, 5, 6, 7, 8, 9 are factors of ${number}?`, a: listText(digits) };
+    return { q: `Which of the numbers 2, 3, 4, 5, 6, 7, 8, 9 are factors of ${number}?`, a: listText(digits),
+      w: `They divide exactly: ${number} = ${digits.map((digit) => `${digit} × ${number / digit}`).join(" = ")}` };
   });
   // 10. how many factors?
   addItem(() => {
     const number = swPick(rng, [16, 18, 20, 24, 30, 32, 36, 40, 45, 48]);
-    return { q: `How many factors does ${number} have?`, a: `${factorsOf(number).length} (${listText(factorsOf(number))})` };
+    return { q: `How many factors does ${number} have?`, a: `${factorsOf(number).length} (${listText(factorsOf(number))})`,
+      w: `Factor pairs: ${pairsText(number)}. Number of factors = ${factorsOf(number).length}` };
   });
 
   // ---------- P4.WN.2.4 — is it a multiple of a 1-digit number? ----------
@@ -126,11 +139,13 @@ function makeDrillItems(seed) {
     const quotient = swInt(rng, 5, Math.floor(98 / divisor));
     if (rng() < 0.5) {
       const number = divisor * quotient;
-      return { q: `Is ${number} a multiple of ${divisor}? Write Yes or No.`, a: `Yes (${divisor} × ${quotient} = ${number})` };
+      return { q: `Is ${number} a multiple of ${divisor}? Write Yes or No.`, a: `Yes (${divisor} × ${quotient} = ${number})`,
+      w: `${number} is in the ${divisor} times table: ${divisor} × ${quotient} = ${number}` };
     }
     const remainder = swInt(rng, 1, divisor - 1);
     const number = divisor * quotient + remainder;
-    return { q: `Is ${number} a multiple of ${divisor}? Write Yes or No.`, a: `No (${number} ÷ ${divisor} = ${quotient} R ${remainder})` };
+    return { q: `Is ${number} a multiple of ${divisor}? Write Yes or No.`, a: `No (${number} ÷ ${divisor} = ${quotient} R ${remainder})`,
+      w: `${number} ÷ ${divisor} = ${quotient} R ${remainder}. There is a remainder, so No` };
   });
   // 12. pick the multiples out of four numbers
   addItem(() => {
@@ -143,6 +158,7 @@ function makeDrillItems(seed) {
     return {
       q: `Which of these numbers are multiples of ${divisor}?  ${options.join(",  ")}`,
       a: listText(multiples.slice().sort((x, y) => x - y)),
+      w: `${multiples[0]} = ${divisor} × ${picks[0]} and ${multiples[1]} = ${divisor} × ${picks[1]}; the other two leave a remainder.`,
     };
   });
   // 13. the smallest multiple greater than a number
@@ -150,7 +166,8 @@ function makeDrillItems(seed) {
     const divisor = swInt(rng, 6, 9);
     let limit = swInt(rng, 40, 90);
     if (limit % divisor === 0) limit += 1;
-    return { q: `What is the smallest multiple of ${divisor} that is greater than ${limit}?`, a: String((Math.floor(limit / divisor) + 1) * divisor) };
+    return { q: `What is the smallest multiple of ${divisor} that is greater than ${limit}?`, a: String((Math.floor(limit / divisor) + 1) * divisor),
+      w: `${limit} ÷ ${divisor} = ${Math.floor(limit / divisor)} R ${limit % divisor}, so the next multiple is ${divisor} × ${Math.floor(limit / divisor) + 1} = ${(Math.floor(limit / divisor) + 1) * divisor}` };
   });
 
   // ---------- P4.WN.2.3 — common factors ----------
@@ -159,13 +176,15 @@ function makeDrillItems(seed) {
   for (let k = 0; k < 2; k++) {
     addItem(() => {
       const [first, second] = swPick(rng, factorPairs);
-      return { q: `List all the common factors of ${first} and ${second}.`, a: listText(commonFactorsOf(first, second)) };
+      return { q: `List all the common factors of ${first} and ${second}.`, a: listText(commonFactorsOf(first, second)),
+      w: `The greatest common factor is ${swGcd(first, second)}, so the common factors are the factors of ${swGcd(first, second)} = ${listText(commonFactorsOf(first, second))}` };
     });
   }
   // 16. the greatest common factor
   addItem(() => {
     const [first, second] = swPick(rng, [[24, 36], [30, 42], [32, 48], [27, 45], [40, 56], [36, 54], [42, 70], [45, 60], [48, 72], [56, 84]]);
-    return { q: `What is the greatest common factor of ${first} and ${second}?`, a: String(swGcd(first, second)) };
+    return { q: `What is the greatest common factor of ${first} and ${second}?`, a: String(swGcd(first, second)),
+      w: `${first} = ${swGcd(first, second)} × ${first / swGcd(first, second)}, ${second} = ${swGcd(first, second)} × ${second / swGcd(first, second)}, and ${first / swGcd(first, second)}, ${second / swGcd(first, second)} share only 1. Answer = ${swGcd(first, second)}` };
   });
 
   // ---------- P4.WN.2.5 — common multiples of two 1-digit numbers ----------
@@ -173,12 +192,14 @@ function makeDrillItems(seed) {
   addItem(() => {
     const [first, second] = swPick(rng, [[2, 3], [2, 5], [3, 4], [4, 6], [3, 5], [2, 7], [4, 5], [6, 8], [6, 9], [3, 8]]);
     const common = swLcm(first, second);
-    return { q: `Write the first three common multiples of ${first} and ${second}.`, a: listText([common, 2 * common, 3 * common]) };
+    return { q: `Write the first three common multiples of ${first} and ${second}.`, a: listText([common, 2 * common, 3 * common]),
+      w: `The first number in both times tables is ${common}; then keep adding ${common} = ${listText([common, 2 * common, 3 * common])}` };
   });
   // 18. the smallest common multiple
   addItem(() => {
     const [first, second] = swPick(rng, [[4, 6], [6, 8], [6, 9], [4, 9], [5, 6], [3, 7], [7, 8], [5, 8], [4, 7], [8, 9]]);
-    return { q: `What is the smallest common multiple of ${first} and ${second}?`, a: String(swLcm(first, second)) };
+    return { q: `What is the smallest common multiple of ${first} and ${second}?`, a: String(swLcm(first, second)),
+      w: `Count in ${second}s: ${Array.from({ length: swLcm(first, second) / second }, (_, i) => (i + 1) * second).join(", ")}. First one in the ${first} times table = ${swLcm(first, second)}` };
   });
   // 19. the common multiple inside a short range (exactly one fits)
   addItem(() => {
@@ -189,7 +210,8 @@ function makeDrillItems(seed) {
     const target = choices.length ? swPick(rng, choices) : common;
     const low = target - swInt(rng, 1, 5);
     const high = target + swInt(rng, 1, 5);
-    return { q: `A number is a multiple of ${first} and also a multiple of ${second}. It is between ${low} and ${high}. What is the number?`, a: String(target) };
+    return { q: `A number is a multiple of ${first} and also a multiple of ${second}. It is between ${low} and ${high}. What is the number?`, a: String(target),
+      w: `Common multiples of ${first} and ${second} are multiples of ${common}. The one between ${low} and ${high} = ${target}` };
   });
   // 20. factors and multiples together
   addItem(() => {
@@ -197,7 +219,8 @@ function makeDrillItems(seed) {
     const options = [3, 4, 6].filter((digit) => number % digit === 0);
     const divisor = swPick(rng, options);
     const fits = factorsOf(number).filter((factor) => factor >= 10 && factor % divisor === 0);
-    return { q: `List all the 2-digit numbers that are factors of ${number} and also multiples of ${divisor}.`, a: listText(fits) };
+    return { q: `List all the 2-digit numbers that are factors of ${number} and also multiples of ${divisor}.`, a: listText(fits),
+      w: `2-digit factors of ${number}: ${listText(factorsOf(number).filter((factor) => factor >= 10))}. In the ${divisor} times table = ${listText(fits)}` };
   });
 
   return items;

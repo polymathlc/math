@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Drill app · Polymath Maths</title>
+<meta name="description" content="The interactive drill for a Polymath syllabus worksheet: the same questions as the printed drill sheet, typed in and marked on the spot, with a working hint for each one.">
+<link rel="icon" href="../assets/app-icons/favicon-32.png">
+<style>
+/* =====================================================================
+   ⚡ THE DRILL APP — one page for every worksheet's drill.
+   The QR on a printed drill sheet carries the topic and the drill code
+   (?t=p6-10-ratio&s=482913), so this page shows exactly the questions on
+   that sheet, in the same order. A pupil can type the answers they wrote
+   on paper to have them marked ("Check my sheet"), or practise one
+   question at a time with a timer, a hint after each answer and a second
+   try. Static: no sign-in, no network beyond this site's own files.
+   ===================================================================== */
+:root {
+  --font-main: 'Century Gothic', CenturyGothic, AppleGothic, 'Trebuchet MS', sans-serif;
+  --color-page: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-ink: #1F2A22;
+  --color-ink-soft: #4F5A52;
+  --color-ink-faint: #8A938C;
+  --color-line: #E4E8E3;
+  --color-accent: #C8E6C9;
+  --color-accent-strong: #A5D6A7;
+  --color-accent-deep: #2E7D32;
+  --color-accent-ink: #1B5E20;
+  --color-good: #2E7D32;
+  --color-good-soft: #E8F5E9;
+  --color-bad: #C62828;
+  --color-bad-soft: #FFEBEE;
+  --color-almost: #B26A00;
+  --color-almost-soft: #FFF4E0;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+  --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+  --shadow-raised: 0 4px 6px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.1);
+  --radius-card: 18px;
+  --radius-control: 12px;
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 36px;
+  --space-2xl: 56px;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-main);
+  background: var(--color-page);
+  color: var(--color-ink);
+  line-height: 1.6;
+  font-size: 1.02rem;
+}
+button, input { font-family: inherit; font-size: inherit; }
+
+/* ---------- header ---------- */
+.polymath-header {
+  display: flex; align-items: center; justify-content: space-between;
+  max-width: 860px; margin: 0 auto; padding: var(--space-md) var(--space-lg) var(--space-sm);
+  border-bottom: 1px solid var(--color-line);
+}
+.polymath-logo { height: 56px; width: auto; display: block; }
+.header-actions { display: flex; gap: var(--space-xs); }
+.icon-button {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--color-line);
+  background: var(--color-surface); box-shadow: var(--shadow-button); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem;
+  transition: box-shadow .25s ease, transform .25s ease;
+}
+.icon-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+
+/* ---------- layout ---------- */
+main { max-width: 760px; margin: 0 auto; padding: var(--space-lg) var(--space-lg) var(--space-2xl); }
+.fade-stack > * { opacity: 0; transform: translateY(10px); animation: rise .5s ease forwards; }
+.fade-stack > *:nth-child(2) { animation-delay: .07s; }
+.fade-stack > *:nth-child(3) { animation-delay: .14s; }
+.fade-stack > *:nth-child(4) { animation-delay: .21s; }
+.fade-stack > *:nth-child(5) { animation-delay: .28s; }
+@keyframes rise { to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fade-stack > * { animation: none; opacity: 1; transform: none; } }
+
+.hero { text-align: center; margin: var(--space-md) 0 var(--space-xl); }
+.topic-tag {
+  display: inline-block; padding: 6px 14px; border-radius: 999px; background: var(--color-accent);
+  color: var(--color-accent-ink); font-weight: 700; font-size: .82rem; letter-spacing: .04em;
+}
+.hero h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.25; margin: var(--space-md) 0 var(--space-xs); letter-spacing: .01em; }
+.hero p { color: var(--color-ink-soft); margin: 0 auto; max-width: 56ch; }
+.drill-code { display: inline-block; margin-top: var(--space-sm); font-size: .82rem; color: var(--color-ink-faint); }
+
+.card {
+  background: var(--color-surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
+  padding: var(--space-lg); margin-bottom: var(--space-lg);
+}
+.card h2 { font-size: 1.25rem; margin: 0 0 var(--space-sm); }
+.muted { color: var(--color-ink-soft); }
+.small { font-size: .88rem; }
+
+/* ---------- mode switch ---------- */
+.mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-lg); }
+.mode-button {
+  border: 1.5px solid var(--color-line); background: var(--color-surface); border-radius: var(--radius-card);
+  padding: var(--space-md); text-align: left; cursor: pointer; box-shadow: var(--shadow-button);
+  transition: box-shadow .25s ease, transform .25s ease, border-color .25s ease, background .25s ease;
+  min-height: 44px;
+}
+.mode-button b { display: block; font-size: 1.02rem; margin-bottom: 2px; }
+.mode-button span { font-size: .86rem; color: var(--color-ink-soft); line-height: 1.4; display: block; }
+.mode-button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+.mode-button[aria-pressed="true"] { border-color: var(--color-accent-deep); background: #F4FBF4; }
+
+/* ---------- buttons ---------- */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 46px; padding: 10px 22px; border-radius: var(--radius-control); border: 0; cursor: pointer;
+  background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700;
+  box-shadow: var(--shadow-button); text-decoration: none;
+  transition: box-shadow .25s ease, transform .25s ease, background .25s ease;
+}
+.button:hover { box-shadow: var(--shadow-button-hover); transform: translateY(-1px); background: var(--color-accent-strong); }
+.button:active { transform: translateY(.5px); box-shadow: var(--shadow-button); }
+.button.secondary { background: var(--color-surface); color: var(--color-ink); border: 1px solid var(--color-line); }
+.button.secondary:hover { background: #F6F7F5; }
+.button.bounce { animation: press .35s var(--spring); }
+@keyframes press { 0% { transform: scale(1); } 40% { transform: scale(.95); } 100% { transform: scale(1); } }
+.button-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-md); }
+
+/* ---------- maths text ---------- */
+.fraction { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.05; margin: 0 .12em; font-size: .92em; }
+.fraction > span:first-child { border-bottom: 1.5px solid currentColor; padding: 0 .18em; }
+.fraction > span:last-child { padding: 0 .18em; }
+.nowrap { white-space: nowrap; }
+
+/* ---------- one at a time ---------- */
+.progress-dots { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; margin: 0 0 var(--space-lg); }
+.progress-dot {
+  width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--color-line); background: var(--color-surface);
+  font-size: .82rem; font-weight: 700; color: var(--color-ink-soft); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; transition: transform .2s ease, background .3s ease;
+}
+.progress-dot.current { border-color: var(--color-accent-deep); border-width: 2.5px; transform: scale(1.06); color: var(--color-accent-ink); }
+.progress-dot.right { background: var(--color-good-soft); border-color: var(--color-good); color: var(--color-good); }
+.progress-dot.wrong { background: var(--color-bad-soft); border-color: var(--color-bad); color: var(--color-bad); }
+.progress-dot.almost { background: var(--color-almost-soft); border-color: var(--color-almost); color: var(--color-almost); }
+
+.status-strip { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #F2F4F1; font-size: .86rem; font-weight: 700; color: var(--color-ink-soft); }
+.chip.pulse { animation: pulse .5s ease; }
+@keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.12); background: var(--color-accent); } 100% { transform: scale(1); } }
+
+.question-card { position: relative; }
+.question-number { font-size: .82rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-accent-deep); }
+.question-text { font-size: clamp(1.15rem, 4.2vw, 1.4rem); line-height: 1.55; margin: var(--space-sm) 0 var(--space-lg); }
+.answer-line { display: flex; gap: var(--space-sm); align-items: stretch; flex-wrap: wrap; }
+.answer-input {
+  flex: 1 1 200px; min-height: 52px; padding: 10px 16px; border-radius: var(--radius-control);
+  border: 1.5px solid var(--color-line); background: #FCFDFC; font-size: 1.15rem; color: var(--color-ink);
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+.answer-input:focus { outline: none; border-color: var(--color-accent-deep); box-shadow: 0 0 0 4px rgba(46,125,50,.12); }
+.answer-input.shake { animation: shake .45s ease; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+.keypad { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-sm); }
+.keypad button {
+  min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--color-line); background: var(--color-surface);
+  font-weight: 700; color: var(--color-ink-soft); cursor: pointer; box-shadow: var(--shadow-button);
+}
+.keypad button:active { transform: translateY(1px); }
+
+.feedback { margin-top: var(--space-md); border-radius: var(--radius-control); padding: var(--space-md); display: none; }
+.feedback.show { display: block; animation: rise .35s ease forwards; opacity: 0; transform: translateY(8px); }
+.feedback.right { background: var(--color-good-soft); }
+.feedback.wrong { background: var(--color-bad-soft); }
+.feedback.almost { background: var(--color-almost-soft); }
+.feedback-head { display: flex; align-items: center; gap: var(--space-sm); font-weight: 700; font-size: 1.05rem; }
+.feedback.right .feedback-head { color: var(--color-good); }
+.feedback.wrong .feedback-head { color: var(--color-bad); }
+.feedback.almost .feedback-head { color: var(--color-almost); }
+.feedback p { margin: var(--space-xs) 0 0; }
+.working-line { margin-top: var(--space-sm); padding: var(--space-sm) var(--space-md); border-left: 3px solid var(--color-accent-deep); background: rgba(255,255,255,.7); border-radius: 0 10px 10px 0; }
+.mark-icon { width: 30px; height: 30px; flex: 0 0 30px; }
+.mark-icon path { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .5s ease forwards .05s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.self-mark { display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-top: var(--space-sm); }
+
+/* ---------- check my sheet ---------- */
+.sheet-list { list-style: none; padding: 0; margin: 0; }
+.sheet-row { display: grid; grid-template-columns: 38px 1fr; gap: var(--space-sm); padding: var(--space-md) 0; border-bottom: 1px solid var(--color-line); }
+.sheet-row:last-child { border-bottom: 0; }
+.sheet-n { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--color-accent-deep); color: var(--color-accent-ink); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: .88rem; transition: background .3s ease; }
+.sheet-row.right .sheet-n { background: var(--color-good); color: #fff; border-color: var(--color-good); }
+.sheet-row.wrong .sheet-n { background: var(--color-bad); color: #fff; border-color: var(--color-bad); }
+.sheet-row.almost .sheet-n { background: var(--color-almost); color: #fff; border-color: var(--color-almost); }
+.sheet-q { margin: 2px 0 var(--space-sm); line-height: 1.5; }
+.sheet-row .answer-input { min-height: 46px; font-size: 1.05rem; }
+.sheet-result { margin-top: var(--space-xs); font-size: .92rem; display: none; }
+.sheet-result.show { display: block; animation: rise .3s ease forwards; opacity: 0; transform: translateY(6px); }
+.sheet-row.right .sheet-result { color: var(--color-good); }
+.sheet-row.wrong .sheet-result { color: var(--color-bad); }
+.sheet-row.almost .sheet-result { color: var(--color-almost); }
+.sheet-result .working-line { color: var(--color-ink); }
+
+/* ---------- summary ---------- */
+.score-ring { width: 150px; height: 150px; margin: 0 auto var(--space-md); display: block; }
+.score-ring circle { fill: none; stroke-width: 12; }
+.score-ring .track { stroke: #EEF1ED; }
+.score-ring .value { stroke: var(--color-accent-deep); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset 1.1s ease; }
+.score-ring text { font-family: var(--font-main); font-weight: 700; fill: var(--color-ink); }
+.summary { text-align: center; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); margin: var(--space-md) 0; }
+.summary-grid div { background: #F6F8F5; border-radius: 14px; padding: var(--space-sm); }
+.summary-grid b { display: block; font-size: 1.3rem; white-space: nowrap; }
+@media (max-width: 400px) { .summary-grid b { font-size: 1.05rem; } }
+.summary-grid span { font-size: .8rem; color: var(--color-ink-soft); }
+.confetti-piece { position: fixed; top: -12px; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; z-index: 50; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .2; } }
+
+/* ---------- reminders & picker ---------- */
+.reminders details { border-top: 1px solid var(--color-line); padding: var(--space-sm) 0; }
+.reminders summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.reminders p { margin: var(--space-xs) 0 var(--space-sm); color: var(--color-ink-soft); }
+.takeaway { border: 1.5px solid var(--color-accent-strong); background: #F4FBF4; border-radius: var(--radius-card); padding: var(--space-lg); }
+.takeaway h2 { margin-top: 0; }
+.level-tabs { display: flex; gap: var(--space-xs); flex-wrap: wrap; margin-bottom: var(--space-md); }
+.level-tab { min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 1.5px solid var(--color-line); background: var(--color-surface); cursor: pointer; font-weight: 700; }
+.level-tab[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent-deep); color: var(--color-accent-ink); }
+.topic-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.topic-list a { display: flex; gap: var(--space-sm); align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-button); color: inherit; text-decoration: none; min-height: 44px; transition: transform .2s ease, box-shadow .2s ease; }
+.topic-list a:hover { transform: translateY(-1px); box-shadow: var(--shadow-button-hover); }
+.topic-list .topic-pos { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: .85rem; }
+.topic-list small { display: block; color: var(--color-ink-faint); }
+.error-card { border-left: 4px solid var(--color-bad); }
+.loading { text-align: center; padding: var(--space-2xl) 0; color: var(--color-ink-soft); }
+.spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--color-accent); border-top-color: var(--color-accent-deep); animation: spin 1s linear infinite; margin: 0 auto var(--space-sm); }
+@keyframes spin { to { transform: rotate(360deg); } }
+footer { text-align: center; color: var(--color-ink-faint); font-size: .85rem; padding: var(--space-xl) var(--space-md); }
+
+[data-tooltip] { position: relative; border-bottom: 1px dotted var(--color-ink-faint); cursor: help; }
+[data-tooltip]::after {
+  content: attr(data-tooltip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translate(-50%, 4px);
+  background: #1A1A1A; color: #fff; font-size: .8rem; line-height: 1.4; padding: 6px 10px; border-radius: 8px; width: max-content; max-width: 240px;
+  opacity: 0; pointer-events: none; transition: opacity .2s ease .2s, transform .2s ease .2s; z-index: 5; font-weight: 400;
+}
+[data-tooltip]:hover::after, [data-tooltip]:focus::after { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 600px) {
+  main { padding: var(--space-md) var(--space-md) var(--space-xl); }
+  .polymath-header { padding: var(--space-sm) var(--space-md); }
+  .polymath-logo { height: 46px; }
+  .card { padding: var(--space-md); }
+  .hero { margin: var(--space-sm) 0 var(--space-lg); }
+  .mode-switch { gap: var(--space-xs); }
+  .mode-button { padding: var(--space-sm) var(--space-md); }
+  .mode-button span { display: none; }
+  /* the 20 dots are one swipeable row on a phone, so question 1 is on the first screen */
+  .progress-dots { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding: 6px 4px 8px; margin: 0 calc(-1 * var(--space-md)) var(--space-md); padding-left: var(--space-md); padding-right: var(--space-md); scrollbar-width: none; scroll-snap-type: x proximity; }
+  .progress-dots::-webkit-scrollbar { display: none; }
+  .progress-dot { flex: 0 0 44px; scroll-snap-align: center; }
+  .answer-line .button { flex: 1 1 100%; }
+  .summary-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+
+/* ---------- print: the drill with its answers and working ---------- */
+@media print {
+  @page { size: A4; margin: 15mm 18mm; }
+  body { background: #fff; color: #000; font-size: 11pt; }
+  .header-actions, .mode-switch, .keypad, .button-row, .button, .answer-input, .progress-dots, .status-strip, .self-mark, .no-print { display: none !important; }
+  .card, .takeaway { box-shadow: none; border: 1px solid #bbb; page-break-inside: avoid; }
+  .polymath-logo { -webkit-print-color-adjust: exact; print-color-adjust: exact; height: 44px; }
+  .print-only { display: block !important; }
+  .feedback, .sheet-result { display: block !important; opacity: 1 !important; transform: none !important; }
+}
+.print-only { display: none; }
+</style>
+</head>
+<body>
+<header class="polymath-header">
+  <img src="../assets/branding/polymath-learning-centre.png" alt="Polymath Learning Centre" class="polymath-logo">
+  <div class="header-actions">
+    <button class="icon-button" id="printButton" type="button" title="Print this drill with its answers" aria-label="Print">🖨️</button>
+  </div>
+</header>
+
+<main id="app" aria-live="polite">
+  <div class="loading"><div class="spinner"></div>Loading your drill…</div>
+</main>
+
+<footer id="pageFooter">⚡ Drill app · Polymath Learning Centre<br>Finished? Go back to your worksheet and try the problem sums.</footer>
+
+<script type="module">
+// ---------------------------------------------------------------------
+// Where the questions come from: the worksheet engine and the topic's own
+// module, the very same files the printer used, so the app's 20 questions
+// ARE the sheet's 20 questions.
+// ---------------------------------------------------------------------
+const ENGINE_PATH = "../syllabus-worksheets.js";
+const STORE_PREFIX = "polymathDrill_v1:";
+
+const pageParams = new URLSearchParams(location.search);
+const requestedTopicId = (pageParams.get("t") || "").trim();
+const requestedSeedText = (pageParams.get("s") || "").trim();
+const appRoot = document.getElementById("app");
+
+document.getElementById("printButton").addEventListener("click", () => window.print());
+
+const state = {
+  engine: null,
+  meta: null,
+  topicModule: null,
+  seed: 0,
+  items: [],
+  mode: "one",            // "one" = one at a time, "sheet" = check my sheet
+  currentIndex: 0,
+  results: [],            // per item: { status: "right"|"wrong"|"almost"|"", given: "", tries: 0 }
+  startedAt: 0,
+  finishedAt: 0,
+  timerHandle: 0,
+};
+
+// =====================================================================
+// MATHS TEXT — escape, then draw "a/b" as a stacked fraction.
+// =====================================================================
+function escapeHtml(text) {
+  return String(text == null ? "" : text).replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
+}
+function richText(text) {
+  return escapeHtml(text)
+    .replace(/(^|[^\d/])(\d+)\/(\d+)(?![\d/])/g, (whole, before, top, bottom) => `${before}<span class="fraction" aria-label="${top} over ${bottom}"><span>${top}</span><span>${bottom}</span></span>`)
+    .replace(/(\d|\?) : (?=\d|\?)/g, "$1&nbsp;:&nbsp;")
+    .replace(/\n/g, "<br>");
+}
+
+// =====================================================================
+// THE ANSWER CHECKER
+// A drill answer is a number (maybe with a unit or a $), a fraction, a
+// mixed number, a ratio, a list, a time, or a few words. The checker is
+// generous about HOW an answer is typed (spaces, commas, "min" or
+// "minutes", "l" for ℓ) and strict about WHAT it says. When it cannot be
+// sure (an answer in words), it shows our answer and lets the pupil mark
+// themselves — a wrong cross on a right answer is worse than asking.
+//   right  — the same answer
+//   almost — the same value written another way (6/8 for 3/4, 2:4 for 1:2,
+//            the right numbers in the wrong order, a missing unit)
+//   wrong  — a different answer
+//   self   — words we can't compare; the pupil decides
+// =====================================================================
+const UNIT_ALIASES = [
+  [/^(?:minutes?|mins?)$/, "min"],
+  [/^(?:hours?|hrs?|h)$/, "h"],
+  [/^(?:seconds?|secs?|s)$/, "s"],
+  [/^(?:litres?|liters?|l|ℓ)$/, "l"],
+  [/^(?:millilitres?|milliliters?|ml|mℓ)$/, "ml"],
+  [/^(?:centimetres?|centimeters?|cm)$/, "cm"],
+  [/^(?:millimetres?|millimeters?|mm)$/, "mm"],
+  [/^(?:metres?|meters?|m)$/, "m"],
+  [/^(?:kilometres?|kilometers?|km)$/, "km"],
+  [/^(?:grams?|g)$/, "g"],
+  [/^(?:kilograms?|kg)$/, "kg"],
+  [/^(?:cm2|cm²|sqcm|squarecm|squarecentimetres?|squarecentimeters?)$/, "cm2"],
+  [/^(?:m2|m²|sqm|squaremetres?|squaremeters?)$/, "m2"],
+  [/^(?:cm3|cm³|cubiccm|cubiccentimetres?|cubiccentimeters?)$/, "cm3"],
+  [/^(?:m3|m³|cubicm|cubicmetres?|cubicmeters?)$/, "m3"],
+  [/^(?:°c|degc|degreesc|degreec|degreescelsius|degreecelsius|celsius|°celsius)$/, "degc"],
+  [/^(?:°|deg|degs|degrees?)$/, "deg"],
+  [/^(?:%|percent|percents|percentage)$/, "pct"],
+  [/^(?:dollars?|\$)$/, "$"],
+  [/^(?:cubicunits?|units?³|units?3|cubes?)$/, "cubicunit"],
+];
+const MEASURE_UNITS = new Set(["min", "h", "s", "l", "ml", "cm", "mm", "m", "km", "g", "kg", "cm2", "m2", "cm3", "m3", "deg", "degc", "pct", "$"]);
+// Units of one kind, in their base unit: 2 km 30 m, 2030 m and 2.03 km are one amount.
+const UNIT_SCALE = {
+  m: ["length", 1], cm: ["length", 0.01], mm: ["length", 0.001], km: ["length", 1000],
+  g: ["mass", 1], kg: ["mass", 1000],
+  ml: ["volume", 1], l: ["volume", 1000], cm3: ["volume", 1], m3: ["volume", 1000000],
+  s: ["time", 1], min: ["time", 60], h: ["time", 3600],
+};
+const UNIT_WORDS = { min: "min", h: "h", s: "s", l: "ℓ", ml: "ml", cm: "cm", mm: "mm", m: "m", km: "km", g: "g", kg: "kg", cm2: "cm²", m2: "m²", cm3: "cm³", m3: "m³", deg: "°", degc: "°C", pct: "%" };
+
+function canonicalUnit(rawUnit) {
+  const compact = String(rawUnit || "").toLowerCase().replace(/\s+/g, "").replace(/\.$/, "");
+  if (!compact) return "";
+  for (const [pattern, name] of UNIT_ALIASES) if (pattern.test(compact)) return name;
+  return compact.replace(/s$/, "");   // "stickers" ≈ "sticker"
+}
+function tidy(text) {
+  return String(text == null ? "" : text)
+    .replace(/[−–—]/g, "-")
+    .replace(/[×✕]/g, "x")
+    .replace(/\bdivided by\b/gi, "÷")
+    .replace(/ℓ/g, "l")
+    .replace(/[   ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.。]+$/, "")
+    .toLowerCase();
+}
+// Digits written with thousands spaces or commas: "1 023 579", "1,023,579" (never after a decimal point).
+function joinThousands(text) {
+  return text.replace(/(?<![\d.,])\d{1,3}(?:(?: \d{3})+|(?:,\d{3})+)(?![\d./]|,\d)/g, group => group.replace(/[ ,]/g, ""));
+}
+function greatestCommonDivisor(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+
+// One quantity: { kind, value, unit, parts } or null.
+//   kind: "number" | "fraction" | "mixed" | "ratio"
+function readQuantity(rawText) {
+  let text = joinThousands(tidy(rawText));
+  let money = false;
+  if (/^\$/.test(text)) { money = true; text = text.slice(1).trim(); }
+  text = text.replace(/^about\s+/, "").replace(/\s+(?:left over|leftover|remaining)$/, "");
+  // Ratio "a : b" or "a : b : c" — nothing else may follow.
+  let match = text.match(/^(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)(?:\s*:\s*(\d+(?:\.\d+)?))?$/);
+  if (match) {
+    const parts = [match[1], match[2], match[3]].filter(x => x != null).map(Number);
+    return { kind: "ratio", parts, value: null, unit: "" };
+  }
+  // Two units of one kind: "2 km 30 m", "1 h 15 min", "4 ℓ 605 ml".
+  match = text.match(/^(\d+(?:\.\d+)?)\s*([a-zℓ]+)\s+(?:and\s+)?(\d+(?:\.\d+)?)\s*([a-zℓ]+)$/);
+  if (match) {
+    const big = canonicalUnit(match[2]), small = canonicalUnit(match[4]);
+    if (UNIT_SCALE[big] && UNIT_SCALE[small] && UNIT_SCALE[big][0] === UNIT_SCALE[small][0] && UNIT_SCALE[big][1] > UNIT_SCALE[small][1]) {
+      const value = (Number(match[1]) * UNIT_SCALE[big][1] + Number(match[3]) * UNIT_SCALE[small][1]) / UNIT_SCALE[small][1];
+      return { kind: "compound", value, unit: small, written: big + "+" + small };
+    }
+  }
+  // Mixed number "2 3/4" then a unit.
+  match = text.match(/^(-?\d+)\s+(\d+)\s*\/\s*(\d+)\s*(.*)$/);
+  if (match && Number(match[3]) !== 0) {
+    const whole = Number(match[1]), top = Number(match[2]), bottom = Number(match[3]);
+    return { kind: "mixed", value: whole + (whole < 0 ? -1 : 1) * top / bottom, whole, top, bottom, unit: money ? "$" : canonicalUnit(match[4]) };
+  }
+  // Fraction "3/4" then a unit.
+  match = text.match(/^(-?\d+)\s*\/\s*(\d+)(?![\d.])\s*(.*)$/);
+  if (match && Number(match[2]) !== 0) {
+    if (match[3].split(" ").length > 2) return null;
+    const top = Number(match[1]), bottom = Number(match[2]);
+    return { kind: "fraction", value: top / bottom, top, bottom, unit: money ? "$" : canonicalUnit(match[3]) };
+  }
+  // A plain number (decimals too, ".5"), then a unit, a % or a °.
+  match = text.match(/^(-?\d*\.?\d+)\s*(.*)$/);
+  if (match) {
+    const unitText = match[2];
+    if (/^[$\d/÷:+x=*,;-]/.test(unitText)) return null;           // "3 ÷ 5", "2 x 3": not one quantity
+    if (/^r(?:em(?:ainder)?)?\.?\s*\d/.test(unitText)) return null; // "104 r 1"
+    if (unitText.split(" ").length > 2) return null;               // "squares to the left"
+    if (money && unitText && !/^(?:only|dollars?)$/.test(unitText)) return null;
+    return { kind: "number", value: Number(match[1]), unit: money ? "$" : canonicalUnit(unitText), decimals: (match[1].split(".")[1] || "").length };
+  }
+  return null;
+}
+function sameNumber(a, b) { return Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)); }
+function simplestRatio(parts) {
+  const divisor = parts.reduce((g, x) => greatestCommonDivisor(g, x), 0) || 1;
+  return parts.map(x => x / divisor);
+}
+function splitList(text) {
+  return tidy(text).split(/\s*(?:[,;]|\band\b|&)\s*/).map(x => x.trim()).filter(Boolean);
+}
+const FILLER_WORDS = new Set(["a", "an", "the", "is", "it", "of", "and", "to", "at", "vertex", "point", "letter", "option", "answer", "net"]);
+const KEEP_S = new Set(["isosceles", "always", "less", "plus", "minus", "has", "was", "this", "its", "yes", "units", "lines"]);
+function singular(word) { return word.length > 3 && /[^s]s$/.test(word) && !KEEP_S.has(word) ? word.slice(0, -1) : word; }
+function wordList(value) {
+  return tidy(value).replace(/[°²³]/g, m => ({ "°": " deg ", "²": "2", "³": "3" }[m])).replace(/[÷/:+=<>%$]/g, m => ` ${m} `).replace(/[^a-z0-9.∠÷/:+=<>%$ ]/g, " ").split(" ")
+    .map(w => w.replace(/^\.+|\.+$/g, "")).filter(w => w && !FILLER_WORDS.has(w)).map(singular);
+}
+// Words that cannot both be right: an answer naming one when ours names another is a different answer.
+const CONTRARY_SETS = [
+  ["left", "right"], ["up", "down"], ["above", "below"], ["row", "column"], ["horizontal", "vertical"],
+  ["yes", "no"], ["true", "false"], ["proper", "improper"], ["acute", "obtuse", "reflex"],
+  ["equilateral", "isosceles", "scalene"], ["parallel", "perpendicular"], ["greater", "smaller", "less", "more", "equal"],
+  ["cube", "cuboid", "cylinder", "cone", "sphere", "pyramid", "prism"],
+  ["triangle", "square", "rectangle", "circle", "trapezium", "parallelogram", "rhombus", "kite", "pentagon", "hexagon"],
+  ["triangular", "square", "rectangular", "circular", "pentagonal", "hexagonal"],
+  ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+  ["am", "pm"],
+];
+function contrary(givenWords, expectedWords) {
+  return CONTRARY_SETS.some(set => {
+    const g = givenWords.filter(w => set.includes(w)), e = expectedWords.filter(w => set.includes(w));
+    return g.length && e.length && g.some(w => !e.includes(w)) && e.some(w => !g.includes(w));
+  });
+}
+const DIRECTION_RE = /\b(?:left|right|up|down|above|below|clockwise|anticlockwise)\b/;
+
+// ---- algebra: "2n + 2", "r/4 cm", "x = 36", "3y + 11; 29" ----
+function algebraText(raw) {
+  return String(raw == null ? "" : raw).toLowerCase()
+    .replace(/[−–—]/g, "-").replace(/[×✕·*]/g, "*").replace(/[   ]/g, " ")
+    .replace(/\s+/g, " ").trim().replace(/[.。]+$/, "");
+}
+function isAlgebra(raw) {
+  const text = algebraText(raw).replace(/\s+[a-z]{2,}[²³]?$/, "");
+  if (/[a-z]{2,}/.test(text)) return false;
+  return /\d[a-z]/.test(text) || /[a-z]\s*[-+*/÷=]|[-+*/÷=]\s*[a-z]/.test(text);
+}
+// A tiny reader for + − × ÷ / ( ), numbers and one-letter unknowns, with "3p" meaning 3 × p.
+function algebraTokens(text) {
+  const tokens = [];
+  const source = text.replace(/\s+/g, "");
+  for (let i = 0; i < source.length;) {
+    const rest = source.slice(i);
+    const number = rest.match(/^\d+(?:\.\d+)?/);
+    if (number) { tokens.push({ t: "n", v: Number(number[0]) }); i += number[0].length; continue; }
+    const c = source[i];
+    if (/[a-z]/.test(c)) tokens.push({ t: "v", v: c });
+    else if ("+-*/÷()".includes(c)) tokens.push({ t: c === "÷" ? "/" : c });
+    else return null;
+    i += 1;
+  }
+  // implicit ×: 3p, p3, 2(…), )(, )p
+  const out = [];
+  tokens.forEach((token, index) => {
+    const before = out[out.length - 1];
+    if (index && before && (before.t === "n" || before.t === "v" || before.t === ")") && (token.t === "n" || token.t === "v" || token.t === "(")) out.push({ t: "*" });
+    out.push(token);
+  });
+  return out;
+}
+function algebraEval(tokens, values) {
+  let at = 0;
+  const peek = () => tokens[at];
+  const expression = () => {
+    let value = term();
+    while (peek() && (peek().t === "+" || peek().t === "-")) { const op = tokens[at++].t; const right = term(); value = op === "+" ? value + right : value - right; }
+    return value;
+  };
+  const term = () => {
+    let value = factor();
+    while (peek() && (peek().t === "*" || peek().t === "/")) { const op = tokens[at++].t; const right = factor(); value = op === "*" ? value * right : value / right; }
+    return value;
+  };
+  const factor = () => {
+    const token = tokens[at++];
+    if (!token) throw new Error("end");
+    if (token.t === "n") return token.v;
+    if (token.t === "v") return values[token.v];
+    if (token.t === "-") return -factor();
+    if (token.t === "(") { const value = expression(); if (!peek() || peek().t !== ")") throw new Error("bracket"); at++; return value; }
+    throw new Error("token");
+  };
+  const value = expression();
+  if (at !== tokens.length) throw new Error("left over");
+  return value;
+}
+function algebraTerms(text) {
+  return text.replace(/\s+/g, "").replace(/^\+/, "").replace(/-/g, "+-").split("+").filter(Boolean).sort().join("+");
+}
+function checkAlgebra(givenRaw, expectedRaw) {
+  let expected = algebraText(expectedRaw), given = algebraText(givenRaw);
+  // several parts: "3y + 11; 29"
+  if (/;/.test(expected)) {
+    const expectedParts = expected.split(/\s*;\s*/), givenParts = given.split(/\s*(?:;|,|\band\b)\s*/).filter(Boolean);
+    if (givenParts.length !== expectedParts.length) return { status: "wrong", note: `Give all ${expectedParts.length} parts of the answer.` };
+    const verdicts = expectedParts.map((part, i) => checkAnswer(givenParts[i], part));
+    if (verdicts.every(v => v.status === "right")) return { status: "right" };
+    if (verdicts.every(v => v.status === "right" || v.status === "almost")) return { status: "almost", note: (verdicts.find(v => v.note) || {}).note };
+    return { status: "wrong" };
+  }
+  // an equation's answer: "x = 36" (a bare "36" is fine too)
+  const solved = expected.match(/^([a-z])\s*=\s*(.+)$/);
+  if (solved) {
+    const givenSolved = given.match(/^([a-z])\s*=\s*(.+)$/);
+    if (givenSolved && givenSolved[1] !== solved[1]) return { status: "wrong", note: `The unknown in this question is ${solved[1]}.` };
+    return checkAnswer(givenSolved ? givenSolved[2] : given, solved[2]);
+  }
+  // an expression, maybe with a unit word after it: "6q eggs", "r/4 cm"
+  const unitWord = /\s+([a-z]{2,}[²³]?)$/;
+  const expectedUnit = (expected.match(unitWord) || [])[1] || "";
+  expected = expected.replace(unitWord, "");
+  const givenUnit = (given.match(unitWord) || [])[1] || "";
+  given = given.replace(unitWord, "");
+  if (expected.includes("*") && !/x/.test(expected)) given = given.replace(/(\S)\s*\bx\b\s*(\S)/g, "$1*$2");   // "3 x p" typed for 3 × p
+  if (expected.includes("/") && !expected.includes("÷")) given = given.replace(/÷/g, "/");
+  const expectedTokens = algebraTokens(expected), givenTokens = algebraTokens(given);
+  if (!expectedTokens) return { status: "self" };
+  if (!givenTokens) return /[a-z]/.test(given) ? { status: "self" } : { status: "wrong" };
+  const letters = tokens => [...new Set(tokens.filter(t => t.t === "v").map(t => t.v))].sort().join("");
+  const expectedLetters = letters(expectedTokens), givenLetters = letters(givenTokens);
+  if (!givenLetters && expectedLetters) return { status: "wrong", note: `The answer is in terms of ${expectedLetters.split("").join(" and ")}.` };
+  if (givenLetters !== expectedLetters) return { status: "wrong", note: `Use the letter in the question (${expectedLetters.split("").join(", ")}).` };
+  let same = true;
+  try {
+    for (const trial of [2.3, 5.7, 11.1]) {
+      const values = {};
+      expectedLetters.split("").forEach((letter, i) => { values[letter] = trial + i * 1.37; });
+      if (!sameNumber(algebraEval(expectedTokens, values), algebraEval(givenTokens, values))) { same = false; break; }
+    }
+  } catch (error) { return { status: "self" }; }
+  if (!same) return { status: "wrong" };
+  const unitClash = givenUnit && expectedUnit && canonicalUnit(givenUnit) !== canonicalUnit(expectedUnit);
+  const exactForm = given.replace(/\s+/g, "") === expected.replace(/\s+/g, "") || algebraTerms(given) === algebraTerms(expected);
+  if (!exactForm) return { status: "almost", note: "Same value, written another way. Write it in the simplest form, the way the question asks." };
+  if (unitClash) return { status: "almost", note: "The expression is right — check the unit." };
+  return { status: "right" };
+}
+
+function checkAnswer(givenText, expectedText, questionText = "") {
+  const given = tidy(givenText);
+  if (!given) return { status: "empty" };
+  const expected = tidy(expectedText);
+  const question = tidy(questionText);
+  const squash = value => joinThousands(value).replace(/\s+/g, "").replace(/^the/, "");
+  if (squash(given) === squash(expected)) return { status: "right" };
+
+  // ---- our answer carries its reason in brackets: "Yes (100 ÷ 5 = 20)", "6 (1, 2, 3, 6, 9, 18)" ----
+  const reasoned = expected.match(/^(.+?)\s*\((.+)\)$/);
+  if (reasoned) {
+    const givenCore = given.replace(/\s*\(.*\)?$/, "").replace(/\s*(?:because|as|since)\b.*$/, "").trim() || given;
+    return checkAnswer(givenCore, reasoned[1], questionText);
+  }
+
+  // ---- yes / no, true / false ----
+  const yesNo = { yes: "yes", y: "yes", no: "no", n: "no", true: "true", t: "true", false: "false", f: "false" };
+  if (/^(?:yes|no|true|false)$/.test(expected)) {
+    const first = yesNo[given.split(/[\s,(]/)[0]];
+    if (first === expected) return { status: "right" };
+    if (first && ((expected === "yes" || expected === "no") === (first === "yes" || first === "no"))) return { status: "wrong" };
+    return first ? { status: "self" } : { status: "wrong", note: `Answer ${expected === "yes" || expected === "no" ? "Yes or No" : "True or False"}.` };
+  }
+
+  // ---- comparison signs ----
+  if (/^[<>=]$/.test(expected)) {
+    const sign = /^(?:<|is less than|less than|less|smaller than|smaller|lt)$/.test(given) ? "<"
+      : /^(?:>|is greater than|greater than|greater|more than|more|bigger than|bigger|larger than|gt)$/.test(given) ? ">"
+      : /^(?:=|equal|equals|is equal to|equal to|same)$/.test(given) ? "=" : "";
+    return { status: sign === expected ? "right" : "wrong" };
+  }
+
+  // ---- an angle named by three letters: ∠RQP (∠PQR is the same angle) ----
+  const angleName = text => { const m = text.replace(/\s+/g, "").match(/^(?:∠|angle|<)?([a-z])([a-z])([a-z])$/); return m ? m.slice(1).join("") : ""; };
+  const expectedAngle = angleName(expected);
+  if (expectedAngle && /∠|angle/.test(expected)) {
+    const givenAngle = angleName(given);
+    if (!givenAngle) return { status: "wrong", note: "Name the angle with three letters, the vertex in the middle." };
+    if (givenAngle === expectedAngle) return { status: "right" };
+    if (givenAngle === [...expectedAngle].reverse().join("")) {
+      if (/another/.test(question) && question.replace(/\s+/g, "").includes("∠" + givenAngle)) return { status: "almost", note: "That is the name in the question — write it the other way round." };
+      return { status: "right" };
+    }
+    if (givenAngle[1] !== expectedAngle[1]) return { status: "wrong", note: "The vertex letter goes in the middle." };
+    return { status: "wrong" };
+  }
+
+  // ---- just a unit: "cm³ or m³?" ----
+  if (expected.length > 1 && !/\d/.test(expected.replace(/[²³]/g, "")) && MEASURE_UNITS.has(canonicalUnit(expected))) {
+    return { status: canonicalUnit(given) === canonicalUnit(expected) ? "right" : "wrong" };
+  }
+
+  // ---- algebra ----
+  if (isAlgebra(expectedText)) return checkAlgebra(givenText, expectedText);
+
+  // ---- a division with a remainder: "58 R 2" ----
+  const remainder = text => { const m = joinThousands(text).match(/^(\d+)\s*(?:r|rem|remainder)\.?\s*(\d+)$/); return m ? [Number(m[1]), Number(m[2])] : null; };
+  const expectedRemainder = remainder(expected);
+  if (expectedRemainder) {
+    const givenRemainder = remainder(given);
+    if (givenRemainder) return { status: givenRemainder[0] === expectedRemainder[0] && givenRemainder[1] === expectedRemainder[1] ? "right" : "wrong" };
+    const plain = readQuantity(given);
+    if (plain && plain.value === expectedRemainder[0]) return { status: "almost", note: "Don't forget the remainder." };
+    return { status: "wrong" };
+  }
+
+  const expectedQuantity = readQuantity(expectedText);
+  const givenQuantity = readQuantity(givenText);
+
+  // ---- ratios ----
+  if (expectedQuantity && expectedQuantity.kind === "ratio") {
+    if (!givenQuantity || givenQuantity.kind !== "ratio") return { status: "wrong", note: givenQuantity ? "The answer is a ratio, like 2 : 3." : undefined };
+    const a = expectedQuantity.parts, b = givenQuantity.parts;
+    if (a.length === b.length && a.every((x, i) => sameNumber(x, b[i]))) return { status: "right" };
+    const sa = simplestRatio(a), sb = simplestRatio(b);
+    if (sa.length === sb.length && sa.every((x, i) => sameNumber(x, sb[i]))) {
+      return { status: "almost", note: "That is an equivalent ratio. Check what form the question asks for." };
+    }
+    if (a.length === b.length && [...a].sort((x, y) => x - y).join() === [...b].sort((x, y) => x - y).join()) {
+      return { status: "almost", note: "The right numbers, but in the wrong order. A ratio follows the order in the question." };
+    }
+    return { status: "wrong" };
+  }
+
+  // ---- numbers, fractions, mixed numbers (with units) ----
+  if (expectedQuantity && givenQuantity && expectedQuantity.value != null && givenQuantity.value != null) {
+    const expectedUnit = expectedQuantity.unit, givenUnit = givenQuantity.unit;
+    if (!sameNumber(expectedQuantity.value, givenQuantity.value)) {
+      // The same amount in another unit: 2030 m for 2 km 30 m, 750 ml for 0.75 ℓ, 0.4 for 40%.
+      const e = UNIT_SCALE[expectedUnit], g = UNIT_SCALE[givenUnit];
+      if (e && g && e[0] === g[0] && sameNumber(expectedQuantity.value * e[1], givenQuantity.value * g[1])) {
+        return { status: "almost", note: `The same amount in another unit. Give it the way the question asks${UNIT_WORDS[expectedUnit] ? ` (in ${UNIT_WORDS[expectedUnit]})` : ""}.` };
+      }
+      if (expectedUnit === "pct" && !givenUnit && sameNumber(expectedQuantity.value, givenQuantity.value * 100)) {
+        return { status: "almost", note: "Same value as a decimal or fraction — give it as a percentage." };
+      }
+      return { status: "wrong" };
+    }
+    if (expectedQuantity.kind === "compound" || givenQuantity.kind === "compound") {
+      if (expectedQuantity.kind === givenQuantity.kind && expectedQuantity.written === givenQuantity.written) return { status: "right" };
+      return { status: "almost", note: "The same amount, written another way. Give it the way the question asks." };
+    }
+    const unitClash = givenUnit && expectedUnit && givenUnit !== expectedUnit && (MEASURE_UNITS.has(givenUnit) || MEASURE_UNITS.has(expectedUnit));
+    if (unitClash) {
+      if ((givenUnit === "deg" && expectedUnit === "degc") || (givenUnit === "cubicunit" && expectedUnit === "cubicunit")) return { status: "right" };
+      return { status: "almost", note: "The number is right — check the unit." };
+    }
+    // Two different words after the same number ("3 squares up" / "3 squares down").
+    if (givenUnit && expectedUnit && givenUnit !== expectedUnit) {
+      return contrary(wordList(given), wordList(expected)) ? { status: "wrong" } : { status: "self" };
+    }
+    const writtenDifferently = expectedQuantity.kind !== givenQuantity.kind
+      || (expectedQuantity.kind === "fraction" && (expectedQuantity.top !== givenQuantity.top || expectedQuantity.bottom !== givenQuantity.bottom))
+      || (expectedQuantity.kind === "mixed" && (expectedQuantity.top !== givenQuantity.top || expectedQuantity.bottom !== givenQuantity.bottom));
+    if (writtenDifferently && (expectedQuantity.kind === "fraction" || expectedQuantity.kind === "mixed")) {
+      return { status: "almost", note: "Same value, written another way. Give it in the form the question asks for (simplest form, or a mixed number)." };
+    }
+    if (writtenDifferently && expectedQuantity.kind === "number" && givenQuantity.kind !== "number") {
+      return { status: "almost", note: "Same value — but the answer is a whole number or a decimal." };
+    }
+    if (expectedUnit && !givenUnit && DIRECTION_RE.test(expected)) return { status: "almost", note: "The number is right — say which way too." };
+    if (expectedUnit && !givenUnit && expectedUnit !== "$" && expectedUnit !== "cubicunit" && MEASURE_UNITS.has(expectedUnit)) {
+      return { status: "right", note: "Remember to write the unit on your sheet." };
+    }
+    return { status: "right" };
+  }
+  if (expectedQuantity && expectedQuantity.value != null && !givenQuantity && !/^\$?\s*\d/.test(given)) {
+    // A number was expected but something else came back.
+    if (/^[a-z ,'-]+$/.test(given) && /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand)\b/.test(given)) {
+      return { status: "almost", note: "Write the answer in numerals." };
+    }
+    if (/[÷x+*/-]\s*\d/.test(given)) return { status: "wrong", note: "Work it out to one answer." };
+    return { status: "wrong" };
+  }
+
+  // ---- words, compared loosely ----
+  const expectedWords = wordList(expected), givenWords = wordList(given);
+  if (expectedWords.length && expectedWords.join(" ") === givenWords.join(" ")) return { status: "right" };
+
+  // ---- lists: "1, 2, 4, 8", "Week 1 and Week 2", "6 pieces, 1/2 m left over" ----
+  const expectedItems = splitList(expectedText);
+  if (expectedItems.length > 1) {
+    const givenItems = splitList(givenText);
+    const ordered = !question || /\b(?:order|arrange|ascending|descending|increasing|decreasing|longer side first|first)\b/.test(question)
+      || /\bby\b/.test(expected);
+    const itemVerdict = (g, e) => checkAnswer(g, e).status;
+    const match = (g, e) => itemVerdict(g, e) === "right";
+    const near = (g, e) => ["right", "almost"].includes(itemVerdict(g, e));
+    if (givenItems.length === expectedItems.length) {
+      if (expectedItems.every((e, i) => match(givenItems[i], e))) return { status: "right" };
+      if (expectedItems.every((e, i) => near(givenItems[i], e))) return { status: "almost", note: "Same values, written another way. Give each part the way the question asks." };
+      const unused = [...givenItems];
+      const all = expectedItems.every(e => { const at = unused.findIndex(g => near(g, e)); if (at < 0) return false; unused.splice(at, 1); return true; });
+      if (all) return ordered ? { status: "almost", note: "All the right ones — check the order the question asks for." } : { status: "right" };
+    }
+    const found = givenItems.filter(g => expectedItems.some(e => match(g, e))).length;
+    if (found && found === givenItems.length && givenItems.length < expectedItems.length) return { status: "wrong", note: `You have ${found} of the ${expectedItems.length}.` };
+    if (contrary(givenWords, expectedWords)) return { status: "wrong" };
+    const numbers = text => (joinThousands(text).match(/\d+(?:\.\d+)?/g) || []).sort().join(" ");
+    if (numbers(expected) && numbers(given) && numbers(expected) !== numbers(given)) return { status: "wrong" };
+    if (/[a-z]{3,}/.test(expected) && /[a-z]{3,}/.test(given)) return { status: "self" };
+    return { status: "wrong" };
+  }
+
+  // ---- a division written out: "3 ÷ 5" ----
+  const division = expected.match(/^(\d+(?:\.\d+)?)\s*÷\s*(\d+(?:\.\d+)?)$/);
+  if (division) {
+    const g = readQuantity(given);
+    if (g && g.value != null && sameNumber(g.value, Number(division[1]) / Number(division[2]))) return { status: "almost", note: "Same value — write it as a division, with ÷." };
+    return { status: "wrong" };
+  }
+
+  // ---- a number with a phrase after it: "25 pages per minute", "9 squares left", "12 cm by 10 cm" ----
+  const leadingNumber = value => { const m = joinThousands(value).match(/^\$?\s*(-?\d*\.?\d+(?:\s+\d+\/\d+|\/\d+)?)/); return m ? m[1] : null; };
+  const expectedLead = leadingNumber(expected), givenLead = leadingNumber(given);
+  if (expectedLead != null && givenLead != null) {
+    const a = readQuantity(expectedLead), b = readQuantity(givenLead);
+    if (a && b && a.value != null && b.value != null && !sameNumber(a.value, b.value)) return { status: "wrong" };
+    const tail = joinThousands(expected).replace(/^\$?\s*-?\d*\.?\d+(?:\s+\d+\/\d+|\/\d+)?/, "");
+    const givenIsBare = /^\$?\s*-?[\d.\s/]+$/.test(joinThousands(given));
+    if (givenIsBare) {
+      if (/\d/.test(tail)) return { status: "wrong", note: "Your answer is not complete." };
+      if (DIRECTION_RE.test(tail)) return { status: "almost", note: "The number is right — say which way too." };
+      return { status: "right" };
+    }
+    if (contrary(givenWords, expectedWords)) return { status: "wrong" };
+    const tailNumbers = (tail.match(/\d+(?:\.\d+)?/g) || []), givenNumbers = (joinThousands(given).match(/\d+(?:\.\d+)?/g) || []);
+    if (tailNumbers.some(n => !givenNumbers.includes(n))) return { status: "wrong" };
+    return { status: "self" };
+  }
+
+  // ---- words: else ask the pupil ----
+  if (contrary(givenWords, expectedWords)) return { status: "wrong" };
+  if (/[a-z]{3,}/.test(expected)) {
+    // a different number in a worded answer ("column 9" / "column 8") is a different answer
+    const numbers = text => (joinThousands(text).match(/\d+(?:\.\d+)?/g) || []).join(" ");
+    if (numbers(expected) && numbers(given) && numbers(expected) !== numbers(given)) return { status: "wrong" };
+    return { status: "self" };
+  }
+  return { status: "wrong" };
+}
+window.polymathDrillCheck = checkAnswer;   // handy for the tests
+
+// =====================================================================
+// SAVED PROGRESS — per topic and drill code, on this device only.
+// =====================================================================
+function storageKey() { return STORE_PREFIX + state.meta.id + ":" + state.seed; }
+function saveProgress() {
+  try {
+    localStorage.setItem(storageKey(), JSON.stringify({ results: state.results, currentIndex: state.currentIndex, mode: state.mode, startedAt: state.startedAt, finishedAt: state.finishedAt }));
+  } catch (error) { /* private mode: nothing to keep */ }
+}
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey()) || "null");
+    if (saved && Array.isArray(saved.results) && saved.results.length === state.items.length) {
+      state.results = saved.results;
+      state.currentIndex = Math.min(Math.max(0, saved.currentIndex | 0), state.items.length - 1);
+      state.mode = saved.mode === "sheet" ? "sheet" : "one";
+      state.startedAt = saved.startedAt || 0;
+      state.finishedAt = saved.finishedAt || 0;
+      return true;
+    }
+  } catch (error) { /* ignore */ }
+  return false;
+}
+function freshResults() { return state.items.map(() => ({ status: "", given: "", tries: 0 })); }
+
+// =====================================================================
+// START-UP
+// =====================================================================
+async function start() {
+  try {
+    state.engine = await import(ENGINE_PATH);
+  } catch (error) {
+    showError("The drill could not load. Check your internet connection and scan the QR code again.");
+    return;
+  }
+  if (!requestedTopicId) { renderTopicPicker(); return; }
+  const meta = state.engine.swTopicById(requestedTopicId);
+  if (!meta) {
+    const retired = (state.engine.SW_RETIRED || []).find(r => r.id === requestedTopicId);
+    if (retired && retired.now) {
+      const now = state.engine.swTopicById(retired.now);
+      showError(`This drill has moved: ${escapeHtml(retired.reason)}.`, now ? `<a class="button" href="?t=${encodeURIComponent(now.id)}">Open the ${escapeHtml(now.level)} ${escapeHtml(now.title)} drill</a>` : "");
+    } else if (retired) {
+      showError(`This drill is no longer on the timeline: ${escapeHtml(retired.reason)}. Pick another topic below.`);
+      renderTopicPicker(true);
+    } else {
+      showError("We couldn't find this drill. Pick your topic below.");
+      renderTopicPicker(true);
+    }
+    return;
+  }
+  state.meta = meta;
+  try {
+    state.topicModule = (await import("../" + meta.module)).default;
+  } catch (error) {
+    showError("This topic's drill could not load. Try again in a moment.");
+    return;
+  }
+  const seedNumber = Number(requestedSeedText);
+  state.seed = Number.isFinite(seedNumber) && requestedSeedText !== "" ? (seedNumber >>> 0) : state.engine.swDaySeed(meta);
+  state.items = state.engine.swDrillItems(state.topicModule, state.seed);
+  if (!state.items.length) { showError("This drill has no questions yet."); return; }
+  document.title = `${meta.title} drill · ${meta.level} Maths · Polymath`;
+  if (!loadProgress()) state.results = freshResults();
+  render();
+}
+
+function showError(message, extraHtml = "") {
+  appRoot.innerHTML = `<div class="fade-stack"><div class="card error-card"><h2>Hmm…</h2><p>${message}</p>${extraHtml ? `<div class="button-row">${extraHtml}</div>` : ""}</div></div>`;
+}
+
+// =====================================================================
+// THE PAGE
+// =====================================================================
+function render() {
+  stopTimer();
+  const meta = state.meta;
+  const position = meta.pos || meta.n;
+  const done = state.results.filter(r => r.status).length;
+  appRoot.innerHTML = `<div class="fade-stack">
+    <section class="hero">
+      <span class="topic-tag">Primary ${escapeHtml(meta.level.slice(1))} Maths · Topic ${position} · Drill</span>
+      <h1>⚡ ${escapeHtml(meta.title)}</h1>
+      <p>${escapeHtml(state.topicModule.drill.title)}. The same ${state.items.length} questions as your drill sheet, in the same order.</p>
+      <span class="drill-code">Drill code ${escapeHtml(meta.id)} · ${escapeHtml(state.seed)}</span>
+    </section>
+    <div class="mode-switch" role="group" aria-label="How do you want to do the drill?">
+      <button class="mode-button" type="button" data-mode="one" aria-pressed="${state.mode === "one"}"><b>🎯 One at a time</b><span>Answer each question, get it marked at once, with a hint and a second try.</span></button>
+      <button class="mode-button" type="button" data-mode="sheet" aria-pressed="${state.mode === "sheet"}"><b>📝 Check my sheet</b><span>Done it on paper? Type in what you wrote and mark the whole drill.</span></button>
+    </div>
+    <div id="modeArea"></div>
+    ${remindersHtml()}
+    <div class="card takeaway">
+      <h2>💡 Remember</h2>
+      <p>${richText(state.topicModule.notes.big)}</p>
+      <div class="button-row">
+        <a class="button secondary" href="../${escapeHtml(meta.app)}">🧪 Learn it again in the concept app</a>
+        <button class="button secondary" type="button" id="newDrillButton">↻ A new drill</button>
+      </div>
+      <p class="muted small">${done ? `${done} of ${state.items.length} answered so far on this device.` : "Your progress is kept on this device."}</p>
+    </div>
+  </div>`;
+  appRoot.querySelectorAll(".mode-button").forEach(button => button.addEventListener("click", () => {
+    state.mode = button.dataset.mode;
+    saveProgress();
+    render();
+  }));
+  document.getElementById("newDrillButton").addEventListener("click", () => {
+    const nextSeed = (state.seed * 1103515245 + 12345) % 900000 + 100000;
+    location.search = `?t=${encodeURIComponent(meta.id)}&s=${nextSeed}`;
+  });
+  if (state.mode === "sheet") renderSheet(); else renderOneAtATime();
+}
+
+function remindersHtml() {
+  const notes = state.topicModule.notes;
+  const ideas = notes.keyIdeas.map(idea => `<details><summary>${richText(idea.title)}</summary><p>${richText(idea.text)}</p></details>`).join("");
+  const watch = (notes.watchOut || []).length ? `<details><summary>⚠️ Watch out</summary>${notes.watchOut.map(line => `<p>${richText(line)}</p>`).join("")}</details>` : "";
+  return `<div class="card reminders no-print"><h2>🧭 Stuck? Quick reminders</h2>${ideas}${watch}</div>`;
+}
+
+// ---------------------------------------------------------------------
+// 🎯 ONE AT A TIME
+// ---------------------------------------------------------------------
+function renderOneAtATime() {
+  const area = document.getElementById("modeArea");
+  const allDone = state.results.every(r => r.status && r.status !== "pending");
+  if (allDone) { renderSummary(area); return; }
+  if (!state.startedAt) { state.startedAt = Date.now(); saveProgress(); }
+  if (state.results[state.currentIndex].status) {
+    const next = state.results.findIndex(r => !r.status);
+    if (next >= 0) state.currentIndex = next;
+  }
+  const index = state.currentIndex;
+  const item = state.items[index];
+  const result = state.results[index];
+  const rightCount = state.results.filter(r => r.status === "right").length;
+  area.innerHTML = `
+    <div class="progress-dots" aria-label="Your progress">${state.items.map((it, i) => `<button type="button" class="progress-dot ${state.results[i].status || ""} ${i === index ? "current" : ""}" data-jump="${i}" aria-label="Question ${i + 1}">${i + 1}</button>`).join("")}</div>
+    <div class="status-strip">
+      <span class="chip" id="scoreChip">✅ ${rightCount} right</span>
+      <span class="chip" id="timeChip">⏱️ ${formatDuration(Date.now() - state.startedAt)}</span>
+    </div>
+    <div class="card question-card">
+      <div class="question-number">Question ${item.n} of ${state.items.length}</div>
+      <div class="question-text">${richText(item.q)}</div>
+      <form class="answer-line" id="answerForm" autocomplete="off">
+        <input class="answer-input" id="answerInput" aria-label="Your answer" placeholder="Type your answer" value="${escapeHtml(result.given || "")}" inputmode="text" enterkeyhint="done">
+        <button class="button" type="submit" id="checkButton">Check</button>
+      </form>
+      <div class="keypad" aria-label="Maths keys">${["/", ":", "$", "°", "%", "cm", "cm²", "cm³", "ℓ", "kg"].map(key => `<button type="button" data-key="${escapeHtml(key)}">${escapeHtml(key)}</button>`).join("")}</div>
+      <div class="feedback" id="feedback"></div>
+    </div>`;
+  area.querySelectorAll("[data-jump]").forEach(dot => dot.addEventListener("click", () => {
+    state.currentIndex = Number(dot.dataset.jump);
+    if (state.results[state.currentIndex].status) showAnsweredQuestion(); else renderOneAtATime();
+  }));
+  const input = document.getElementById("answerInput");
+  area.querySelectorAll("[data-key]").forEach(key => key.addEventListener("click", () => {
+    const insert = key.dataset.key === ":" ? " : " : key.dataset.key;
+    input.value = (input.value + insert).replace(/\s{2,}/g, " ");
+    input.focus();
+  }));
+  document.getElementById("answerForm").addEventListener("submit", event => {
+    event.preventDefault();
+    document.getElementById("checkButton").classList.remove("bounce");
+    void document.getElementById("checkButton").offsetWidth;
+    document.getElementById("checkButton").classList.add("bounce");
+    markCurrent(input.value);
+  });
+  const currentDot = area.querySelector(".progress-dot.current");
+  const dotRow = area.querySelector(".progress-dots");
+  if (currentDot && dotRow && dotRow.scrollWidth > dotRow.clientWidth) dotRow.scrollLeft = currentDot.offsetLeft - dotRow.clientWidth / 2 + currentDot.offsetWidth / 2;
+  if (window.matchMedia("(pointer: fine)").matches) input.focus({ preventScroll: true });
+  startTimer();
+}
+
+function markCurrent(typed) {
+  const index = state.currentIndex;
+  const item = state.items[index];
+  const result = state.results[index];
+  const verdict = checkAnswer(typed, item.a, item.q);
+  const feedback = document.getElementById("feedback");
+  const input = document.getElementById("answerInput");
+  if (verdict.status === "empty") { input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake"); return; }
+  result.given = typed;
+  result.tries += 1;
+  if (verdict.status === "self") {
+    feedback.className = "feedback almost show";
+    feedback.innerHTML = `<div class="feedback-head">🤔 Compare with our answer</div>
+      <p>Our answer: <b>${richText(item.a)}</b></p>${workingHtml(item)}
+      <div class="self-mark"><button class="button" type="button" id="selfRight">✓ I had the same</button><button class="button secondary" type="button" id="selfWrong">✗ Mine was different</button></div>`;
+    document.getElementById("selfRight").addEventListener("click", () => settle("right"));
+    document.getElementById("selfWrong").addEventListener("click", () => settle("wrong"));
+    return;
+  }
+  if (verdict.status === "right") { settle("right", verdict.note); return; }
+  if (result.tries < 2) {
+    // First miss: a hint and a second try, never the answer yet.
+    input.classList.remove("shake"); void input.offsetWidth; input.classList.add("shake");
+    const hint = hintFrom(item.w, item.a);
+    feedback.className = `feedback ${verdict.status === "almost" ? "almost" : "wrong"} show`;
+    feedback.innerHTML = `<div class="feedback-head">${verdict.status === "almost" ? "🟠 Nearly!" : crossIcon() + " Not yet — try once more"}</div>
+      <p>${escapeHtml(verdict.note || "Check your working on your sheet.")}</p>${hint ? `<div class="working-line">💡 Hint: ${richText(hint)}</div>` : `<p class="muted small">💡 Stuck? Open the quick reminders below.</p>`}`;
+    input.select();
+    saveProgress();
+    return;
+  }
+  settle(verdict.status === "almost" ? "almost" : "wrong", verdict.note);
+}
+// The hint on a first miss is the working line with its final answer held back.
+function hintFrom(working, answer) {
+  let text = String(working || "");
+  const cut = text.lastIndexOf("=");
+  if (cut > 10) text = text.slice(0, cut).trim() + " = …";
+  // Never hand over the answer itself: stop the hint where the answer first appears in it.
+  const core = String(answer || "").replace(/\s*\(.*$/, "").trim();
+  if (core) {
+    const escaped = core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*");
+    const found = new RegExp(`(?<![\\w./])${escaped}(?![\\w/]|\\.\\d)`, "i").exec(text);
+    if (found) return found.index > 8 ? text.slice(0, found.index).replace(/[\s,:;]+$/, "") + " …" : "";
+  }
+  return text;
+}
+function workingHtml(item) { return item.w ? `<div class="working-line">✍️ ${richText(item.w)}</div>` : ""; }
+function tickIcon() { return `<svg class="mark-icon" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 16 L12.5 22 L24 8" stroke="#2E7D32"/></svg>`; }
+function crossIcon() { return `<svg class="mark-icon" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 8 L22 22 M22 8 L8 22" stroke="#C62828"/></svg>`; }
+
+function settle(status, note) {
+  const index = state.currentIndex;
+  const item = state.items[index];
+  state.results[index].status = status;
+  saveProgress();
+  const feedback = document.getElementById("feedback");
+  const label = status === "right" ? `${tickIcon()} Correct!` : status === "almost" ? "🟠 Nearly — counted as not quite" : `${crossIcon()} Not this time`;
+  feedback.className = `feedback ${status} show`;
+  feedback.innerHTML = `<div class="feedback-head">${label}</div>
+    ${status === "right" ? (note ? `<p>${escapeHtml(note)}</p>` : "") : `<p>The answer is <b>${richText(item.a)}</b>.${note ? " " + escapeHtml(note) : ""}</p>`}
+    ${workingHtml(item)}
+    <div class="button-row"><button class="button" type="button" id="nextButton">${state.results.every(r => r.status) ? "See my score →" : "Next question →"}</button></div>`;
+  const chip = document.getElementById("scoreChip");
+  if (chip) { chip.textContent = `✅ ${state.results.filter(r => r.status === "right").length} right`; chip.classList.remove("pulse"); void chip.offsetWidth; chip.classList.add("pulse"); }
+  const dot = document.querySelector(`[data-jump="${index}"]`);
+  if (dot) dot.className = `progress-dot ${status} current`;
+  if (status === "right") sparkle(6);
+  const form = document.getElementById("answerForm");
+  if (form) form.querySelectorAll("input,button").forEach(control => { control.disabled = true; });
+  document.getElementById("nextButton").addEventListener("click", () => {
+    const next = state.results.findIndex(r => !r.status);
+    if (next < 0) { state.finishedAt = Date.now(); saveProgress(); renderOneAtATime(); return; }
+    state.currentIndex = next;
+    saveProgress();
+    renderOneAtATime();
+    const card = document.querySelector(".question-card");
+    if (card && card.getBoundingClientRect().top < 0) card.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("nextButton").focus();
+}
+// Going back to a question already answered shows it, marked, read-only.
+function showAnsweredQuestion() {
+  renderOneAtATime();
+  const index = state.currentIndex, item = state.items[index], result = state.results[index];
+  const feedback = document.getElementById("feedback");
+  document.getElementById("answerInput").value = result.given || "";
+  document.querySelectorAll("#answerForm input, #answerForm button").forEach(control => { control.disabled = true; });
+  feedback.className = `feedback ${result.status} show`;
+  feedback.innerHTML = `<div class="feedback-head">${result.status === "right" ? tickIcon() + " You got this one" : crossIcon() + " The answer is " + richText(item.a)}</div>${workingHtml(item)}
+    <div class="button-row"><button class="button secondary" type="button" id="backToNext">Carry on →</button></div>`;
+  document.getElementById("backToNext").addEventListener("click", () => {
+    const next = state.results.findIndex(r => !r.status);
+    state.currentIndex = next < 0 ? 0 : next;
+    renderOneAtATime();
+  });
+}
+
+// ---------------------------------------------------------------------
+// 📝 CHECK MY SHEET
+// ---------------------------------------------------------------------
+function renderSheet() {
+  const area = document.getElementById("modeArea");
+  area.innerHTML = `<div class="card">
+      <h2>📝 Type in what you wrote</h2>
+      <p class="muted small">Leave a box empty if you didn't answer it. Then press <b>Mark my sheet</b>.</p>
+      <ol class="sheet-list">${state.items.map((item, i) => {
+        const result = state.results[i];
+        return `<li class="sheet-row ${result.status || ""}" id="row${i}">
+          <span class="sheet-n">${item.n}</span>
+          <div><div class="sheet-q">${richText(item.q)}</div>
+            <input class="answer-input" data-index="${i}" aria-label="Answer to question ${item.n}" placeholder="Your answer" value="${escapeHtml(result.given || "")}" autocomplete="off">
+            <div class="sheet-result" id="result${i}"></div></div>
+        </li>`;
+      }).join("")}</ol>
+      <div class="button-row"><button class="button" type="button" id="markSheetButton">✓ Mark my sheet</button><button class="button secondary" type="button" id="clearSheetButton">Clear</button></div>
+    </div>
+    <div id="sheetSummary"></div>`;
+  area.querySelectorAll(".answer-input").forEach(input => input.addEventListener("input", () => {
+    state.results[Number(input.dataset.index)].given = input.value;
+    saveProgress();
+  }));
+  document.getElementById("markSheetButton").addEventListener("click", markSheet);
+  document.getElementById("clearSheetButton").addEventListener("click", () => {
+    state.results = freshResults();
+    state.startedAt = 0; state.finishedAt = 0;
+    saveProgress();
+    render();
+  });
+  if (state.results.some(r => r.status)) markSheet(true);
+}
+function markSheet(quiet) {
+  state.items.forEach((item, i) => {
+    const result = state.results[i];
+    const row = document.getElementById("row" + i);
+    const box = document.getElementById("result" + i);
+    const verdict = checkAnswer(result.given, item.a, item.q);
+    let status = verdict.status === "empty" ? "wrong" : verdict.status;
+    if (status === "self") status = result.status === "right" ? "right" : "self";
+    result.status = status === "self" ? "" : status;
+    row.className = `sheet-row ${status === "self" ? "almost" : status}`;
+    const working = item.w ? `<div class="working-line">✍️ ${richText(item.w)}</div>` : "";
+    if (status === "right") box.innerHTML = `✓ Correct${verdict.note ? " · " + escapeHtml(verdict.note) : ""}`;
+    else if (status === "self") box.innerHTML = `Our answer: <b>${richText(item.a)}</b> — same as yours? <button class="button secondary" type="button" data-self="${i}">✓ Yes</button>${working}`;
+    else box.innerHTML = `${verdict.status === "empty" ? "Not answered" : status === "almost" ? "🟠 Nearly" : "✗ Not quite"} — the answer is <b>${richText(item.a)}</b>.${verdict.note ? " " + escapeHtml(verdict.note) : ""}${working}`;
+    box.classList.add("show");
+  });
+  document.querySelectorAll("[data-self]").forEach(button => button.addEventListener("click", () => {
+    state.results[Number(button.dataset.self)].status = "right";
+    saveProgress();
+    markSheet(true);
+  }));
+  state.results.forEach(r => { if (!r.status) r.status = r.status || ""; });
+  saveProgress();
+  const right = state.results.filter(r => r.status === "right").length;
+  document.getElementById("sheetSummary").innerHTML = summaryCardHtml(right, null);
+  wireSummaryButtons();
+  animateRing(right);
+  if (!quiet) {
+    document.getElementById("sheetSummary").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (right === state.items.length) celebrate();
+  }
+}
+
+// ---------------------------------------------------------------------
+// THE SCORE
+// ---------------------------------------------------------------------
+function renderSummary(area) {
+  stopTimer();
+  const right = state.results.filter(r => r.status === "right").length;
+  const time = state.finishedAt && state.startedAt ? state.finishedAt - state.startedAt : null;
+  area.innerHTML = summaryCardHtml(right, time);
+  wireSummaryButtons();
+  const top = area.getBoundingClientRect().top;
+  if (top < 0 || top > window.innerHeight * 0.6) area.scrollIntoView({ behavior: "smooth", block: "start" });
+  animateRing(right);
+  if (right === state.items.length) celebrate(); else if (right >= state.items.length * 0.8) sparkle(18);
+}
+function summaryCardHtml(right, time) {
+  const total = state.items.length;
+  const wrong = state.results.filter(r => r.status === "wrong" || r.status === "almost").length;
+  const message = right === total ? "Perfect! Every single one." : right >= total * 0.8 ? "Great work — nearly all of them." : right >= total * 0.5 ? "Good effort. Look at the ones you missed, then try them again." : "Keep going. Open the concept app, then have another go.";
+  const circumference = 2 * Math.PI * 62;
+  return `<div class="card summary">
+    <h2>🏁 Your drill score</h2>
+    <svg class="score-ring" viewBox="0 0 150 150" role="img" aria-label="${right} out of ${total}">
+      <circle class="track" cx="75" cy="75" r="62"></circle>
+      <circle class="value" id="ringValue" cx="75" cy="75" r="62" stroke-dasharray="${circumference.toFixed(1)}" stroke-dashoffset="${circumference.toFixed(1)}"></circle>
+      <text x="75" y="82" text-anchor="middle" font-size="30">${right}/${total}</text>
+    </svg>
+    <p>${message}</p>
+    <div class="summary-grid">
+      <div><b>${right}</b><span>right</span></div>
+      <div><b>${wrong}</b><span>to look at again</span></div>
+      <div><b>${time ? formatDuration(time) : "—"}</b><span>time</span></div>
+    </div>
+    <p class="muted small">Write your score${time ? " and time" : ""} in the boxes at the top of your drill sheet.</p>
+    <div class="button-row" style="justify-content:center">
+      ${wrong ? `<button class="button" type="button" id="retryWrongButton">↻ Try the ${wrong} I missed</button>` : ""}
+      <button class="button secondary" type="button" id="restartButton">Start this drill again</button>
+    </div>
+  </div>`;
+}
+function wireSummaryButtons() {
+  const retry = document.getElementById("retryWrongButton");
+  if (retry) retry.addEventListener("click", () => {
+    state.results.forEach(r => { if (r.status !== "right") { r.status = ""; r.tries = 0; r.given = ""; } });
+    state.mode = "one";
+    state.currentIndex = Math.max(0, state.results.findIndex(r => !r.status));
+    state.finishedAt = 0;
+    saveProgress();
+    render();
+  });
+  const restart = document.getElementById("restartButton");
+  if (restart) restart.addEventListener("click", () => {
+    state.results = freshResults();
+    state.currentIndex = 0; state.startedAt = 0; state.finishedAt = 0;
+    saveProgress();
+    render();
+  });
+}
+function animateRing(right) {
+  const ring = document.getElementById("ringValue");
+  if (!ring) return;
+  const circumference = 2 * Math.PI * 62;
+  requestAnimationFrame(() => requestAnimationFrame(() => { ring.style.strokeDashoffset = String(circumference * (1 - right / state.items.length)); }));
+}
+
+// ---------------------------------------------------------------------
+// TIMER & CELEBRATION
+// ---------------------------------------------------------------------
+function formatDuration(milliseconds) {
+  const seconds = Math.max(0, Math.round(milliseconds / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return minutes ? `${minutes} min ${String(seconds % 60).padStart(2, "0")} s` : `${seconds} s`;
+}
+function startTimer() {
+  stopTimer();
+  state.timerHandle = setInterval(() => {
+    const chip = document.getElementById("timeChip");
+    if (!chip) { stopTimer(); return; }
+    chip.textContent = `⏱️ ${formatDuration(Date.now() - state.startedAt)}`;
+  }, 1000);
+}
+function stopTimer() { if (state.timerHandle) { clearInterval(state.timerHandle); state.timerHandle = 0; } }
+function sparkle(count) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const colours = ["#A5D6A7", "#C8E6C9", "#FFE0B2", "#BBDEFB", "#D1C4E9", "#FFCDD2"];
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement("span");
+    piece.className = "confetti-piece";
+    piece.style.left = Math.random() * 96 + "vw";
+    piece.style.background = colours[i % colours.length];
+    piece.style.animationDuration = (1.6 + Math.random() * 1.4) + "s";
+    piece.style.animationDelay = (Math.random() * 0.3) + "s";
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 3600);
+  }
+}
+function celebrate() { sparkle(60); }
+
+// ---------------------------------------------------------------------
+// NO TOPIC IN THE ADDRESS — a picker for every ready topic, by level.
+// ---------------------------------------------------------------------
+function renderTopicPicker(append) {
+  const engine = state.engine;
+  const levels = engine.SW_LEVEL_ORDER.map(level => engine.swLevel(level)).filter(L => L && L.ready);
+  let chosen = levels[0] ? levels[0].level : "";
+  const draw = () => {
+    const L = engine.swLevel(chosen);
+    return `<div class="card">
+      <h2>⚡ Pick your drill</h2>
+      <p class="muted small">Scanned the QR on your sheet? It opens your drill straight away. Otherwise, choose your level and topic.</p>
+      <div class="level-tabs">${levels.map(x => `<button class="level-tab" type="button" data-level="${x.level}" aria-pressed="${x.level === chosen}">${escapeHtml(x.name)}</button>`).join("")}</div>
+      <ul class="topic-list">${L.topics.map(t => `<li><a href="?t=${encodeURIComponent(t.id)}"><span class="topic-pos">${t.pos || t.n}</span><span><b>${escapeHtml(t.title)}</b><small>${escapeHtml(engine.swWhenText(t))}</small></span></a></li>`).join("")}</ul>
+    </div>`;
+  };
+  const holder = document.createElement("div");
+  holder.className = "fade-stack";
+  const paint = () => {
+    holder.innerHTML = draw();
+    holder.querySelectorAll("[data-level]").forEach(button => button.addEventListener("click", () => { chosen = button.dataset.level; paint(); }));
+  };
+  paint();
+  if (!append) appRoot.innerHTML = `<section class="hero fade-stack"><span class="topic-tag">Polymath Maths · Drill app</span><h1>⚡ Drills</h1><p>Every worksheet's drill, marked on your phone.</p></section>`;
+  appRoot.appendChild(holder);
+}
+
+start();
+</script>
+</body>
+</html>

@@ -113,7 +113,7 @@ const GROUPS_AND_EXTRA_CONTEXTS = [
 function makeAlgebraDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (question, answer) => items.push({ q: question, a: String(answer) });
+  const add = (question, answer, working) => items.push({ q: question, a: String(answer), w: working });
 
   // ---- 1. "more than": add ---------------------------------------------
   {
@@ -121,7 +121,8 @@ function makeAlgebraDrill(seed) {
     const letter = swPick(rng, STORY_LETTERS);
     const number = swInt(rng, 3, 15);
     const context = swPick(rng, MORE_THAN_CONTEXTS);
-    add(context(first, second, letter, number), `${letter} + ${number}`);
+    add(context(first, second, letter, number), `${letter} + ${number}`,
+      `"${number} more than ${letter}" means add ${number} to ${letter}: ${letter} + ${number}`);
   }
 
   // ---- 2. "less than": subtract, and the ORDER matters ------------------
@@ -130,10 +131,12 @@ function makeAlgebraDrill(seed) {
     const number = swInt(rng, 2, 12);
     const letterComesFirst = rng() < 0.6;
     if (letterComesFirst) {
-      add(`Write an expression for "${number} less than ${letter}".`, `${letter} ${MINUS} ${number}`);
+      add(`Write an expression for "${number} less than ${letter}".`, `${letter} ${MINUS} ${number}`,
+        `Start with ${letter} and take away ${number}: ${letter} ${MINUS} ${number}`);
     } else {
       const startNumber = swInt(rng, 20, 60);
-      add(`Write an expression for "${letter} less than ${startNumber}".`, `${startNumber} ${MINUS} ${letter}`);
+      add(`Write an expression for "${letter} less than ${startNumber}".`, `${startNumber} ${MINUS} ${letter}`,
+        `Start with ${startNumber} and take away ${letter}: ${startNumber} ${MINUS} ${letter}`);
     }
   }
 
@@ -142,7 +145,8 @@ function makeAlgebraDrill(seed) {
     const context = swPick(rng, TIMES_CONTEXTS);
     const letter = swPick(rng, STORY_LETTERS);
     const number = swInt(rng, 3, 9);
-    add(context.sentence(letter, number), `${number}${letter} ${context.unit}`);
+    add(context.sentence(letter, number), `${number}${letter} ${context.unit}`,
+      `${number} groups of ${letter}: ${number} × ${letter} = ${number}${letter}`);
   }
 
   // ---- 4. shared equally: divide, written as a fraction -----------------
@@ -150,7 +154,8 @@ function makeAlgebraDrill(seed) {
     const context = swPick(rng, SHARING_CONTEXTS);
     const letter = swPick(rng, context.letters);
     const number = swInt(rng, 3, 8);
-    add(context.sentence(letter, number), `${letter}/${number}${context.unit}`);
+    add(context.sentence(letter, number), `${letter}/${number}${context.unit}`,
+      `${letter} shared into ${number} equal parts: ${letter} ÷ ${number} = ${letter}/${number}`);
   }
 
   // ---- 5. the notation itself -------------------------------------------
@@ -159,13 +164,17 @@ function makeAlgebraDrill(seed) {
     const number = swInt(rng, 2, 9);
     const kind = swPick(rng, ["short way", "fraction", "times sign", "division sign"]);
     if (kind === "short way") {
-      add(`Write ${letter} × ${number} in the short way, without a × sign.`, `${number}${letter}`);
+      add(`Write ${letter} × ${number} in the short way, without a × sign.`, `${number}${letter}`,
+        `Write the number in front of the letter: ${letter} × ${number} = ${number}${letter}`);
     } else if (kind === "fraction") {
-      add(`Write ${letter} ÷ ${number} as a fraction.`, `${letter}/${number}`);
+      add(`Write ${letter} ÷ ${number} as a fraction.`, `${letter}/${number}`,
+        `The number being divided goes on top: ${letter} ÷ ${number} = ${letter}/${number}`);
     } else if (kind === "times sign") {
-      add(`What does ${number}${letter} mean? Write it with a × sign.`, `${number} × ${letter}`);
+      add(`What does ${number}${letter} mean? Write it with a × sign.`, `${number} × ${letter}`,
+        `A number in front of a letter means multiply: ${number}${letter} = ${number} × ${letter}`);
     } else {
-      add(`What does ${letter}/${number} mean? Write it with a ÷ sign.`, `${letter} ÷ ${number}`);
+      add(`What does ${letter}/${number} mean? Write it with a ÷ sign.`, `${letter} ÷ ${number}`,
+        `A fraction line means divide: ${letter}/${number} = ${letter} ÷ ${number}`);
     }
   }
 
@@ -177,9 +186,11 @@ function makeAlgebraDrill(seed) {
     const groups = swInt(rng, 2, 6);
     const extra = swInt(rng, 2, 9);
     if (rng() < 0.5) {
-      add(context.more(name, letter, groups, extra), `${groups}${letter} + ${extra}`);
+      add(context.more(name, letter, groups, extra), `${groups}${letter} + ${extra}`,
+        `${groups} lots of ${letter} is ${groups}${letter}, then add ${extra}: ${groups}${letter} + ${extra}`);
     } else {
-      add(context.fewer(name, letter, groups, extra), `${groups}${letter} ${MINUS} ${extra}`);
+      add(context.fewer(name, letter, groups, extra), `${groups}${letter} ${MINUS} ${extra}`,
+        `${groups} lots of ${letter} is ${groups}${letter}, then take away ${extra}: ${groups}${letter} ${MINUS} ${extra}`);
     }
   }
 
@@ -188,7 +199,8 @@ function makeAlgebraDrill(seed) {
     const letter = swPick(rng, PLAIN_LETTERS);
     const first = swInt(rng, 2, 9);
     const second = swInt(rng, 1, 8);
-    add(`Simplify ${letterTerm(first, letter)} + ${letterTerm(second, letter)}.`, letterTerm(first + second, letter));
+    add(`Simplify ${letterTerm(first, letter)} + ${letterTerm(second, letter)}.`, letterTerm(first + second, letter),
+      `Add the like terms: (${first} + ${second})${letter} = ${letterTerm(first + second, letter)}`);
   }
 
   // ---- 8. simplify: subtract a like term --------------------------------
@@ -196,7 +208,8 @@ function makeAlgebraDrill(seed) {
     const letter = swPick(rng, PLAIN_LETTERS);
     const first = swInt(rng, 5, 12);
     const second = swInt(rng, 1, first - 2);
-    add(`Simplify ${letterTerm(first, letter)} ${MINUS} ${letterTerm(second, letter)}.`, letterTerm(first - second, letter));
+    add(`Simplify ${letterTerm(first, letter)} ${MINUS} ${letterTerm(second, letter)}.`, letterTerm(first - second, letter),
+      `Subtract the like terms: (${first} ${MINUS} ${second})${letter} = ${letterTerm(first - second, letter)}`);
   }
 
   // ---- 9. simplify: three like terms ------------------------------------
@@ -207,7 +220,8 @@ function makeAlgebraDrill(seed) {
     const third = swInt(rng, 2, first + second - 2);
     if (rng() < 0.5) {
       add(`Simplify ${letterTerm(first, letter)} + ${letterTerm(second, letter)} ${MINUS} ${letterTerm(third, letter)}.`,
-        letterTerm(first + second - third, letter));
+        letterTerm(first + second - third, letter),
+        `${first} + ${second} ${MINUS} ${third} = ${first + second - third}, so the answer = ${letterTerm(first + second - third, letter)}`);
     } else {
       // The subtraction comes in the middle: 7k − 4k + 2k. Keep it possible
       // to work from left to right without going below zero.
@@ -215,7 +229,8 @@ function makeAlgebraDrill(seed) {
       let middle = swInt(rng, 1, first - 1);
       if (middle === second) middle = middle > 1 ? middle - 1 : middle + 1;
       add(`Simplify ${letterTerm(first, letter)} ${MINUS} ${letterTerm(middle, letter)} + ${letterTerm(second, letter)}.`,
-        letterTerm(first - middle + second, letter));
+        letterTerm(first - middle + second, letter),
+        `${first} ${MINUS} ${middle} + ${second} = ${first - middle + second}, so the answer = ${letterTerm(first - middle + second, letter)}`);
     }
   }
 
@@ -227,7 +242,8 @@ function makeAlgebraDrill(seed) {
     const firstNumber = swInt(rng, 2, 9);
     const secondNumber = swInt(rng, 2, 9);
     add(`Simplify ${letterTerm(firstLetterTerm, letter)} + ${firstNumber} + ${letterTerm(secondLetterTerm, letter)} + ${secondNumber}.`,
-      `${letterTerm(firstLetterTerm + secondLetterTerm, letter)} + ${firstNumber + secondNumber}`);
+      `${letterTerm(firstLetterTerm + secondLetterTerm, letter)} + ${firstNumber + secondNumber}`,
+      `${letter}-terms: ${firstLetterTerm} + ${secondLetterTerm} = ${firstLetterTerm + secondLetterTerm}; numbers: ${firstNumber} + ${secondNumber} = ${firstNumber + secondNumber}`);
   }
 
   // ---- 11. simplify: the sign in front belongs to the term --------------
@@ -238,10 +254,11 @@ function makeAlgebraDrill(seed) {
     const firstNumber = swInt(rng, 7, 15);
     const secondNumber = swInt(rng, 1, firstNumber - 1);
     const answer = `${letterTerm(firstLetterTerm - secondLetterTerm, letter)} + ${firstNumber - secondNumber}`;
+    const working = `${letter}-terms: ${firstLetterTerm} ${MINUS} ${secondLetterTerm} = ${firstLetterTerm - secondLetterTerm}; numbers: ${firstNumber} ${MINUS} ${secondNumber} = ${firstNumber - secondNumber}`;
     if (rng() < 0.5) {
-      add(`Simplify ${letterTerm(firstLetterTerm, letter)} + ${firstNumber} ${MINUS} ${letterTerm(secondLetterTerm, letter)} ${MINUS} ${secondNumber}.`, answer);
+      add(`Simplify ${letterTerm(firstLetterTerm, letter)} + ${firstNumber} ${MINUS} ${letterTerm(secondLetterTerm, letter)} ${MINUS} ${secondNumber}.`, answer, working);
     } else {
-      add(`Simplify ${firstNumber} + ${letterTerm(firstLetterTerm, letter)} ${MINUS} ${secondNumber} ${MINUS} ${letterTerm(secondLetterTerm, letter)}.`, answer);
+      add(`Simplify ${firstNumber} + ${letterTerm(firstLetterTerm, letter)} ${MINUS} ${secondNumber} ${MINUS} ${letterTerm(secondLetterTerm, letter)}.`, answer, working);
     }
   }
 
@@ -252,19 +269,23 @@ function makeAlgebraDrill(seed) {
     if (kind === "add") {
       const value = swInt(rng, 4, 15);
       const number = swInt(rng, 6, 19);
-      add(`Find the value of ${letter} + ${number} when ${letter} = ${value}.`, swFmt(value + number));
+      add(`Find the value of ${letter} + ${number} when ${letter} = ${value}.`, swFmt(value + number),
+        `${letter} + ${number} = ${value} + ${number} = ${swFmt(value + number)}`);
     } else if (kind === "subtract from") {
       const value = swInt(rng, 4, 15);
       const startNumber = swInt(rng, 20, 40);
-      add(`Find the value of ${startNumber} ${MINUS} ${letter} when ${letter} = ${value}.`, swFmt(startNumber - value));
+      add(`Find the value of ${startNumber} ${MINUS} ${letter} when ${letter} = ${value}.`, swFmt(startNumber - value),
+        `${startNumber} ${MINUS} ${letter} = ${startNumber} ${MINUS} ${value} = ${swFmt(startNumber - value)}`);
     } else if (kind === "times") {
       const value = swInt(rng, 4, 12);
       const coefficient = swInt(rng, 3, 9);
-      add(`Find the value of ${coefficient}${letter} when ${letter} = ${value}.`, swFmt(coefficient * value));
+      add(`Find the value of ${coefficient}${letter} when ${letter} = ${value}.`, swFmt(coefficient * value),
+        `${coefficient}${letter} = ${coefficient} × ${value} = ${swFmt(coefficient * value)}`);
     } else {
       const divisor = swInt(rng, 3, 8);
       const quotient = swInt(rng, 3, 12);
-      add(`Find the value of ${letter}/${divisor} when ${letter} = ${divisor * quotient}.`, swFmt(quotient));
+      add(`Find the value of ${letter}/${divisor} when ${letter} = ${divisor * quotient}.`, swFmt(quotient),
+        `${letter}/${divisor} = ${divisor * quotient} ÷ ${divisor} = ${swFmt(quotient)}`);
     }
   }
 
@@ -275,10 +296,12 @@ function makeAlgebraDrill(seed) {
     const value = swInt(rng, 4, 12);
     if (rng() < 0.5) {
       const number = swInt(rng, 2, 9);
-      add(`Find the value of ${coefficient}${letter} + ${number} when ${letter} = ${value}.`, swFmt(coefficient * value + number));
+      add(`Find the value of ${coefficient}${letter} + ${number} when ${letter} = ${value}.`, swFmt(coefficient * value + number),
+        `${coefficient} × ${value} + ${number} = ${coefficient * value} + ${number} = ${swFmt(coefficient * value + number)}`);
     } else {
       const number = swInt(rng, 2, Math.min(9, coefficient * value - 1));
-      add(`Find the value of ${coefficient}${letter} ${MINUS} ${number} when ${letter} = ${value}.`, swFmt(coefficient * value - number));
+      add(`Find the value of ${coefficient}${letter} ${MINUS} ${number} when ${letter} = ${value}.`, swFmt(coefficient * value - number),
+        `${coefficient} × ${value} ${MINUS} ${number} = ${coefficient * value} ${MINUS} ${number} = ${swFmt(coefficient * value - number)}`);
     }
   }
 
@@ -289,12 +312,14 @@ function makeAlgebraDrill(seed) {
       const divisor = swInt(rng, 2, 6);
       const quotient = swInt(rng, 3, 11);
       const number = swInt(rng, 3, 12);
-      add(`Find the value of ${letter}/${divisor} + ${number} when ${letter} = ${divisor * quotient}.`, swFmt(quotient + number));
+      add(`Find the value of ${letter}/${divisor} + ${number} when ${letter} = ${divisor * quotient}.`, swFmt(quotient + number),
+        `${divisor * quotient} ÷ ${divisor} + ${number} = ${quotient} + ${number} = ${swFmt(quotient + number)}`);
     } else {
       const coefficient = swInt(rng, 2, 5);
       const value = swInt(rng, 3, 9);
       const startNumber = coefficient * value + swInt(rng, 4, 25);
-      add(`Find the value of ${startNumber} ${MINUS} ${coefficient}${letter} when ${letter} = ${value}.`, swFmt(startNumber - coefficient * value));
+      add(`Find the value of ${startNumber} ${MINUS} ${coefficient}${letter} when ${letter} = ${value}.`, swFmt(startNumber - coefficient * value),
+        `${startNumber} ${MINUS} ${coefficient} × ${value} = ${startNumber} ${MINUS} ${coefficient * value} = ${swFmt(startNumber - coefficient * value)}`);
     }
   }
 
@@ -307,7 +332,8 @@ function makeAlgebraDrill(seed) {
     const value = swInt(rng, 4, 11);
     const simplifiedCoefficient = firstLetterTerm - secondLetterTerm;
     add(`Simplify ${letterTerm(firstLetterTerm, letter)} + ${number} ${MINUS} ${letterTerm(secondLetterTerm, letter)}. Then find its value when ${letter} = ${value}.`,
-      `${letterTerm(simplifiedCoefficient, letter)} + ${number}; ${swFmt(simplifiedCoefficient * value + number)}`);
+      `${letterTerm(simplifiedCoefficient, letter)} + ${number}; ${swFmt(simplifiedCoefficient * value + number)}`,
+      `${firstLetterTerm}${letter} ${MINUS} ${secondLetterTerm}${letter} = ${letterTerm(simplifiedCoefficient, letter)}; ${simplifiedCoefficient} × ${value} + ${number} = ${swFmt(simplifiedCoefficient * value + number)}`);
   }
 
   // ---- 16. solve a one-step equation: add or subtract -------------------
@@ -316,9 +342,11 @@ function makeAlgebraDrill(seed) {
     const solution = swInt(rng, 6, 30);
     const number = swInt(rng, 4, 19);
     if (rng() < 0.5) {
-      add(`Solve ${letter} + ${number} = ${solution + number}.`, `${letter} = ${solution}`);
+      add(`Solve ${letter} + ${number} = ${solution + number}.`, `${letter} = ${solution}`,
+        `Take ${number} from both sides: ${letter} = ${solution + number} ${MINUS} ${number} = ${solution}`);
     } else {
-      add(`Solve ${letter} ${MINUS} ${number} = ${solution}.`, `${letter} = ${solution + number}`);
+      add(`Solve ${letter} ${MINUS} ${number} = ${solution}.`, `${letter} = ${solution + number}`,
+        `Add ${number} to both sides: ${letter} = ${solution} + ${number} = ${solution + number}`);
     }
   }
 
@@ -327,7 +355,8 @@ function makeAlgebraDrill(seed) {
     const letter = swPick(rng, PLAIN_LETTERS);
     const coefficient = swInt(rng, 3, 9);
     const solution = swInt(rng, 4, 15);
-    add(`Solve ${coefficient}${letter} = ${coefficient * solution}.`, `${letter} = ${solution}`);
+    add(`Solve ${coefficient}${letter} = ${coefficient * solution}.`, `${letter} = ${solution}`,
+      `Divide both sides by ${coefficient}: ${letter} = ${coefficient * solution} ÷ ${coefficient} = ${solution}`);
   }
 
   // ---- 18. solve a two-step equation with + -----------------------------
@@ -336,7 +365,8 @@ function makeAlgebraDrill(seed) {
     const coefficient = swInt(rng, 2, 6);
     const solution = swInt(rng, 3, 12);
     const number = swInt(rng, 2, 15);
-    add(`Solve ${coefficient}${letter} + ${number} = ${coefficient * solution + number}.`, `${letter} = ${solution}`);
+    add(`Solve ${coefficient}${letter} + ${number} = ${coefficient * solution + number}.`, `${letter} = ${solution}`,
+      `${coefficient}${letter} = ${coefficient * solution + number} ${MINUS} ${number} = ${coefficient * solution}, so ${letter} = ${coefficient * solution} ÷ ${coefficient} = ${solution}`);
   }
 
   // ---- 19. solve a two-step equation with − -----------------------------
@@ -345,7 +375,8 @@ function makeAlgebraDrill(seed) {
     const coefficient = swInt(rng, 3, 8);
     const solution = swInt(rng, 4, 12);
     const number = swInt(rng, 2, Math.min(15, coefficient * solution - 2));
-    add(`Solve ${coefficient}${letter} ${MINUS} ${number} = ${coefficient * solution - number}.`, `${letter} = ${solution}`);
+    add(`Solve ${coefficient}${letter} ${MINUS} ${number} = ${coefficient * solution - number}.`, `${letter} = ${solution}`,
+      `${coefficient}${letter} = ${coefficient * solution - number} + ${number} = ${coefficient * solution}, so ${letter} = ${coefficient * solution} ÷ ${coefficient} = ${solution}`);
   }
 
   // ---- 20. form an equation from a story, then solve it -----------------
@@ -358,7 +389,8 @@ function makeAlgebraDrill(seed) {
       const number = swInt(rng, 3, 12);
       const solution = swInt(rng, 5, 14);
       add(`${name} thinks of a number, ${letter}. ${name} multiplies it by ${coefficient} and then adds ${number}. The answer is ${coefficient * solution + number}. Find ${letter}.`,
-        `${letter} = ${solution}`);
+        `${letter} = ${solution}`,
+        `${coefficient}${letter} + ${number} = ${coefficient * solution + number}; ${coefficient}${letter} = ${coefficient * solution}, ${letter} = ${coefficient * solution} ÷ ${coefficient} = ${solution}`);
     } else if (kind === "pens and a file") {
       const name = swPick(rng, PUPIL_NAMES);
       const letter = swPick(rng, MONEY_LETTERS);
@@ -366,21 +398,24 @@ function makeAlgebraDrill(seed) {
       const fileCost = swInt(rng, 4, 9);
       const solution = swInt(rng, 2, 6);
       add(`A pen costs $${letter}. ${name} buys ${pens} pens and a file that costs $${fileCost}. ${name} pays $${pens * solution + fileCost} altogether. Find ${letter}.`,
-        `${letter} = ${solution}`);
+        `${letter} = ${solution}`,
+        `${pens}${letter} + ${fileCost} = ${pens * solution + fileCost}; ${pens}${letter} = ${pens * solution}, ${letter} = ${pens * solution} ÷ ${pens} = ${solution}`);
     } else if (kind === "ages") {
       const [child, cousin] = pickTwoNames(rng);
       const letter = swPick(rng, STORY_LETTERS);
       const times = swInt(rng, 2, 4);
       const solution = swInt(rng, 6, 12);
       add(`${child} is ${letter} years old. ${cousin} is ${times} times as old as ${child}. The total of their ages is ${(times + 1) * solution} years. Find ${letter}.`,
-        `${letter} = ${solution}`);
+        `${letter} = ${solution}`,
+        `${letter} + ${times}${letter} = ${times + 1}${letter} = ${(times + 1) * solution}, so ${letter} = ${(times + 1) * solution} ÷ ${times + 1} = ${solution}`);
     } else {
       const letter = swPick(rng, LENGTH_LETTERS);
       const times = swInt(rng, 2, 4);
       const solution = swInt(rng, 3, 9);
       const perimeter = 2 * (times + 1) * solution;
       add(`The breadth of a rectangle is ${letter} cm. Its length is ${times} times its breadth. The perimeter of the rectangle is ${perimeter} cm. Find ${letter}.`,
-        `${letter} = ${solution}`);
+        `${letter} = ${solution}`,
+        `Perimeter = 2 × (${times}${letter} + ${letter}) = ${2 * (times + 1)}${letter} = ${perimeter}, so ${letter} = ${perimeter} ÷ ${2 * (times + 1)} = ${solution}`);
     }
   }
 

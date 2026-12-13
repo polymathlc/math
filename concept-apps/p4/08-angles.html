@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Angles · P4 Maths · Polymath</title>
   <link rel="icon" type="image/png" href="../../assets/app-icons/favicon-32.png">
-  <meta name="description" content="Primary 4 Angles: name angles with letters, measure and draw angles in degrees with a protractor, link quarter, half and complete turns to degrees, and find your way with the 8-point compass.">
+  <meta name="description" content="Primary 4 Angles: name angles with letters such as ∠ABC and ∠x, estimate and sort angles (acute, right, obtuse, reflex), measure and draw angles in degrees with a protractor, and find unknown parts of a right angle.">
   <style>
     /* =====================================================================
        POLYMATH DESIGN TOKENS — Geometry topic, soft purple accent
@@ -728,7 +728,7 @@
       max-width: 100%;
     }
     .segmented-option {
-      min-height: 40px;
+      min-height: 44px;
       min-width: 44px;
       padding: 8px 16px;
       border: none;
@@ -1254,7 +1254,7 @@
 
     /* =====================================================================
        PRIMARY 4 ANGLES — extra pieces for this topic
-       (protractor, name builder, clock dial, compass rose, school map)
+       (protractor, name builder, angle families, sorting, comparing)
        ===================================================================== */
 
     /* --- Sliders (warm-up toy) --- */
@@ -1452,103 +1452,181 @@
     .figure-edge { stroke: #1A1A1A; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; fill: none; }
     .figure-edge.is-arm { stroke: var(--tone-purple-line); stroke-width: 4; }
 
-    /* --- Clock dial (turns) --- */
-    .clock-face { fill: #FFFFFF; stroke: #1A1A1A; stroke-width: 2.4; }
-    .clock-tick { stroke: #8A8A8A; stroke-width: 2; stroke-linecap: round; }
-    .clock-tick.is-quarter { stroke: #1A1A1A; stroke-width: 3; }
-    .clock-number { font-size: 18px; font-weight: 700; fill: #1A1A1A; }
-    .clock-number.is-small { font-size: 13px; fill: #8A8A8A; font-weight: 400; }
-    .clock-hand { stroke: #4527A0; stroke-width: 5; stroke-linecap: round; }
-    .clock-hand-tip { fill: #4527A0; }
-    .clock-hub { fill: #4527A0; }
-    .sweep-fill { fill: var(--tone-purple-fill); opacity: 0.75; }
-    .sweep-fill.is-anticlockwise { fill: var(--tone-blue-fill); }
-    .sweep-arrow { fill: none; stroke: var(--tone-purple-line); stroke-width: 2.4; stroke-linecap: round; }
-    .sweep-arrow.is-anticlockwise { stroke: var(--tone-blue-line); }
-    .sweep-arrowhead { fill: var(--tone-purple-line); }
-    .sweep-arrowhead.is-anticlockwise { fill: var(--tone-blue-line); }
-
-    .turn-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-    .turn-ladder-item {
+    /* --- Angle families (acute / right / obtuse / reflex) --- */
+    .kind-cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 680px;
+      margin: 0 auto var(--space-lg);
+    }
+    .kind-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 12px 8px;
       background: var(--bg-primary);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 8px 4px;
+      box-shadow: var(--shadow-xs);
+      text-align: center;
+      line-height: 1.35;
+    }
+    .kind-card svg { width: 80px; height: 56px; margin-bottom: 4px; }
+    .kind-card strong { font-size: 1.05rem; }
+    .kind-card span { font-size: var(--font-size-sm); color: var(--text-secondary); }
+
+    .kind-ladder { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .kind-step {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 12px;
+      border-radius: var(--radius-full);
+      border: 1.5px solid var(--border-medium);
+      background: var(--bg-primary);
+      font-family: var(--font-family);
+      font-size: var(--font-size-sm);
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background var(--transition-base), border-color var(--transition-base), color var(--transition-base), transform 0.3s var(--spring);
+    }
+    .kind-step:hover { border-color: var(--accent-base); transform: translateY(-1px); }
+    .kind-step:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+    .kind-step.is-active { color: var(--text-primary); transform: scale(1.06); }
+    .kind-step.is-active[data-kind="acute"] { background: var(--tone-green-fill); border-color: var(--tone-green-line); }
+    .kind-step.is-active[data-kind="right"] { background: var(--tone-amber-fill); border-color: var(--tone-amber-line); }
+    .kind-step.is-active[data-kind="obtuse"] { background: var(--tone-blue-fill); border-color: var(--tone-blue-line); }
+    .kind-step.is-active[data-kind="straight"] { background: var(--tone-grey-fill); border-color: var(--tone-grey-line); }
+    .kind-step.is-active[data-kind="reflex"] { background: var(--tone-purple-fill); border-color: var(--tone-purple-line); }
+
+    /* Dashed guides inside a figure: the right-angle line and the straight line */
+    .figure-guide-line { stroke: #B8B8B2; stroke-width: 1.6; stroke-dasharray: 5 5; stroke-linecap: round; fill: none; }
+    .figure-guide-line.is-strong { stroke: var(--tone-amber-line); stroke-width: 2; }
+    .figure-guide-square { fill: none; stroke: #B8B8B2; stroke-width: 1.4; stroke-dasharray: 3 3; }
+    .figure-guide-square.is-strong { stroke: var(--tone-amber-line); stroke-dasharray: none; fill: rgba(255, 224, 178, 0.35); }
+    .figure-guide-label { font-size: 11px; font-weight: 700; fill: #8A8A8A; }
+    .figure-guide-label.is-strong { fill: var(--tone-amber-text); }
+    .figure-other-side { fill: #F3F3F0; stroke: none; }
+    .figure-ghost-arm { stroke: var(--tone-blue-line); stroke-width: 2.6; stroke-dasharray: 7 6; stroke-linecap: round; fill: none; }
+    .figure-ghost-label { font-size: 12px; font-weight: 700; fill: var(--tone-blue-text); paint-order: stroke; stroke: #FFFFFF; stroke-width: 4px; stroke-linejoin: round; }
+    .figure-kind-fill.kind-acute { fill: var(--tone-green-fill); }
+    .figure-kind-fill.kind-right { fill: var(--tone-amber-fill); }
+    .figure-kind-fill.kind-obtuse { fill: var(--tone-blue-fill); }
+    .figure-kind-fill.kind-straight { fill: var(--tone-grey-fill); }
+    .figure-kind-fill.kind-reflex { fill: var(--tone-purple-fill); }
+    .figure-kind-fill { opacity: 0.9; }
+    .figure-kind-arc { fill: none; stroke-width: 2.2; }
+    .figure-kind-arc.kind-acute { stroke: var(--tone-green-line); }
+    .figure-kind-arc.kind-right { stroke: var(--tone-amber-line); }
+    .figure-kind-arc.kind-obtuse { stroke: var(--tone-blue-line); }
+    .figure-kind-arc.kind-straight { stroke: var(--tone-grey-line); }
+    .figure-kind-arc.kind-reflex { stroke: var(--tone-purple-line); }
+    .protractor-arrive { animation: protractorArrive 0.6s ease both; }
+    @keyframes protractorArrive { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* --- Sorting game boxes --- */
+    .sort-bins {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: var(--space-md);
+    }
+    .sort-bin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-height: 64px;
+      padding: 10px 6px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-medium);
+      background: var(--bg-primary);
+      font-family: var(--font-family);
+      color: var(--text-primary);
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+      transition: border-color var(--transition-base), background var(--transition-base), box-shadow var(--transition-base), transform 0.3s var(--spring);
+    }
+    .sort-bin strong { font-size: 1.05rem; }
+    .sort-bin small { font-size: var(--font-size-xs); color: var(--text-secondary); line-height: 1.3; text-align: center; }
+    .sort-bin:hover { border-color: var(--accent-base); background: var(--accent-bg-faint); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+    .sort-bin:active { transform: scale(0.97); }
+    .sort-bin:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+    .sort-bin.is-correct { background: #F1F8E9; border-color: #66BB6A; animation: correctPop 0.35s ease; }
+    .sort-bin.is-wrong { background: #FFF3E0; border-color: #FF8A65; animation: shake 0.4s ease; }
+    .sort-bin:disabled { cursor: default; transform: none; }
+    .sort-bin:disabled:not(.is-correct):not(.is-wrong) { opacity: 0.5; }
+
+    /* --- Two-scale game --- */
+    .scale-choice-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 420px; margin: var(--space-md) auto 0; }
+    .scale-choice {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      min-height: 72px;
+      padding: 8px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-medium);
+      background: var(--bg-primary);
+      font-family: var(--font-family);
+      color: var(--text-primary);
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+      transition: border-color var(--transition-base), background var(--transition-base), transform 0.3s var(--spring);
+    }
+    .scale-choice strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1.3; }
+    .scale-choice small { font-size: var(--font-size-xs); color: var(--text-secondary); }
+    .scale-choice:hover { border-color: var(--accent-base); background: var(--accent-bg-faint); transform: translateY(-1px); }
+    .scale-choice:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+    .scale-choice.is-correct { background: #F1F8E9; border-color: #66BB6A; animation: correctPop 0.35s ease; }
+    .scale-choice.is-wrong { background: #FFF3E0; border-color: #FF8A65; animation: shake 0.4s ease; }
+    .scale-choice:disabled { cursor: default; transform: none; }
+
+    /* --- Estimate, then measure --- */
+    .estimate-stage-label {
       text-align: center;
       font-size: var(--font-size-sm);
-      line-height: 1.4;
-      transition: border-color var(--transition-base), background var(--transition-base), box-shadow var(--transition-base);
-    }
-    .turn-ladder-item strong { display: block; font-size: 1.05rem; color: var(--text-primary); }
-    .turn-ladder-item svg { width: 34px; height: 34px; display: block; margin: 0 auto 4px; }
-    .turn-ladder-item.is-active { border-color: var(--accent-base); background: var(--accent-bg-faint); box-shadow: var(--shadow-sm); }
-
-    /* --- Compass rose --- */
-    .compass-ring { fill: #FFFFFF; stroke: #D4D4CF; stroke-width: 1.6; }
-    .compass-spoke { stroke: #B8B8B2; stroke-width: 1.6; stroke-linecap: round; }
-    .compass-spoke.is-main { stroke: #8A8A8A; stroke-width: 2.2; }
-    .compass-target { cursor: pointer; outline: none; }
-    .compass-target-circle {
-      fill: #FFFFFF;
-      stroke: var(--border-medium);
-      stroke-width: 1.6;
-      transition: fill var(--transition-fast), stroke var(--transition-fast);
-    }
-    .compass-target:hover .compass-target-circle,
-    .compass-target:focus-visible .compass-target-circle { fill: var(--accent-bg); stroke: var(--accent-base); }
-    .compass-target.is-facing .compass-target-circle { fill: var(--accent-light); stroke: var(--accent-dark); stroke-width: 2.4; }
-    .compass-target.is-start .compass-target-circle { fill: #FFF8E1; stroke: #FB8C00; }
-    .compass-target-text { font-size: 15px; font-weight: 700; fill: #1A1A1A; pointer-events: none; }
-    .compass-target-text.is-small { font-size: 13px; }
-    .compass-pointer { fill: var(--accent-dark); stroke: #FFFFFF; stroke-width: 2; stroke-linejoin: round; }
-    .compass-pointer-tail { fill: #D4D4CF; }
-    .compass-hub { fill: #FFFFFF; stroke: var(--accent-dark); stroke-width: 3; }
-
-    /* --- School map (8-point compass on a grid) --- */
-    .map-cell { fill: #FBFBF8; stroke: #ECECE8; stroke-width: 1; }
-    .map-place { cursor: pointer; outline: none; }
-    .map-place-box {
-      fill: #FFFFFF;
-      stroke: #D4D4CF;
-      stroke-width: 1.6;
-      transition: fill var(--transition-fast), stroke var(--transition-fast);
-    }
-    .map-place:hover .map-place-box, .map-place:focus-visible .map-place-box { stroke: var(--accent-base); fill: var(--accent-bg-faint); }
-    .map-place.is-from .map-place-box { fill: #FFF8E1; stroke: #FB8C00; stroke-width: 2.6; }
-    .map-place.is-to .map-place-box { fill: var(--accent-light); stroke: var(--accent-dark); stroke-width: 2.6; }
-    .map-place-icon { font-size: 20px; pointer-events: none; }
-    .map-place-name { font-size: 10.5px; font-weight: 700; fill: #1A1A1A; pointer-events: none; }
-    .map-arrow { stroke: var(--accent-dark); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 6 5; fill: none; }
-    .map-arrowhead { fill: var(--accent-dark); }
-    .map-north { font-size: 13px; font-weight: 700; fill: #1A1A1A; }
-
-    .direction-answer {
-      text-align: center;
-      font-size: 1.15rem;
       font-weight: 700;
-      line-height: 1.5;
-      padding: 12px var(--space-md);
-      border-radius: var(--radius-md);
-      background: var(--bg-primary);
-      border: 1px solid var(--accent-light);
-      min-height: 3.2em;
+      color: var(--accent-deep);
+      margin-bottom: var(--space-sm);
+    }
+    .estimate-hint { text-align: center; font-size: var(--font-size-sm); color: var(--text-secondary); margin-top: 4px; min-height: 1.6em; }
+
+    /* --- Comparing two angles --- */
+    .compare-bars { display: grid; gap: 8px; }
+    .compare-bar-row { display: grid; grid-template-columns: 50px minmax(0, 1fr) 46px; gap: 8px; align-items: center; }
+    .compare-bar-total { font-size: var(--font-size-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .compare-bar-name { font-size: var(--font-size-sm); font-weight: 700; text-align: right; }
+    .compare-bar-row .bar-model-track { height: 34px; border-color: #1A1A1A; }
+    .compare-bar-row .bar-model-part { transition: flex-basis 0.18s ease; }
+    .compare-bar-blank { flex: 1 1 auto; background: var(--bg-primary); border-right: none !important; }
+    .tone-text-purple { color: var(--tone-purple-text); }
+    .tone-text-amber { color: var(--tone-amber-text); }
+
+    @media (max-width: 600px) {
+      .kind-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sort-bins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kind-step { padding: 8px 10px; }
     }
 
-    /* Quiz: tap a direction (choice row of words) */
+    /* Quiz: tap a word (choice row of words) */
     .quiz-choice-row.is-wordy .quiz-choice { min-width: 140px; font-size: var(--font-size-base); }
 
     @media (max-width: 600px) {
       .slider-grid { grid-template-columns: 1fr; }
-      .turn-ladder { grid-template-columns: repeat(2, 1fr); }
       .letter-key { width: 52px; height: 52px; }
       .name-display { font-size: 1.45rem; }
       .name-slot { width: 40px; height: 44px; }
     }
 
     @media print {
-      .letter-pad, .nudge-row, .compass-target-circle { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      .letter-pad, .nudge-row, .sort-bin, .scale-choice, .kind-card { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       .letter-pad, .nudge-row { display: none !important; }
-      .turn-ladder-item, .direction-answer, .compare-verdict { box-shadow: none !important; }
+      .kind-card, .sort-bin, .scale-choice, .compare-verdict { box-shadow: none !important; }
       input[type="range"] { display: none !important; }
       .mini-feedback { display: none !important; }
     }
@@ -1585,7 +1663,7 @@
     <section class="hero">
       <div class="level-pill animate-in">Primary 4 Maths · Topic 8 · Term 2</div>
       <h1 class="page-title animate-in">Angles</h1>
-      <p class="page-subtitle animate-in">Name them, measure them, draw them — and use them to find your way with turns and the compass.</p>
+      <p class="page-subtitle animate-in">Name them, estimate them, measure them and draw them — with a protractor that you can touch.</p>
 
       <nav class="lesson-map animate-in" aria-label="Parts of this lesson">
         <a class="lesson-map-card" href="#sectionNaming">
@@ -1594,10 +1672,20 @@
             <path d="M14 36 H58 M14 36 L46 8" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
             <text x="8" y="42" font-size="10" font-weight="700" fill="#1A1A1A" font-family="Century Gothic, sans-serif">B</text>
             <text x="50" y="10" font-size="10" font-weight="700" fill="#1A1A1A" font-family="Century Gothic, sans-serif">A</text>
-            <text x="56" y="44" font-size="10" font-weight="700" fill="#1A1A1A" font-family="Century Gothic, sans-serif">C</text>
+            <text x="56" y="43" font-size="10" font-weight="700" fill="#1A1A1A" font-family="Century Gothic, sans-serif">C</text>
           </svg>
           Naming angles
-          <small>∠ABC and ∠a</small>
+          <small>∠ABC and ∠x</small>
+        </a>
+        <a class="lesson-map-card" href="#sectionSorting">
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M8 36 L16 36 L16 28 L8 28 Z" fill="#FFE0B2" stroke="#FB8C00" stroke-width="1.2"/>
+            <path d="M8 36 H30 M8 36 V12" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            <path d="M44 30 L52 30 A8 8 0 1 1 38.6 24.3 Z" fill="#D1C4E9"/>
+            <path d="M44 30 H60 M44 30 L33 19" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+          </svg>
+          Estimate &amp; sort
+          <small>acute, obtuse, reflex</small>
         </a>
         <a class="lesson-map-card" href="#sectionMeasuring">
           <svg viewBox="0 0 64 44" aria-hidden="true">
@@ -1617,32 +1705,24 @@
           Drawing
           <small>an angle of given size</small>
         </a>
-        <a class="lesson-map-card" href="#sectionTurns">
+        <a class="lesson-map-card" href="#sectionTogether">
           <svg viewBox="0 0 64 44" aria-hidden="true">
-            <circle cx="32" cy="22" r="18" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
-            <path d="M32 22 L32 4 A18 18 0 0 1 50 22 Z" fill="#D1C4E9"/>
-            <path d="M32 22 L50 22" stroke="#4527A0" stroke-width="3" stroke-linecap="round"/>
+            <path d="M14 38 L34 38 A20 20 0 0 0 31.3 28 Z" fill="#FFE0B2"/>
+            <path d="M14 38 L31.3 28 A20 20 0 0 0 14 18 Z" fill="#D1C4E9"/>
+            <path d="M14 38 H58 M14 38 V6 M14 38 L50 17" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round" fill="none"/>
           </svg>
-          Turns
-          <small>¼ turn = 90°</small>
-        </a>
-        <a class="lesson-map-card" href="#sectionCompass">
-          <svg viewBox="0 0 64 44" aria-hidden="true">
-            <path d="M32 3 L36 22 L32 41 L28 22 Z" fill="#B39DDB"/>
-            <path d="M13 22 L32 18 L51 22 L32 26 Z" fill="#D4D4CF"/>
-            <text x="29" y="12" font-size="8" font-weight="700" fill="#FFFFFF" font-family="Century Gothic, sans-serif">N</text>
-          </svg>
-          8-point compass
-          <small>N, NE, E, SE…</small>
+          Angles together
+          <small>parts of a right angle</small>
         </a>
       </nav>
     </section>
 
     <p class="prose reveal-on-scroll">
-      Open a door, turn a key, swing your arm, steer a bicycle — every time something <strong>turns</strong>,
-      it makes an <em>angle</em>. In this lesson you will learn how to <strong>name</strong> an angle, how to
-      <strong>measure</strong> and <strong>draw</strong> it with a protractor, and how angles describe
-      <strong>turns</strong> and <strong>directions</strong>. Every figure on this page can be touched — play with it!
+      Open a door, open a book, open a pair of scissors — every time two straight edges meet at a point and
+      open apart, they make an <em>angle</em>. In this lesson you will learn how to <strong>name</strong> an angle,
+      how to <strong>estimate</strong> it by comparing it with a right angle, and how to <strong>measure</strong> and
+      <strong>draw</strong> it exactly with a protractor. Then you will put angles together to solve problems.
+      Every figure on this page can be touched — play with it!
     </p>
 
     <!-- =============================================================== -->
@@ -1656,7 +1736,7 @@
         <span class="term" tabindex="0" data-tooltip="The two straight lines that make an angle.">arms</span>, and the point
         where they meet is the
         <span class="term" tabindex="0" data-tooltip="The corner point where the two arms of an angle meet.">vertex</span>.
-        The <strong>size</strong> of an angle tells you how far one arm has <em>turned</em> away from the other.
+        The <strong>size</strong> of an angle tells you how wide the two arms <em>open</em>.
       </p>
 
       <p class="prose reveal-on-scroll">
@@ -1702,8 +1782,8 @@
       <details class="think-box reveal-on-scroll">
         <summary>You stretch the arms of an angle to make them twice as long. What happens to its size?</summary>
         <div class="think-box-answer">
-          <strong>Nothing!</strong> The size of an angle is the amount of <em style="font-style: normal;">turn</em> between
-          its arms. Making the arms longer does not change the turn, so the angle stays the same size.
+          <strong>Nothing!</strong> The size of an angle is how wide its arms <em style="font-style: normal;">open</em>.
+          Making the arms longer does not change the opening, so the angle stays the same size.
         </div>
       </details>
     </section>
@@ -1771,13 +1851,140 @@
     </section>
 
     <!-- =============================================================== -->
-    <!-- SECTION 2 — MEASURING ANGLES                                     -->
+    <!-- SECTION 2 — ESTIMATING AND SORTING ANGLES                        -->
     <!-- =============================================================== -->
-    <section class="lesson-section" id="sectionMeasuring">
-      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">2</span>Measuring angles in degrees</h2>
+    <section class="lesson-section" id="sectionSorting">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">2</span>Estimating and sorting angles</h2>
 
       <p class="prose reveal-on-scroll">
-        We measure angles in <span class="term" tabindex="0" data-tooltip="The unit for the size of an angle. 360 degrees make a complete turn.">degrees</span>,
+        Before you measure an angle, <strong>estimate</strong> it. The best measuring stick for angles is the
+        <span class="term" tabindex="0" data-tooltip="An angle of 90°, like the corner of a square or a page. It is marked with a small square.">right angle</span>
+        — the corner of a square, a page or a door frame. A right angle is <strong>90°</strong>, and two right angles
+        side by side make a <strong>straight angle</strong> of <strong>180°</strong>, which looks like a straight line.
+      </p>
+
+      <p class="prose reveal-on-scroll">
+        Comparing with these two gives every angle a family name:
+      </p>
+
+      <div class="kind-cards reveal-on-scroll">
+        <div class="kind-card">
+          <svg viewBox="0 0 80 56" aria-hidden="true">
+            <path d="M14 44 L36 44 A22 22 0 0 0 30.9 29.9 Z" fill="#C8E6C9"/>
+            <path d="M14 44 H72 M14 44 L56 10" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          </svg>
+          <strong>Acute</strong>
+          <span>less than 90°</span>
+        </div>
+        <div class="kind-card">
+          <svg viewBox="0 0 80 56" aria-hidden="true">
+            <path d="M20 44 H30 V34 H20 Z" fill="#FFE0B2" stroke="#FB8C00" stroke-width="1.4"/>
+            <path d="M20 44 H74 M20 44 V6" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          </svg>
+          <strong>Right</strong>
+          <span>exactly 90°</span>
+        </div>
+        <div class="kind-card">
+          <svg viewBox="0 0 80 56" aria-hidden="true">
+            <path d="M40 44 L62 44 A22 22 0 0 0 24.4 28.4 Z" fill="#BBDEFB"/>
+            <path d="M40 44 H76 M40 44 L10 14" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          </svg>
+          <strong>Obtuse</strong>
+          <span>between 90° and 180°</span>
+        </div>
+        <div class="kind-card">
+          <svg viewBox="0 0 80 56" aria-hidden="true">
+            <path d="M40 30 L58 30 A18 18 0 1 1 27.3 17.3 Z" fill="#D1C4E9"/>
+            <path d="M40 30 H76 M40 30 L16 6" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          </svg>
+          <strong>Reflex</strong>
+          <span>more than 180°</span>
+        </div>
+      </div>
+
+      <div class="widget-block reveal-on-scroll" id="explorerToy">
+        <div class="widget-block-label">Try it · Open the angle all the way</div>
+        <p class="widget-instruction">Drag the <span class="drag-dot-sample" aria-hidden="true"></span> dot round (or tap anywhere
+          on the figure). Watch the angle's family name change as it opens past a right angle and past a straight angle.</p>
+        <div class="toy-layout">
+          <div class="figure-panel">
+            <svg class="figure-svg" id="explorerFigure" viewBox="0 0 320 270" role="img" aria-label="An angle that you can open from 0 degrees to more than 180 degrees"></svg>
+          </div>
+          <div class="toy-side">
+            <div class="readout-row">
+              <div class="readout-card">
+                <div class="label-text">∠ABC</div>
+                <div class="result-big" id="explorerAngleValue">50°</div>
+              </div>
+              <div class="readout-card">
+                <div class="label-text">It is</div>
+                <div class="readout-word" id="explorerKindValue">an acute angle</div>
+              </div>
+            </div>
+            <div class="kind-ladder" id="explorerLadder" role="group" aria-label="Jump to an angle of each kind">
+              <button type="button" class="kind-step" data-explorer-jump="40" data-kind="acute">Acute</button>
+              <button type="button" class="kind-step" data-explorer-jump="90" data-kind="right">Right</button>
+              <button type="button" class="kind-step" data-explorer-jump="130" data-kind="obtuse">Obtuse</button>
+              <button type="button" class="kind-step" data-explorer-jump="180" data-kind="straight">Straight</button>
+              <button type="button" class="kind-step" data-explorer-jump="250" data-kind="reflex">Reflex</button>
+            </div>
+            <div class="nudge-row">
+              <button type="button" class="btn btn-secondary btn-sm" id="explorerMinus" aria-label="Make the angle 1 degree smaller">− 1°</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="explorerPlus" aria-label="Make the angle 1 degree bigger">+ 1°</button>
+            </div>
+          </div>
+        </div>
+        <div class="widget-insight" id="explorerInsight" style="margin-top: 14px;"></div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        Did you see the dashed guides? The <strong>right-angle guide</strong> tells you at a glance whether an angle is
+        acute or obtuse, and the <strong>straight-line guide</strong> tells you whether it has gone past 180° and become
+        reflex. Angles are not always drawn with one arm lying flat, so practise spotting them in any position.
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="sortToy">
+        <div class="widget-block-label">Play · Sort the angles</div>
+        <p class="widget-instruction">Which family does the shaded angle belong to? Tap a box. Eight angles in a round —
+          try to sort them all on your first tap.</p>
+        <div class="picker-header">
+          <div class="streak-badge">Angle <span id="sortRoundCount">1</span> of 8</div>
+          <div class="streak-badge">First-tap score <span id="sortScore">0</span></div>
+        </div>
+        <div class="figure-panel">
+          <svg class="figure-svg" id="sortFigure" viewBox="0 0 320 250" role="img" aria-label="An angle to sort"></svg>
+        </div>
+        <div class="sort-bins" id="sortBins">
+          <button type="button" class="sort-bin" data-sort-kind="acute"><strong>Acute</strong><small>less than 90°</small></button>
+          <button type="button" class="sort-bin" data-sort-kind="right"><strong>Right</strong><small>exactly 90°</small></button>
+          <button type="button" class="sort-bin" data-sort-kind="obtuse"><strong>Obtuse</strong><small>between 90° and 180°</small></button>
+          <button type="button" class="sort-bin" data-sort-kind="reflex"><strong>Reflex</strong><small>more than 180°</small></button>
+        </div>
+        <div class="mini-feedback" id="sortFeedback" aria-live="polite"></div>
+        <div class="button-row" style="margin-top: 12px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="sortGuideButton">Show the right-angle guide</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="sortRestartButton">New round ↻</button>
+        </div>
+      </div>
+
+      <details class="think-box reveal-on-scroll">
+        <summary>Ben says, “This angle has very long arms, so it must be obtuse.” Is he right?</summary>
+        <div class="think-box-answer">
+          <strong>No.</strong> The family of an angle depends only on how wide its arms <em style="font-style: normal;">open</em>,
+          not on how long they are. Compare the opening with the corner of a square: if it is narrower than a right angle,
+          it is acute, however long the arms are.
+        </div>
+      </details>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 3 — MEASURING ANGLES                                     -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionMeasuring">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">3</span>Measuring angles in degrees</h2>
+
+      <p class="prose reveal-on-scroll">
+        We measure angles in <span class="term" tabindex="0" data-tooltip="The unit for the size of an angle. A right angle is 90 degrees.">degrees</span>,
         written with a small circle: <strong>45°</strong> means “45 degrees”. A <strong>right angle</strong> is
         <strong>90°</strong>. To measure an angle we use a
         <span class="term" tabindex="0" data-tooltip="A half-circle ruler for angles, marked from 0° to 180° in two directions.">protractor</span>.
@@ -1792,7 +1999,7 @@
       <ol class="method-steps reveal-on-scroll">
         <li><strong>Estimate first.</strong> Is the angle smaller than a right angle (less than 90°) or bigger (more than 90°)?</li>
         <li>Put the <strong>centre</strong> of the protractor exactly on the <strong>vertex</strong>.</li>
-        <li>Turn the protractor so its <strong>base line</strong> lies along one arm.</li>
+        <li>Move the protractor so its <strong>base line</strong> lies along one arm.</li>
         <li>Find the <strong>0</strong> on that arm. Follow <strong>that</strong> scale round until you reach the other arm, and read the number.</li>
       </ol>
 
@@ -1836,6 +2043,24 @@
         angle must be the number <strong>less than 90</strong>.
       </p>
 
+      <div class="widget-block reveal-on-scroll" id="scaleGameToy">
+        <div class="widget-block-label">Play · Inner or outer? The two-scale game</div>
+        <p class="widget-instruction">The arm crosses <strong>two</strong> numbers. Only one of them is the size of ∠ABC.
+          Look at where arm BC meets the <strong>0</strong>, then tap the right number.</p>
+        <div class="picker-header">
+          <div class="streak-badge">Streak <span id="scaleGameStreak">0</span></div>
+          <div class="streak-badge">Best streak <span id="scaleGameBest">0</span></div>
+        </div>
+        <div class="figure-panel">
+          <svg class="figure-svg is-wide" id="scaleGameFigure" viewBox="0 0 340 215" role="img" aria-label="A protractor on an angle. Choose the right scale."></svg>
+        </div>
+        <div class="scale-choice-row" id="scaleGameChoices"></div>
+        <div class="mini-feedback" id="scaleGameFeedback" aria-live="polite"></div>
+        <div class="button-row" style="margin-top: 12px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="scaleGameNext">Next angle ↻</button>
+        </div>
+      </div>
+
       <div class="widget-block reveal-on-scroll" id="measureToy">
         <div class="widget-block-label">Play · Measure me</div>
         <p class="widget-instruction">Read the protractor and type the size of ∠<span id="measureAngleName">PQR</span>.
@@ -1858,6 +2083,53 @@
         </div>
       </div>
 
+      <p class="prose reveal-on-scroll">
+        Good mathematicians <strong>estimate first and measure second</strong>. An estimate stops you from writing
+        140° for an angle that is plainly narrower than a right angle. Train your eye below: guess the size, then lay
+        the protractor on and find out how close you were.
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="estimateToy">
+        <div class="widget-block-label">Play · Estimate, then measure</div>
+        <div class="estimate-stage-label" id="estimateStageLabel">Step 1 of 2 · Estimate ∠PQR without a protractor</div>
+        <div class="figure-panel">
+          <svg class="figure-svg is-wide" id="estimateFigure" viewBox="0 0 340 215" role="img" aria-label="An angle to estimate and then measure"></svg>
+        </div>
+        <div id="estimateStepOne">
+          <div class="slider-group" style="max-width: 420px; margin: 12px auto 0;">
+            <div class="slider-label"><label for="estimateSlider">My estimate</label><span class="slider-value" id="estimateSliderValue">90°</span></div>
+            <input type="range" id="estimateSlider" min="0" max="180" step="5" value="90">
+          </div>
+          <div class="estimate-hint" id="estimateHint">Is it smaller or bigger than a right angle? Start from there.</div>
+          <div class="button-row" style="margin-top: 8px;">
+            <button type="button" class="btn btn-primary" id="estimateLockButton">Lock in my estimate</button>
+          </div>
+        </div>
+        <div id="estimateStepTwo" hidden>
+          <form class="quiz-answer-row" id="estimateMeasureForm" novalidate>
+            <div class="quiz-input-wrap" id="estimateInputWrap">
+              <input class="quiz-input" id="estimateMeasureInput" type="text" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="Your measurement in degrees" placeholder="?">
+              <span class="quiz-input-unit" aria-hidden="true">°</span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-submit">Check</button>
+          </form>
+        </div>
+        <div class="mini-feedback" id="estimateFeedback" aria-live="polite"></div>
+        <div class="readout-row" style="margin-top: 12px;">
+          <div class="readout-card">
+            <div class="label-text">Angles done</div>
+            <div class="result-big" id="estimateCount">0</div>
+          </div>
+          <div class="readout-card">
+            <div class="label-text">Closest estimate</div>
+            <div class="result-big" id="estimateBest">–</div>
+          </div>
+        </div>
+        <div class="button-row" style="margin-top: 12px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="estimateNewButton">New angle ↻</button>
+        </div>
+      </div>
+
       <details class="think-box reveal-on-scroll">
         <summary>Mei Ling measures a small, narrow angle and gets 140°. What has she probably done?</summary>
         <div class="think-box-answer">
@@ -1868,10 +2140,10 @@
     </section>
 
     <!-- =============================================================== -->
-    <!-- SECTION 3 — DRAWING ANGLES                                       -->
+    <!-- SECTION 4 — DRAWING ANGLES                                       -->
     <!-- =============================================================== -->
     <section class="lesson-section" id="sectionDrawing">
-      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">3</span>Drawing an angle of a given size</h2>
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">4</span>Drawing an angle of a given size</h2>
 
       <p class="prose reveal-on-scroll">
         Drawing an angle is measuring, done backwards. You need a <strong>pencil</strong>, a <strong>ruler</strong> and a
@@ -1937,169 +2209,122 @@
     </section>
 
     <!-- =============================================================== -->
-    <!-- SECTION 4 — TURNS                                                -->
+    <!-- SECTION 5 — PUTTING ANGLES TOGETHER                              -->
     <!-- =============================================================== -->
-    <section class="lesson-section" id="sectionTurns">
-      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">4</span>Turns and degrees</h2>
+    <section class="lesson-section" id="sectionTogether">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">5</span>Putting angles together</h2>
 
       <p class="prose reveal-on-scroll">
-        An angle is a <strong>turn</strong>. If you turn all the way round until you face the same way again, you have made a
-        <strong>complete turn</strong>, and a complete turn is <strong>360°</strong>. Cut that into halves and quarters:
-      </p>
-
-      <div class="turn-ladder reveal-on-scroll" id="turnLadder" style="max-width: 640px; margin: 0 auto var(--space-lg);">
-        <div class="turn-ladder-item" data-turn-ladder="90">
-          <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="#fff" stroke="#1A1A1A" stroke-width="1.6"/><path d="M17 17 L17 3 A14 14 0 0 1 31 17 Z" fill="#B39DDB"/></svg>
-          <strong>¼ turn</strong>90°<br>1 right angle
-        </div>
-        <div class="turn-ladder-item" data-turn-ladder="180">
-          <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="#fff" stroke="#1A1A1A" stroke-width="1.6"/><path d="M17 17 L17 3 A14 14 0 0 1 17 31 Z" fill="#B39DDB"/></svg>
-          <strong>½ turn</strong>180°<br>2 right angles
-        </div>
-        <div class="turn-ladder-item" data-turn-ladder="270">
-          <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="#fff" stroke="#1A1A1A" stroke-width="1.6"/><path d="M17 17 L17 3 A14 14 0 1 1 3 17 Z" fill="#B39DDB"/></svg>
-          <strong>¾ turn</strong>270°<br>3 right angles
-        </div>
-        <div class="turn-ladder-item" data-turn-ladder="360">
-          <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="14" fill="#B39DDB" stroke="#1A1A1A" stroke-width="1.6"/><path d="M17 17 L17 3" stroke="#4527A0" stroke-width="2"/></svg>
-          <strong>complete turn</strong>360°<br>4 right angles
-        </div>
-      </div>
-
-      <p class="prose reveal-on-scroll">
-        Turning the same way as the hands of a clock is called
-        <span class="term" tabindex="0" data-tooltip="Turning the same way as the hands of a clock: 12 → 3 → 6 → 9.">clockwise</span>.
-        Turning the other way is <span class="term" tabindex="0" data-tooltip="Turning the opposite way to the hands of a clock: 12 → 9 → 6 → 3.">anticlockwise</span>.
-        The minute hand of a clock is a great angle-maker: from 12 to 3 it makes a quarter turn.
-      </p>
-
-      <div class="widget-block reveal-on-scroll" id="turnToy">
-        <div class="widget-block-label">Try it · Turn the minute hand</div>
-        <p class="widget-instruction">Choose a turn and a direction, then press <strong>Turn!</strong> Watch where the hand stops.</p>
-        <div class="toy-layout">
-          <div class="figure-panel">
-            <svg class="figure-svg" id="turnFigure" viewBox="0 0 300 300" role="img" aria-label="A clock face with a minute hand"></svg>
-          </div>
-          <div class="toy-side">
-            <div class="segmented" role="group" aria-label="How much to turn" style="align-self: center; flex-wrap: wrap; justify-content: center;">
-              <button type="button" class="segmented-option is-active" data-turn-amount="90">¼</button>
-              <button type="button" class="segmented-option" data-turn-amount="180">½</button>
-              <button type="button" class="segmented-option" data-turn-amount="270">¾</button>
-              <button type="button" class="segmented-option" data-turn-amount="360">whole</button>
-            </div>
-            <div class="segmented" role="group" aria-label="Which way to turn" style="align-self: center;">
-              <button type="button" class="segmented-option is-active" data-turn-direction="clockwise">↻ clockwise</button>
-              <button type="button" class="segmented-option" data-turn-direction="anticlockwise">↺ anticlockwise</button>
-            </div>
-            <div class="button-row">
-              <button type="button" class="btn btn-primary" id="turnGoButton">Turn!</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="turnResetButton">Back to 12</button>
-            </div>
-            <div class="readout-row">
-              <div class="readout-card">
-                <div class="label-text">This turn</div>
-                <div class="result-big" id="turnDegreesValue">0°</div>
-              </div>
-              <div class="readout-card">
-                <div class="label-text">Hand points at</div>
-                <div class="result-big" id="turnPointsAtValue">12</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="widget-insight" id="turnInsight" style="margin-top: 14px;">Press <strong>Turn!</strong> to make a quarter turn clockwise.</div>
-      </div>
-
-      <details class="think-box reveal-on-scroll">
-        <summary>The minute hand turns clockwise from 3 to 9. Is that a quarter turn, a half turn or a three-quarter turn?</summary>
-        <div class="think-box-answer">
-          From 3 to 6 is a quarter turn and from 6 to 9 is another quarter turn, so 3 to 9 is a <strong>half turn = 180°</strong>.
-          It does not matter where the hand starts — count the quarter turns.
-        </div>
-      </details>
-    </section>
-
-    <!-- =============================================================== -->
-    <!-- SECTION 5 — THE 8-POINT COMPASS                                  -->
-    <!-- =============================================================== -->
-    <section class="lesson-section" id="sectionCompass">
-      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">5</span>The 8-point compass</h2>
-
-      <p class="prose reveal-on-scroll">
-        A compass shows directions. The four main ones are <strong>north (N)</strong>, <strong>east (E)</strong>,
-        <strong>south (S)</strong> and <strong>west (W)</strong> — going clockwise, “<em>N</em>ever <em>E</em>at
-        <em>S</em>oggy <em>W</em>affles”. Halfway between them are <strong>north-east (NE)</strong>,
-        <strong>south-east (SE)</strong>, <strong>south-west (SW)</strong> and <strong>north-west (NW)</strong>.
-        North or south always comes first in the name.
+        Many exam questions give you one angle and ask you to work out another. Two ideas solve most of them:
+        <strong>a right angle is 90°</strong>, and angles can be <strong>added and subtracted</strong> just like any other
+        measurement — draw a model if it helps.
       </p>
 
       <div class="rule-card reveal-on-scroll">
-        <div class="rule-card-label">Angles on the compass</div>
-        <div class="rule-card-statement">Next-door directions are <span class="rule-number">45°</span> apart.</div>
-        <div class="rule-card-short">8 directions share a complete turn: 360° ÷ 8 = 45°. So N to E is 2 × 45° = 90°, and N to S is 4 × 45° = 180°.</div>
+        <div class="rule-card-label">Parts of a right angle</div>
+        <div class="rule-card-statement">∠ABD + ∠DBC = <span class="rule-number">90°</span></div>
+        <div class="rule-card-short">When a line BD splits the right angle ABC into two parts, the two parts together make the whole
+          right angle. So if you know one part, the other part is 90° minus it.</div>
       </div>
 
-      <div class="widget-block reveal-on-scroll" id="compassToy">
-        <div class="widget-block-label">Try it · Turn to face a direction</div>
-        <p class="widget-instruction">Tap a direction to turn and face it. Choose <strong>which way</strong> to turn first.
-          Or use the buttons to turn by an exact angle.</p>
+      <div class="widget-block reveal-on-scroll" id="splitToy">
+        <div class="widget-block-label">Try it · Split the right angle</div>
+        <div class="button-row" style="margin-bottom: 12px;">
+          <div class="segmented" role="group" aria-label="Explore or solve">
+            <button type="button" class="segmented-option is-active" data-split-mode="explore">Explore</button>
+            <button type="button" class="segmented-option" data-split-mode="solve">Find the missing part</button>
+          </div>
+        </div>
+        <p class="widget-instruction" id="splitInstruction">Drag the <span class="drag-dot-sample" aria-hidden="true"></span> dot on
+          line BD. The two parts change, but together they always make 90°.</p>
         <div class="toy-layout">
           <div class="figure-panel">
-            <svg class="figure-svg" id="compassFigure" viewBox="0 0 320 320" role="img" aria-label="An 8-point compass with a pointer"></svg>
+            <svg class="figure-svg" id="splitFigure" viewBox="0 0 300 260" role="img" aria-label="A right angle ABC split into two parts by line BD"></svg>
           </div>
           <div class="toy-side">
-            <div class="segmented" role="group" aria-label="Which way to turn when you tap" style="align-self: center; flex-wrap: wrap; justify-content: center;">
-              <button type="button" class="segmented-option is-active" data-compass-way="shorter">shorter way</button>
-              <button type="button" class="segmented-option" data-compass-way="clockwise">↻ clockwise</button>
-              <button type="button" class="segmented-option" data-compass-way="anticlockwise">↺ anticlockwise</button>
-            </div>
-            <div class="stepper-row">
-              <div class="stepper-group">
-                <span class="label-text">Turn by</span>
-                <div class="stepper">
-                  <button type="button" class="stepper-btn" id="compassTurnMinus" aria-label="45 degrees less">−</button>
-                  <div class="stepper-display" id="compassTurnDisplay" aria-live="polite">90°</div>
-                  <button type="button" class="stepper-btn" id="compassTurnPlus" aria-label="45 degrees more">+</button>
-                </div>
+            <div class="bar-model" id="splitBarModel">
+              <div class="bar-model-caption">Model: the right angle</div>
+              <div class="bar-model-track">
+                <div class="bar-model-part tone-purple" id="splitBarTop" style="flex: 0 0 50%;">∠ABD</div>
+                <div class="bar-model-part tone-amber" id="splitBarBottom" style="flex: 0 0 50%;">∠DBC</div>
               </div>
+              <div class="bar-model-brace"></div>
+              <div class="bar-model-total">90°</div>
             </div>
-            <div class="button-row">
-              <button type="button" class="btn btn-secondary btn-sm" id="compassTurnAnticlockwise">↺ Turn anticlockwise</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="compassTurnClockwise">↻ Turn clockwise</button>
-            </div>
-            <div class="readout-card">
-              <div class="label-text">Now facing</div>
-              <div class="readout-word" id="compassFacingValue" style="min-height: 0;">north (N)</div>
+            <div class="equation-display" id="splitEquation"></div>
+            <div id="splitSolveArea" hidden>
+              <form class="quiz-answer-row" id="splitForm" novalidate style="margin-top: 0;">
+                <div class="quiz-input-wrap" id="splitInputWrap">
+                  <input class="quiz-input" id="splitInput" type="text" inputmode="numeric" autocomplete="off" maxlength="8" aria-label="The missing angle in degrees" placeholder="?">
+                  <span class="quiz-input-unit" aria-hidden="true">°</span>
+                </div>
+                <button type="submit" class="btn btn-primary btn-submit">Check</button>
+              </form>
+              <div class="button-row" style="margin-top: 10px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="splitNewButton">New one ↻</button>
+              </div>
             </div>
           </div>
         </div>
-        <div class="widget-insight" id="compassInsight" style="margin-top: 14px;">You are facing <strong>north</strong>. Tap <strong>SE</strong> to see how far you must turn.</div>
+        <div class="mini-feedback" id="splitFeedback" aria-live="polite"></div>
+        <div class="widget-insight" id="splitInsight" style="margin-top: 14px;"></div>
       </div>
 
       <p class="prose reveal-on-scroll">
-        The compass also tells us where one place is <strong>from</strong> another. “The canteen is north-east of the
-        playground” means: stand at the playground, face north-east, and the canteen is straight ahead. Always start
-        from the place after the word <strong>of</strong>.
+        To <strong>compare</strong> two angles, imagine tracing one of them and laying it on top of the other so that the
+        vertices and one pair of arms match. The bit that sticks out is the <strong>difference</strong>.
       </p>
 
-      <div class="widget-block reveal-on-scroll" id="mapToy">
-        <div class="widget-block-label">Explore · The school map</div>
-        <p class="widget-instruction">Tap the place where you <strong>stand</strong> (orange), then tap the place you
-          want to find (purple). North is up.</p>
-        <div class="figure-panel">
-          <svg class="figure-svg" id="mapFigure" viewBox="0 0 330 350" role="img" aria-label="A map of a school on a grid"></svg>
+      <div class="widget-block reveal-on-scroll" id="compareToy">
+        <div class="widget-block-label">Try it · Lay one angle on the other</div>
+        <p class="widget-instruction">Change the two angles. The coral slice shows how much bigger one is than the other, and the
+          model shows the same thing as bars.</p>
+        <div class="stepper-row" style="margin-bottom: 12px;">
+          <div class="stepper-group">
+            <span class="label-text">∠PQR</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" id="comparePqrMinus" aria-label="Make angle PQR 1 degree smaller">−</button>
+              <div class="stepper-display tone-text-purple" id="comparePqrDisplay" aria-live="polite">115°</div>
+              <button type="button" class="stepper-btn" id="comparePqrPlus" aria-label="Make angle PQR 1 degree bigger">+</button>
+            </div>
+          </div>
+          <div class="stepper-group">
+            <span class="label-text">∠XYZ</span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" id="compareXyzMinus" aria-label="Make angle XYZ 1 degree smaller">−</button>
+              <div class="stepper-display tone-text-amber" id="compareXyzDisplay" aria-live="polite">80°</div>
+              <button type="button" class="stepper-btn" id="compareXyzPlus" aria-label="Make angle XYZ 1 degree bigger">+</button>
+            </div>
+          </div>
         </div>
-        <div class="direction-answer" id="mapAnswer" aria-live="polite" style="margin-top: 12px;">Tap a place to stand on.</div>
-        <div class="button-row" style="margin-top: 12px;">
-          <button type="button" class="btn btn-ghost btn-sm" id="mapResetButton">Start again</button>
+        <div class="toy-layout">
+          <div class="figure-panel">
+            <svg class="figure-svg" id="compareFigure" viewBox="0 0 320 200" role="img" aria-label="Angle PQR and angle XYZ laid on top of each other"></svg>
+          </div>
+          <div class="toy-side">
+            <div class="bar-model">
+              <div class="bar-model-caption">Model (each bar on the same 0° to 180° scale)</div>
+              <div class="compare-bars" id="compareBars"></div>
+            </div>
+            <div class="compare-verdict" id="compareVerdict">∠PQR is 35° more than ∠XYZ.</div>
+          </div>
         </div>
+        <div class="widget-insight" id="compareInsight" style="margin-top: 14px;"></div>
       </div>
 
       <details class="think-box reveal-on-scroll">
-        <summary>The library is north of the hall. Is the hall north or south of the library?</summary>
+        <summary>∠PQR is 35° more than ∠XYZ, and ∠XYZ = 48°. Is ∠PQR acute or obtuse?</summary>
         <div class="think-box-answer">
-          <strong>South.</strong> Stand at the library and face the hall — you are facing the opposite way to north,
-          which is south. Swapping the two places always gives the <strong>opposite</strong> direction (a half turn, 180°).
+          ∠PQR = 48° + 35° = <strong>83°</strong>. 83° is less than 90°, so ∠PQR is still <strong>acute</strong> —
+          just 7° short of a right angle.
+        </div>
+      </details>
+
+      <details class="think-box reveal-on-scroll">
+        <summary>A right angle is split into ∠a and ∠b. ∠a is 2 times as big as ∠b. Find ∠b.</summary>
+        <div class="think-box-answer">
+          Draw a model: ∠b is 1 unit and ∠a is 2 units, so the right angle is 3 units. 3 units = 90°, so
+          1 unit = 90° ÷ 3 = <strong>30°</strong>. ∠b = 30° (and ∠a = 60°; check: 60° + 30° = 90°).
         </div>
       </details>
     </section>
@@ -2121,15 +2346,15 @@
           </li>
           <li>
             <strong>Thinking longer arms make a bigger angle.</strong>
-            <span class="mistakes-fix">✓ The size is the amount of turn, not the length of the arms.</span>
+            <span class="mistakes-fix">✓ The size is how wide the arms open, not how long they are.</span>
           </li>
           <li>
-            <strong>Mixing up clockwise and anticlockwise.</strong>
-            <span class="mistakes-fix">✓ Clockwise goes N → NE → E → SE …, the way clock hands move.</span>
+            <strong>Not putting the centre of the protractor exactly on the vertex.</strong> The reading comes out a few degrees wrong.
+            <span class="mistakes-fix">✓ Centre on the vertex, base line along one arm, then read.</span>
           </li>
           <li>
-            <strong>Counting directions instead of gaps.</strong> From N to E is 2 gaps of 45° = 90°, not 3 × 45°.
-            <span class="mistakes-fix">✓ Count the jumps, not the letters you pass.</span>
+            <strong>Taking a part of a right angle away from 180° instead of 90°.</strong>
+            <span class="mistakes-fix">✓ A right angle is 90°: the missing part is 90° minus the part you know.</span>
           </li>
         </ul>
       </div>
@@ -2142,7 +2367,14 @@
               <path d="M14 36 L24 36 A10 10 0 0 0 20.4 28.3 Z" fill="#B39DDB"/>
               <path d="M14 36 H58 M14 36 L46 8" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
             </svg>
-            <span>∠ABC is the angle at <strong>B</strong> — the vertex is the middle letter. ∠a uses one small letter.</span>
+            <span>∠ABC is the angle at <strong>B</strong> — the vertex is the middle letter. ∠x uses one small letter.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 64 44" aria-hidden="true">
+              <path d="M12 38 H20 V30 H12 Z" fill="#FFE0B2" stroke="#FB8C00" stroke-width="1.2"/>
+              <path d="M12 38 H58 M12 38 V6" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            </svg>
+            <span>Compare with a right angle: <strong>acute</strong> &lt; 90° &lt; <strong>obtuse</strong> &lt; 180° &lt; <strong>reflex</strong>.</span>
           </li>
           <li>
             <svg viewBox="0 0 64 44" aria-hidden="true">
@@ -2153,17 +2385,11 @@
           </li>
           <li>
             <svg viewBox="0 0 64 44" aria-hidden="true">
-              <circle cx="32" cy="22" r="18" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="2"/>
-              <path d="M32 22 L32 4 A18 18 0 0 1 50 22 Z" fill="#B39DDB"/>
+              <path d="M14 38 L34 38 A20 20 0 0 0 31.3 28 Z" fill="#FFE0B2"/>
+              <path d="M14 38 L31.3 28 A20 20 0 0 0 14 18 Z" fill="#D1C4E9"/>
+              <path d="M14 38 H58 M14 38 V6 M14 38 L50 17" stroke="#1A1A1A" stroke-width="2.2" stroke-linecap="round" fill="none"/>
             </svg>
-            <span>¼ turn = <strong>90°</strong>, ½ turn = <strong>180°</strong>, ¾ turn = <strong>270°</strong>, complete turn = <strong>360°</strong>.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 64 44" aria-hidden="true">
-              <path d="M32 3 L36 22 L32 41 L28 22 Z" fill="#B39DDB"/>
-              <path d="M13 22 L32 18 L51 22 L32 26 Z" fill="#D4D4CF"/>
-            </svg>
-            <span>The 8 compass directions are <strong>45°</strong> apart: N, NE, E, SE, S, SW, W, NW (clockwise).</span>
+            <span>The parts of a right angle add up to <strong>90°</strong>.</span>
           </li>
         </ul>
       </div>
@@ -2210,12 +2436,12 @@
       return document.getElementById(elementId);
     }
 
-    function clampNumber(value, lowest, highest) {
-      return Math.min(highest, Math.max(lowest, value));
+    function clampNumber(value, smallest, largest) {
+      return Math.min(largest, Math.max(smallest, value));
     }
 
-    function randomInteger(lowest, highest) {
-      return lowest + Math.floor(Math.random() * (highest - lowest + 1));
+    function randomInteger(smallest, largest) {
+      return smallest + Math.floor(Math.random() * (largest - smallest + 1));
     }
 
     function pickRandom(list) {
@@ -2245,11 +2471,11 @@
       return '<span class="angle-chip tone-' + tone + '">' + text + '</span>';
     }
 
-    /* A multiple of 5 between lowest and highest that is not inside any of the "keep out" ranges. */
-    function randomFiveAngle(lowest, highest, keepOutRanges) {
+    /* A multiple of 5 between smallest and largest that is not inside any of the "keep out" ranges. */
+    function randomFiveAngle(smallest, largest, keepOutRanges) {
       var ranges = keepOutRanges || [];
       for (var attempt = 0; attempt < 200; attempt++) {
-        var value = 5 * randomInteger(Math.ceil(lowest / 5), Math.floor(highest / 5));
+        var value = 5 * randomInteger(Math.ceil(smallest / 5), Math.floor(largest / 5));
         var blocked = ranges.some(function (range) { return value >= range[0] && value <= range[1]; });
         if (!blocked) { return value; }
       }
@@ -2356,11 +2582,9 @@
 
     /* ===================================================================
        2. GEOMETRY
-       Two ways of saying where an arm points:
-         • "maths direction": anticlockwise from 3 o'clock (east), the way
-           a protractor counts on its inner scale;
-         • "clock direction" / bearing: clockwise from 12 o'clock (north),
-           the way clock hands and compass turns go.
+       Where an arm points is given as a "maths direction": the angle
+       measured anticlockwise from an arm pointing straight to the right,
+       the way a protractor counts on its inner scale.
        =================================================================== */
 
     function toRadians(degrees) {
@@ -2371,19 +2595,11 @@
       return ((degrees % 360) + 360) % 360;
     }
 
-    /* A point at `radius` from the centre, in a maths direction (anticlockwise from east). */
+    /* A point at `radius` from the centre, in a maths direction (anticlockwise from "pointing right"). */
     function pointAt(centerX, centerY, radius, mathsDirection) {
       return {
         x: roundCoordinate(centerX + radius * Math.cos(toRadians(mathsDirection))),
         y: roundCoordinate(centerY - radius * Math.sin(toRadians(mathsDirection)))
-      };
-    }
-
-    /* A point at `radius` from the centre, in a clock direction (clockwise from 12 o'clock / north). */
-    function pointAtBearing(centerX, centerY, radius, bearing) {
-      return {
-        x: roundCoordinate(centerX + radius * Math.sin(toRadians(bearing))),
-        y: roundCoordinate(centerY - radius * Math.cos(toRadians(bearing)))
       };
     }
 
@@ -2425,49 +2641,6 @@
         return { start: directionTwo, sweep: 360 - sweep };
       }
       return { start: directionOne, sweep: sweep };
-    }
-
-    /* A filled "pie slice" that sweeps from a clock bearing, clockwise (positive) or
-       anticlockwise (negative). Used by the clock and the compass to show a turn. */
-    function bearingSweepMarkup(centerX, centerY, radius, startBearing, signedSweep, extraClass) {
-      var classSuffix = signedSweep < 0 ? " is-anticlockwise" : "";
-      var size = Math.abs(signedSweep);
-      if (size < 0.5) { return ""; }
-      var html = "";
-      if (size >= 359.5) {
-        html += '<circle class="sweep-fill' + classSuffix + '" cx="' + centerX + '" cy="' + centerY + '" r="' + radius + '"/>';
-      } else {
-        var start = pointAtBearing(centerX, centerY, radius, startBearing);
-        var end = pointAtBearing(centerX, centerY, radius, startBearing + signedSweep);
-        html += '<path class="sweep-fill' + classSuffix + '" d="M ' + centerX + " " + centerY + " L " + start.x + " " + start.y +
-          " A " + radius + " " + radius + " 0 " + (size > 180 ? 1 : 0) + " " + (signedSweep > 0 ? 1 : 0) + " " + end.x + " " + end.y + ' Z"/>';
-      }
-      /* The curved arrow just outside the slice, with its head at the finishing end. */
-      var arrowRadius = radius + 9;
-      var drawnSize = Math.min(size, 352);
-      var arrowStart = pointAtBearing(centerX, centerY, arrowRadius, startBearing);
-      var arrowEndBearing = startBearing + (signedSweep > 0 ? drawnSize : -drawnSize);
-      var arrowEnd = pointAtBearing(centerX, centerY, arrowRadius, arrowEndBearing);
-      html += '<path class="sweep-arrow' + classSuffix + (extraClass ? " " + extraClass : "") + '" d="M ' + arrowStart.x + " " + arrowStart.y +
-        " A " + arrowRadius + " " + arrowRadius + " 0 " + (drawnSize > 180 ? 1 : 0) + " " + (signedSweep > 0 ? 1 : 0) + " " + arrowEnd.x + " " + arrowEnd.y + '"/>';
-      if (size >= 12) {
-        /* Tangent direction of travel at the tip, in screen coordinates. */
-        var travel = signedSweep > 0 ? 1 : -1;
-        var tangentX = Math.cos(toRadians(arrowEndBearing)) * travel;
-        var tangentY = Math.sin(toRadians(arrowEndBearing)) * travel;
-        var outwardX = Math.sin(toRadians(arrowEndBearing));
-        var outwardY = -Math.cos(toRadians(arrowEndBearing));
-        var tipX = arrowEnd.x + tangentX * 7;
-        var tipY = arrowEnd.y + tangentY * 7;
-        var backLeftX = arrowEnd.x - tangentX * 3 + outwardX * 6;
-        var backLeftY = arrowEnd.y - tangentY * 3 + outwardY * 6;
-        var backRightX = arrowEnd.x - tangentX * 3 - outwardX * 6;
-        var backRightY = arrowEnd.y - tangentY * 3 - outwardY * 6;
-        html += '<path class="sweep-arrowhead' + classSuffix + '" d="M ' + roundCoordinate(tipX) + " " + roundCoordinate(tipY) +
-          " L " + roundCoordinate(backLeftX) + " " + roundCoordinate(backLeftY) +
-          " L " + roundCoordinate(backRightX) + " " + roundCoordinate(backRightY) + ' Z"/>';
-      }
-      return html;
     }
 
     /* Client (screen) coordinates → the SVG's own viewBox coordinates. */
@@ -2812,7 +2985,7 @@
         var smallerLength = bigger === "m" ? lengthN : lengthM;
         if (!bigger && Math.abs(lengthM - lengthN) > 8) {
           insight.innerHTML = "<strong>Same size, different arms.</strong> Both angles open by " + degreesText(openM) +
-            ". The arms are different lengths, but the <strong>turn</strong> between them is the same.";
+            ". The arms are different lengths, but the <strong>opening</strong> between them is the same.";
         } else if (bigger && biggerLength + 8 < smallerLength) {
           insight.innerHTML = "<strong>Look!</strong> ∠" + bigger + " has the <strong>shorter</strong> arms, yet it is the bigger angle. " +
             "The size of an angle is how far it <strong>opens</strong>, not how long its arms are.";
@@ -3070,11 +3243,11 @@
        =================================================================== */
 
     function rightAngleComparison(angleSize) {
-      if (angleSize === 0) { return "no turn at all"; }
+      if (angleSize === 0) { return "no opening at all"; }
       if (angleSize < 90) { return "smaller than a right angle"; }
       if (angleSize === 90) { return "a right angle"; }
       if (angleSize < 180) { return "bigger than a right angle"; }
-      return "a straight line (2 right angles)";
+      return "a straight angle (180°)";
     }
 
     function setupProtractorToy() {
@@ -3371,448 +3544,957 @@
     }
 
     /* ===================================================================
-       10. TURNS TOY — the minute hand
+       10. ANGLE FAMILIES — shared helpers
+       An angle opens anticlockwise (the maths way) from its base arm.
+         acute    less than 90°
+         right    exactly 90°
+         obtuse   between 90° and 180°
+         straight exactly 180°
+         reflex   more than 180°
        =================================================================== */
 
-    var CLOCK = { centerX: 150, centerY: 150, radius: 118, handLength: 68, sweepRadius: 52 };
+    var ANGLE_KIND_WORDS = {
+      none: "no opening yet",
+      acute: "an acute angle",
+      right: "a right angle",
+      obtuse: "an obtuse angle",
+      straight: "a straight angle",
+      reflex: "a reflex angle"
+    };
 
-    function clockNumberAt(bearing) {
-      var hour = Math.round(normaliseDegrees(bearing) / 30) % 12;
-      return hour === 0 ? 12 : hour;
+    function angleKindOf(size) {
+      if (size <= 0) { return "none"; }
+      if (size < 90) { return "acute"; }
+      if (size === 90) { return "right"; }
+      if (size < 180) { return "obtuse"; }
+      if (size === 180) { return "straight"; }
+      return "reflex";
     }
 
-    /* A clock face with the hand at `handBearing`; sweepStart/sweepSize draw a turn. */
-    function clockMarkup(handBearing, sweepStart, signedSweep, ghostBearing) {
-      var C = CLOCK;
-      var html = '<circle class="clock-face" cx="' + C.centerX + '" cy="' + C.centerY + '" r="' + C.radius + '"/>';
-      for (var hour = 0; hour < 12; hour++) {
-        var bearing = hour * 30;
-        var isQuarter = hour % 3 === 0;
-        var tickOuter = pointAtBearing(C.centerX, C.centerY, C.radius - 4, bearing);
-        var tickInner = pointAtBearing(C.centerX, C.centerY, C.radius - (isQuarter ? 16 : 11), bearing);
-        html += '<line class="clock-tick' + (isQuarter ? " is-quarter" : "") + '" x1="' + tickOuter.x + '" y1="' + tickOuter.y + '" x2="' + tickInner.x + '" y2="' + tickInner.y + '"/>';
-        var numberSpot = pointAtBearing(C.centerX, C.centerY, C.radius - 30, bearing);
-        html += '<text class="clock-number' + (isQuarter ? "" : " is-small") + '" x="' + numberSpot.x + '" y="' + numberSpot.y + '" text-anchor="middle" dominant-baseline="central">' + (hour === 0 ? 12 : hour) + '</text>';
-      }
-      if (signedSweep) {
-        html += bearingSweepMarkup(C.centerX, C.centerY, C.sweepRadius, sweepStart, signedSweep);
-      }
-      if (ghostBearing != null) {
-        var ghostTip = pointAtBearing(C.centerX, C.centerY, C.handLength, ghostBearing);
-        html += '<line x1="' + C.centerX + '" y1="' + C.centerY + '" x2="' + ghostTip.x + '" y2="' + ghostTip.y + '" stroke="#B39DDB" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 6"/>';
-      }
-      var tip = pointAtBearing(C.centerX, C.centerY, C.handLength, handBearing);
-      html += '<line class="clock-hand" x1="' + C.centerX + '" y1="' + C.centerY + '" x2="' + tip.x + '" y2="' + tip.y + '"/>';
-      var headLeft = pointAtBearing(C.centerX, C.centerY, C.handLength - 14, handBearing - 7);
-      var headRight = pointAtBearing(C.centerX, C.centerY, C.handLength - 14, handBearing + 7);
-      var headTip = pointAtBearing(C.centerX, C.centerY, C.handLength + 6, handBearing);
-      html += '<path class="clock-hand-tip" d="M ' + headTip.x + " " + headTip.y + " L " + headLeft.x + " " + headLeft.y + " L " + headRight.x + " " + headRight.y + ' Z"/>';
-      html += '<circle class="clock-hub" cx="' + C.centerX + '" cy="' + C.centerY + '" r="7"/>';
-      return html;
-    }
-
-    var TURN_WORDS = { 90: "quarter turn", 180: "half turn", 270: "three-quarter turn", 360: "complete turn" };
-    var TURN_FRACTIONS = { 90: "¼", 180: "½", 270: "¾", 360: "1 whole" };
-
-    function setupTurnToy() {
-      var svgElement = byId("turnFigure");
-      var insight = byId("turnInsight");
-      var goButton = byId("turnGoButton");
-      var state = { bearing: 0, amount: 90, direction: "clockwise", animating: false, lastSweep: 0, lastStart: 0, total: 0 };
-
-      function draw(handBearing, sweepStart, signedSweep) {
-        svgElement.innerHTML = clockMarkup(handBearing, sweepStart, signedSweep, null);
-      }
-
-      function highlightLadder(amount) {
-        Array.prototype.forEach.call(document.querySelectorAll("[data-turn-ladder]"), function (item) {
-          item.classList.toggle("is-active", Number(item.getAttribute("data-turn-ladder")) === amount);
-        });
-      }
-
-      function finishTurn(startBearing, signedSweep) {
-        state.bearing = normaliseDegrees(startBearing + signedSweep);
-        state.animating = false;
-        state.total += Math.abs(signedSweep);
-        goButton.disabled = false;
-        draw(state.bearing, startBearing, signedSweep);
-        var amount = Math.abs(signedSweep);
-        setTextWithPulse(byId("turnDegreesValue"), degreesText(amount));
-        setTextWithPulse(byId("turnPointsAtValue"), String(clockNumberAt(state.bearing)));
-        highlightLadder(amount);
-        var rightAngles = amount / 90;
-        insight.innerHTML = "A <strong>" + TURN_WORDS[amount] + " " + state.direction + "</strong> = <strong>" + degreesText(amount) + "</strong> = " +
-          rightAngles + " right angle" + (rightAngles > 1 ? "s" : "") + ". The hand moved from <strong>" + clockNumberAt(startBearing) +
-          "</strong> to <strong>" + clockNumberAt(state.bearing) + "</strong>." +
-          (amount === 360 ? " A complete turn brings it back to where it started." : "") +
-          " <span style=\"color: var(--text-tertiary);\">(Turned altogether since the start: " + state.total + "°.)</span>";
-      }
-
-      goButton.addEventListener("click", function () {
-        if (state.animating) { return; }
-        var startBearing = state.bearing;
-        var signedSweep = state.direction === "clockwise" ? state.amount : -state.amount;
-        if (prefersReducedMotion()) { finishTurn(startBearing, signedSweep); return; }
-        state.animating = true;
-        goButton.disabled = true;
-        var duration = 500 + 700 * (state.amount / 360);
-        var startTime = null;
-        function frame(time) {
-          if (startTime === null) { startTime = time; }
-          var progress = Math.min(1, (time - startTime) / duration);
-          var current = signedSweep * easeInOut(progress);
-          draw(startBearing + current, startBearing, current);
-          if (progress < 1) {
-            requestAnimationFrame(frame);
-          } else {
-            finishTurn(startBearing, signedSweep);
-          }
-        }
-        requestAnimationFrame(frame);
-      });
-
-      byId("turnResetButton").addEventListener("click", function () {
-        if (state.animating) { return; }
-        state.bearing = 0;
-        state.total = 0;
-        draw(0, 0, 0);
-        byId("turnDegreesValue").textContent = "0°";
-        byId("turnPointsAtValue").textContent = "12";
-        highlightLadder(-1);
-        insight.innerHTML = "The hand is back at <strong>12</strong>. Choose a turn and press <strong>Turn!</strong>";
-      });
-
-      setupSegmented("#turnToy", "data-turn-amount", function (amount) {
-        state.amount = Number(amount);
-        highlightLadder(state.amount);
-      });
-      setupSegmented("#turnToy", "data-turn-direction", function (direction) {
-        state.direction = direction;
-      });
-
-      Array.prototype.forEach.call(document.querySelectorAll("[data-turn-ladder]"), function (item) {
-        item.addEventListener("click", function () {
-          var amount = Number(item.getAttribute("data-turn-ladder"));
-          var matching = document.querySelector('#turnToy [data-turn-amount="' + amount + '"]');
-          if (matching) { matching.click(); }
-        });
-      });
-
-      draw(0, 0, 0);
-    }
-
-    /* ===================================================================
-       11. THE 8-POINT COMPASS
-       =================================================================== */
-
-    var COMPASS_DIRECTIONS = [
-      { short: "N", long: "north" },
-      { short: "NE", long: "north-east" },
-      { short: "E", long: "east" },
-      { short: "SE", long: "south-east" },
-      { short: "S", long: "south" },
-      { short: "SW", long: "south-west" },
-      { short: "W", long: "west" },
-      { short: "NW", long: "north-west" }
-    ];
-
-    function directionName(index) {
-      var direction = COMPASS_DIRECTIONS[((index % 8) + 8) % 8];
-      return direction.long;
-    }
-
-    function directionNameWithShort(index) {
-      var direction = COMPASS_DIRECTIONS[((index % 8) + 8) % 8];
-      return direction.long + " (" + direction.short + ")";
-    }
-
-    function capitalise(text) {
+    function capitaliseWord(text) {
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
-    /* The directions passed through, one 45° jump at a time: "east, south-east, south". */
-    function jumpList(startIndex, jumps, clockwise) {
-      var names = [];
-      for (var jump = 1; jump <= jumps; jump++) {
-        names.push(directionName(startIndex + (clockwise ? jump : -jump)));
-      }
-      return names.join(", ");
+    /* One sentence that explains why an angle belongs to its family. */
+    function angleKindReason(size) {
+      var kind = angleKindOf(size);
+      if (kind === "acute") { return degreesText(size) + " is less than 90°, so it is smaller than a right angle: <strong>acute</strong>."; }
+      if (kind === "right") { return "It is exactly 90°, the corner of a square: a <strong>right angle</strong>."; }
+      if (kind === "obtuse") { return degreesText(size) + " is more than 90° but less than 180°: <strong>obtuse</strong>."; }
+      if (kind === "straight") { return "It is exactly 180°, a straight line: a <strong>straight angle</strong>."; }
+      if (kind === "reflex") { return degreesText(size) + " is more than 180°, bigger than a straight line: <strong>reflex</strong>."; }
+      return "The arms lie on top of each other.";
     }
 
-    var COMPASS = { centerX: 160, centerY: 160, ringRadius: 104, targetRadius: 134, sweepRadius: 64 };
+    /* SVG for one angle that may open past 180°.
+       options: cx, cy, armLength, baseDirection (maths direction of the base arm),
+                size (0–359), sectorRadius, fillMode ("kind" | "plain"),
+                sectorText (null = none), letters {free, vertex, base} (optional),
+                letterGap (how far beyond the arm ends the letters sit),
+                guides ("none" | "soft" | "strong"), straightGuide (true/false),
+                showOtherSide (shade the smaller angle lightly when the angle is reflex),
+                freeArmClass (extra class for the free arm). */
+    function freeAngleMarkup(options) {
+      var cx = options.cx;
+      var cy = options.cy;
+      var armLength = options.armLength;
+      var base = options.baseDirection || 0;
+      var size = clampNumber(options.size, 0, 359);
+      var sectorRadius = options.sectorRadius || 34;
+      var kind = angleKindOf(size);
+      var html = "";
 
-    /* options: facingBearing, startIndex (marked orange), sweepStart, signedSweep, interactive */
-    function compassMarkup(options) {
-      var C = COMPASS;
-      var html = '<circle class="compass-ring" cx="' + C.centerX + '" cy="' + C.centerY + '" r="' + C.ringRadius + '"/>';
-      for (var index = 0; index < 8; index++) {
-        var spokeEnd = pointAtBearing(C.centerX, C.centerY, index % 2 === 0 ? C.ringRadius : C.ringRadius - 18, index * 45);
-        html += '<line class="compass-spoke' + (index % 2 === 0 ? " is-main" : "") + '" x1="' + C.centerX + '" y1="' + C.centerY + '" x2="' + spokeEnd.x + '" y2="' + spokeEnd.y + '"/>';
+      /* The lightly shaded smaller angle between the same two arms. */
+      if (options.showOtherSide && size > 180) {
+        html += '<path class="figure-other-side" d="' + sectorPath(cx, cy, sectorRadius + 10, base + size, 360 - size) + '"/>';
       }
-      if (options.signedSweep) {
-        html += bearingSweepMarkup(C.centerX, C.centerY, C.sweepRadius, options.sweepStart, options.signedSweep);
+
+      /* Dashed guides from the vertex: the right-angle line (and its little square) and the straight line. */
+      if (options.guides && options.guides !== "none") {
+        var strong = options.guides === "strong" ? " is-strong" : "";
+        var guideEnd = pointAt(cx, cy, armLength * 0.86, base + 90);
+        html += '<line class="figure-guide-line' + strong + '" x1="' + cx + '" y1="' + cy + '" x2="' + guideEnd.x + '" y2="' + guideEnd.y + '"/>';
+        html += '<path class="figure-guide-square' + strong + '" d="' + rightAngleSquarePath(cx, cy, 13, base) + '"/>';
+        var guideLabel = pointAt(cx, cy, armLength * 0.86 + 14, base + 90);
+        html += '<text class="figure-guide-label' + strong + '" x="' + guideLabel.x + '" y="' + guideLabel.y + '" text-anchor="middle" dominant-baseline="central">90°</text>';
+        if (options.straightGuide) {
+          var straightEnd = pointAt(cx, cy, armLength * 0.86, base + 180);
+          html += '<line class="figure-guide-line" x1="' + cx + '" y1="' + cy + '" x2="' + straightEnd.x + '" y2="' + straightEnd.y + '"/>';
+          var straightLabel = pointAt(cx, cy, armLength * 0.86 + 16, base + 180);
+          html += '<text class="figure-guide-label" x="' + straightLabel.x + '" y="' + straightLabel.y + '" text-anchor="middle" dominant-baseline="central">180°</text>';
+        }
       }
-      for (var targetIndex = 0; targetIndex < 8; targetIndex++) {
-        var spot = pointAtBearing(C.centerX, C.centerY, C.targetRadius, targetIndex * 45);
-        var classes = "compass-target";
-        if (options.facingIndex === targetIndex) { classes += " is-facing"; }
-        if (options.startIndex === targetIndex && options.facingIndex !== targetIndex) { classes += " is-start"; }
-        var direction = COMPASS_DIRECTIONS[targetIndex];
-        html += '<g class="' + classes + '" data-compass-index="' + targetIndex + '"' +
-          (options.interactive ? ' tabindex="0" role="button" aria-label="Turn to face ' + direction.long + '"' : "") + '>' +
-          '<circle class="compass-target-circle" cx="' + spot.x + '" cy="' + spot.y + '" r="22"/>' +
-          '<text class="compass-target-text' + (direction.short.length > 1 ? " is-small" : "") + '" x="' + spot.x + '" y="' + spot.y + '" text-anchor="middle" dominant-baseline="central">' + direction.short + '</text></g>';
+
+      /* The angle itself. */
+      if (size > 0) {
+        var fillClass;
+        var arcClass;
+        if (options.fillMode === "kind") {
+          fillClass = "figure-kind-fill kind-" + kind;
+          arcClass = "figure-kind-arc kind-" + kind;
+        } else {
+          fillClass = "figure-angle-fill";
+          arcClass = "figure-angle-arc";
+        }
+        if (size === 90) {
+          html += '<path class="' + fillClass + '" d="' + rightAngleSquarePath(cx, cy, 20, base) + '"/>';
+          html += '<path class="' + arcClass + '" d="' + rightAngleSquarePath(cx, cy, 20, base) + '"/>';
+        } else {
+          html += '<path class="' + fillClass + '" d="' + sectorPath(cx, cy, sectorRadius, base, size) + '"/>';
+          html += '<path class="' + arcClass + '" d="' + arcPath(cx, cy, sectorRadius, base, size) + '"/>';
+        }
       }
-      var rotation = roundCoordinate(options.facingBearing || 0);
-      html += '<g transform="rotate(' + rotation + " " + C.centerX + " " + C.centerY + ')">' +
-        '<path class="compass-pointer-tail" d="M ' + C.centerX + " " + (C.centerY + 46) + " L " + (C.centerX + 11) + " " + C.centerY + " L " + (C.centerX - 11) + " " + C.centerY + ' Z"/>' +
-        '<path class="compass-pointer" d="M ' + C.centerX + " " + (C.centerY - 80) + " L " + (C.centerX + 12) + " " + C.centerY + " L " + (C.centerX - 12) + " " + C.centerY + ' Z"/>' +
-        '</g>';
-      html += '<circle class="compass-hub" cx="' + C.centerX + '" cy="' + C.centerY + '" r="7"/>';
+
+      /* The two arms. */
+      var baseEnd = pointAt(cx, cy, armLength, base);
+      var freeEnd = pointAt(cx, cy, armLength, base + size);
+      html += '<line class="figure-arm" x1="' + cx + '" y1="' + cy + '" x2="' + baseEnd.x + '" y2="' + baseEnd.y + '"/>';
+      html += '<line class="figure-arm is-free' + (options.freeArmClass ? " " + options.freeArmClass : "") + '" x1="' + cx + '" y1="' + cy + '" x2="' + freeEnd.x + '" y2="' + freeEnd.y + '"/>';
+      html += '<circle class="figure-vertex" cx="' + cx + '" cy="' + cy + '" r="3.6"/>';
+
+      /* The size written inside the angle. */
+      if (options.sectorText && size > 0) {
+        var labelRadius = sectorRadius + (size < 35 ? 30 : 20);
+        var labelDirection = base + size / 2;
+        var labelSpot = pointAt(cx, cy, labelRadius, labelDirection);
+        html += '<text class="figure-angle-text" x="' + labelSpot.x + '" y="' + labelSpot.y + '" text-anchor="middle" dominant-baseline="central">' + options.sectorText + '</text>';
+      }
+
+      /* Letters at the ends of the arms, and at the vertex (on the outside of the angle). */
+      if (options.letters) {
+        var letterGap = options.letterGap || 14;
+        var baseLabel = pointAt(cx, cy, armLength + letterGap, base);
+        var freeLabel = pointAt(cx, cy, armLength + letterGap, base + size);
+        var vertexLabel = pointAt(cx, cy, 20, base + size / 2 + 180);
+        html += '<text class="figure-point-label" x="' + baseLabel.x + '" y="' + baseLabel.y + '" text-anchor="middle" dominant-baseline="central">' + options.letters.base + '</text>';
+        html += '<text class="figure-point-label" x="' + freeLabel.x + '" y="' + freeLabel.y + '" text-anchor="middle" dominant-baseline="central">' + options.letters.free + '</text>';
+        html += '<text class="figure-point-label" x="' + vertexLabel.x + '" y="' + vertexLabel.y + '" text-anchor="middle" dominant-baseline="central">' + options.letters.vertex + '</text>';
+      }
       return html;
     }
 
-    function setupCompassToy() {
-      var svgElement = byId("compassFigure");
-      var insight = byId("compassInsight");
-      var state = { facing: 0, previous: null, way: "shorter", turnBy: 90, animating: false, sweepStart: 0, signedSweep: 0 };
+    /* A drag handle for figures that are not protractors. Gives back the handle element. */
+    function makeDragHandle(svgElement, ariaLabel) {
+      var group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      group.setAttribute("class", "drag-handle");
+      group.setAttribute("tabindex", "0");
+      group.setAttribute("role", "slider");
+      group.setAttribute("aria-label", ariaLabel);
+      group.innerHTML = '<circle class="drag-handle-hit" r="24"/><circle class="drag-handle-ring" r="20"/>' +
+        '<circle class="drag-handle-dot" r="11"/><circle class="drag-handle-core" r="3.5"/>';
+      svgElement.appendChild(group);
+      return group;
+    }
 
-      function draw(facingBearing) {
-        svgElement.innerHTML = compassMarkup({
-          facingBearing: facingBearing,
-          facingIndex: state.animating ? null : state.facing,
-          startIndex: state.previous,
-          sweepStart: state.sweepStart,
-          signedSweep: state.signedSweep,
-          interactive: true
+    /* Wire dragging, tapping and arrow keys on a handle that moves round a centre.
+       onDirection(mathsDirection, how) is called with how = "drag" | "tap"; onStep(amount) for keys. */
+    function wireRoundHandle(svgElement, handle, centre, isLocked, onDirection, onStep) {
+      var dragging = false;
+      function directionFromEvent(event) {
+        var localPoint = svgPointFromEvent(svgElement, event);
+        if (!localPoint) { return null; }
+        return normaliseDegrees(Math.atan2(centre.y - localPoint.y, localPoint.x - centre.x) * 180 / Math.PI);
+      }
+      handle.addEventListener("pointerdown", function (event) {
+        if (isLocked()) { return; }
+        event.preventDefault();
+        dragging = true;
+        handle.classList.add("is-dragging");
+        try { handle.setPointerCapture(event.pointerId); } catch (captureError) { /* not essential */ }
+      });
+      handle.addEventListener("pointermove", function (event) {
+        if (!dragging) { return; }
+        var direction = directionFromEvent(event);
+        if (direction !== null) { onDirection(direction, "drag"); }
+      });
+      function endDrag() {
+        dragging = false;
+        handle.classList.remove("is-dragging");
+      }
+      handle.addEventListener("pointerup", endDrag);
+      handle.addEventListener("pointercancel", endDrag);
+      handle.addEventListener("keydown", function (event) {
+        if (isLocked()) { return; }
+        var step = event.shiftKey ? 10 : 1;
+        if (event.key === "ArrowUp" || event.key === "ArrowRight") { event.preventDefault(); onStep(step); }
+        if (event.key === "ArrowDown" || event.key === "ArrowLeft") { event.preventDefault(); onStep(-step); }
+      });
+      svgElement.addEventListener("click", function (event) {
+        if (isLocked() || event.target.closest(".drag-handle")) { return; }
+        var direction = directionFromEvent(event);
+        if (direction !== null) { onDirection(direction, "tap"); }
+      });
+    }
+
+    /* ===================================================================
+       11. ANGLE EXPLORER — open one angle all the way past a straight line
+       =================================================================== */
+
+    function setupExplorerToy() {
+      var svgElement = byId("explorerFigure");
+      var angleValue = byId("explorerAngleValue");
+      var kindValue = byId("explorerKindValue");
+      var insight = byId("explorerInsight");
+      var ladderButtons = document.querySelectorAll("#explorerLadder [data-explorer-jump]");
+      var CENTRE = { x: 160, y: 135 };
+      var ARM = 104;
+      var state = { size: 50 };
+
+      svgElement.innerHTML = '<g class="explorer-scene"></g>';
+      var scene = svgElement.querySelector(".explorer-scene");
+      var handle = makeDragHandle(svgElement, "Free arm of angle ABC");
+
+      function insightFor(size) {
+        var kind = angleKindOf(size);
+        if (kind === "none") {
+          return "The two arms lie on top of each other, so there is <strong>no opening</strong> yet. Drag the dot to open the angle.";
+        }
+        if (kind === "acute") {
+          return angleKindReason(size) + " The free arm has not reached the dashed right-angle guide yet.";
+        }
+        if (kind === "right") {
+          return angleKindReason(size) + " We mark a right angle with a <strong>small square</strong> instead of an arc.";
+        }
+        if (kind === "obtuse") {
+          return angleKindReason(size) + " The free arm is past the right-angle guide but has not reached the straight line.";
+        }
+        if (kind === "straight") {
+          return angleKindReason(size) + " The two arms point in opposite directions — two right angles side by side.";
+        }
+        return angleKindReason(size) + " The same two arms also make a smaller angle (shaded grey). A reflex angle is the <strong>big one</strong>, measured the long way round from BC.";
+      }
+
+      function render() {
+        scene.innerHTML = freeAngleMarkup({
+          cx: CENTRE.x,
+          cy: CENTRE.y,
+          armLength: ARM,
+          baseDirection: 0,
+          size: state.size,
+          sectorRadius: 46,
+          fillMode: "kind",
+          sectorText: state.size > 0 ? degreesText(state.size) : null,
+          letters: { free: "A", vertex: "B", base: "C" },
+          letterGap: 20,
+          guides: "soft",
+          straightGuide: true,
+          showOtherSide: true
+        });
+        var handleSpot = pointAt(CENTRE.x, CENTRE.y, ARM, state.size);
+        handle.setAttribute("transform", "translate(" + handleSpot.x + " " + handleSpot.y + ")");
+        handle.setAttribute("aria-valuenow", String(state.size));
+        handle.setAttribute("aria-valuetext", state.size + " degrees");
+        setTextWithPulse(angleValue, degreesText(state.size));
+        setTextWithPulse(kindValue, ANGLE_KIND_WORDS[angleKindOf(state.size)]);
+        var kind = angleKindOf(state.size);
+        Array.prototype.forEach.call(ladderButtons, function (button) {
+          button.classList.toggle("is-active", button.getAttribute("data-kind") === kind);
+        });
+        insight.innerHTML = insightFor(state.size);
+      }
+
+      function setSize(newSize) {
+        state.size = clampNumber(Math.round(newSize), 0, 359);
+        render();
+      }
+
+      wireRoundHandle(svgElement, handle, CENTRE, function () { return false; }, function (direction, how) {
+        var size = Math.round(direction);
+        if (how === "drag") {
+          /* Do not jump straight across from 359° to 0° (or back) while dragging. */
+          if (Math.abs(size - state.size) > 180) { size = state.size > 180 ? 359 : 0; }
+          /* Snap gently onto a right angle and a straight angle. */
+          if (Math.abs(size - 90) <= 2) { size = 90; }
+          if (Math.abs(size - 180) <= 2) { size = 180; }
+        }
+        setSize(size);
+      }, function (amount) { setSize(state.size + amount); });
+
+      Array.prototype.forEach.call(ladderButtons, function (button) {
+        button.addEventListener("click", function () { setSize(Number(button.getAttribute("data-explorer-jump"))); });
+      });
+      attachRepeatPress(byId("explorerMinus"), function () { setSize(state.size - 1); });
+      attachRepeatPress(byId("explorerPlus"), function () { setSize(state.size + 1); });
+      render();
+    }
+
+    /* ===================================================================
+       12. SORT THE ANGLES — acute, right, obtuse or reflex?
+       =================================================================== */
+
+    function randomSizeOfKind(kind) {
+      if (kind === "acute") { return randomInteger(15, 80); }
+      if (kind === "right") { return 90; }
+      if (kind === "obtuse") { return randomInteger(100, 168); }
+      return randomInteger(195, 335);
+    }
+
+    function setupSortToy() {
+      var svgElement = byId("sortFigure");
+      var feedback = byId("sortFeedback");
+      var roundCountElement = byId("sortRoundCount");
+      var scoreElement = byId("sortScore");
+      var guideButton = byId("sortGuideButton");
+      var bins = document.querySelectorAll("#sortBins [data-sort-kind]");
+      var ROUND_LENGTH = 8;
+      var state = { queue: [], index: 0, score: 0, firstTry: true, solved: false, guide: false, current: null, timer: null };
+
+      function draw() {
+        var current = state.current;
+        svgElement.innerHTML = freeAngleMarkup({
+          cx: 160,
+          cy: 125,
+          armLength: 100,
+          baseDirection: current.base,
+          size: current.size,
+          sectorRadius: 32,
+          fillMode: state.solved ? "kind" : "plain",
+          sectorText: state.solved ? degreesText(current.size) : null,
+          guides: state.guide ? (state.solved ? "soft" : "strong") : "none",
+          straightGuide: state.guide,
+          showOtherSide: state.solved
         });
       }
 
-      function describeTurn(fromIndex, jumps, clockwise) {
-        var degrees = jumps * 45;
-        var toIndex = fromIndex + (clockwise ? jumps : -jumps);
-        var html = "From <strong>" + directionName(fromIndex) + "</strong> you turned <strong>" + degreesText(degrees) + " " +
-          (clockwise ? "clockwise" : "anticlockwise") + "</strong>";
-        if (jumps === 8) {
-          html += " — a complete turn — and you face <strong>" + directionName(toIndex) + "</strong> again.";
-          return html;
-        }
-        html += " (" + jumps + " jump" + (jumps > 1 ? "s" : "") + " of 45°: " + jumpList(fromIndex, jumps, clockwise) + "). " +
-          "Now you face <strong>" + directionName(toIndex) + "</strong>.";
-        var otherWay = 360 - degrees;
-        if (otherWay === degrees) {
-          html += " Turning the other way is also 180° — a half turn is the same size both ways.";
+      function setBinsEnabled(enabled) {
+        Array.prototype.forEach.call(bins, function (bin) {
+          bin.disabled = !enabled;
+          if (enabled) { bin.classList.remove("is-correct", "is-wrong"); }
+        });
+      }
+
+      function showAngle() {
+        state.current = state.queue[state.index];
+        state.firstTry = true;
+        state.solved = false;
+        roundCountElement.textContent = String(state.index + 1);
+        setBinsEnabled(true);
+        hideMiniFeedback(feedback);
+        draw();
+      }
+
+      function startRound() {
+        if (state.timer) { clearTimeout(state.timer); state.timer = null; }
+        var kinds = shuffleList(["acute", "acute", "right", "obtuse", "obtuse", "reflex", "reflex", pickRandom(["acute", "obtuse", "reflex"])]);
+        var lastBase = -1;
+        state.queue = kinds.map(function (kind) {
+          var base;
+          do { base = 15 * randomInteger(0, 23); } while (base === lastBase);
+          lastBase = base;
+          return { kind: kind, size: randomSizeOfKind(kind), base: base };
+        });
+        state.index = 0;
+        state.score = 0;
+        scoreElement.textContent = "0";
+        showAngle();
+      }
+
+      function finishRound() {
+        var message = "<strong>Round finished — " + state.score + " of " + ROUND_LENGTH + " sorted on the first tap.</strong> ";
+        if (state.score === ROUND_LENGTH) {
+          message += "A perfect round!";
+          launchConfetti(40);
+        } else if (state.score >= ROUND_LENGTH - 2) {
+          message += "Very good sorting.";
+          launchConfetti(20);
         } else {
-          html += " The other way round would be " + degreesText(otherWay) + " " + (clockwise ? "anticlockwise" : "clockwise") + ".";
+          message += "Switch on the right-angle guide and play another round.";
         }
+        showMiniFeedback(feedback, "correct", message + " Press <strong>New round</strong> to play again.");
+        setBinsEnabled(false);
+      }
+
+      function choose(bin) {
+        if (state.solved || !state.current) { return; }
+        var chosen = bin.getAttribute("data-sort-kind");
+        var current = state.current;
+        if (chosen === current.kind) {
+          state.solved = true;
+          bin.classList.add("is-correct");
+          setBinsEnabled(false);
+          bin.classList.add("is-correct");
+          if (state.firstTry) {
+            state.score += 1;
+            setTextWithPulse(scoreElement, String(state.score));
+            launchConfetti(10);
+          }
+          draw();
+          showMiniFeedback(feedback, "correct", "<strong>" + (state.firstTry ? "Yes!" : "Got it.") + "</strong> It measures " +
+            degreesText(current.size) + ". " + angleKindReason(current.size));
+          state.timer = setTimeout(function () {
+            state.timer = null;
+            if (state.index < ROUND_LENGTH - 1) {
+              state.index += 1;
+              showAngle();
+            } else {
+              finishRound();
+            }
+          }, 1700);
+          return;
+        }
+        state.firstTry = false;
+        bin.classList.remove("is-wrong");
+        void bin.offsetWidth;
+        bin.classList.add("is-wrong");
+        bin.disabled = true;
+        state.guide = true;
+        guideButton.textContent = "Hide the guides";
+        draw();
+        var hint;
+        if (chosen === "right") {
+          hint = "A right angle fits the corner of a square exactly. Look at the orange dashed guide — does the arm lie on it?";
+        } else if (chosen === "reflex") {
+          hint = "A reflex angle is wider than a straight line. Is the shaded part bigger than half of a circle?";
+        } else if (chosen === "acute") {
+          hint = "An acute angle is narrower than the corner of a square. Does the shaded part fit inside the orange guide?";
+        } else {
+          hint = "An obtuse angle is wider than a right angle but narrower than a straight line. Compare with both guides.";
+        }
+        showMiniFeedback(feedback, "wrong", "<strong>Not " + chosen + ".</strong> " + hint + " Try another box.");
+      }
+
+      Array.prototype.forEach.call(bins, function (bin) {
+        bin.addEventListener("click", function () { choose(bin); });
+      });
+      guideButton.addEventListener("click", function () {
+        state.guide = !state.guide;
+        guideButton.textContent = state.guide ? "Hide the guides" : "Show the right-angle guide";
+        draw();
+      });
+      byId("sortRestartButton").addEventListener("click", startRound);
+      startRound();
+    }
+
+    /* ===================================================================
+       13. INNER OR OUTER? — the two-scale game
+       =================================================================== */
+
+    function setupScaleGameToy() {
+      var svgElement = byId("scaleGameFigure");
+      var choicesElement = byId("scaleGameChoices");
+      var feedback = byId("scaleGameFeedback");
+      var streakElement = byId("scaleGameStreak");
+      var bestElement = byId("scaleGameBest");
+      var state = { angle: 40, baseSide: "right", answered: false, streak: 0, best: 0, lastAngle: null };
+
+      function draw() {
+        svgElement.innerHTML = protractorSceneMarkup({
+          baseSide: state.baseSide,
+          angle: state.angle,
+          highlight: state.answered ? "auto" : "none",
+          showSector: true,
+          sectorText: state.answered ? degreesText(state.angle) : "?"
+        });
+      }
+
+      function innerNumber() {
+        return state.baseSide === "right" ? state.angle : 180 - state.angle;
+      }
+
+      function newRound() {
+        var angle;
+        do {
+          angle = Math.random() < 0.7 ? randomFiveAngle(15, 165, [[85, 95]]) : randomInteger(12, 168);
+        } while (angle === state.lastAngle || Math.abs(angle - 90) < 5);
+        state.lastAngle = angle;
+        state.angle = angle;
+        state.baseSide = Math.random() < 0.5 ? "right" : "left";
+        state.answered = false;
+        var inner = innerNumber();
+        var outer = 180 - inner;
+        choicesElement.innerHTML =
+          '<button type="button" class="scale-choice" data-scale-value="' + inner + '" data-scale-name="inner"><strong>' + inner + '°</strong><small>on the inner scale</small></button>' +
+          '<button type="button" class="scale-choice" data-scale-value="' + outer + '" data-scale-name="outer"><strong>' + outer + '°</strong><small>on the outer scale</small></button>';
+        hideMiniFeedback(feedback);
+        draw();
+      }
+
+      choicesElement.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-scale-value]");
+        if (!button || state.answered) { return; }
+        state.answered = true;
+        var value = Number(button.getAttribute("data-scale-value"));
+        var rightScale = activeScaleFor(state.baseSide);
+        var sizeWord = state.angle < 90 ? "smaller" : "bigger";
+        Array.prototype.forEach.call(choicesElement.children, function (other) {
+          other.disabled = true;
+          if (Number(other.getAttribute("data-scale-value")) === state.angle) { other.classList.add("is-correct"); }
+        });
+        if (value === state.angle) {
+          state.streak += 1;
+          if (state.streak > state.best) {
+            state.best = state.streak;
+            setTextWithPulse(bestElement, String(state.best));
+          }
+          setTextWithPulse(streakElement, String(state.streak));
+          launchConfetti(state.streak % 5 === 0 ? 30 : 10);
+          showMiniFeedback(feedback, "correct", "<strong>Yes — ∠ABC = " + degreesText(state.angle) + ".</strong> BC points " + state.baseSide +
+            " and lies on <strong>0 of the " + rightScale + " scale</strong>. Check: ∠ABC is " + sizeWord + " than a right angle, and " +
+            degreesText(state.angle) + " is " + (state.angle < 90 ? "less" : "more") + " than 90°.");
+        } else {
+          button.classList.add("is-wrong");
+          state.streak = 0;
+          setTextWithPulse(streakElement, "0");
+          showMiniFeedback(feedback, "wrong", "<strong>That is the trap.</strong> BC points " + state.baseSide + ", so its 0 is on the <strong>" +
+            rightScale + " scale</strong> (lit up now). ∠ABC is " + sizeWord + " than a right angle, so it cannot be " + degreesText(value) +
+            ". The size is <strong>" + degreesText(state.angle) + "</strong>.");
+        }
+        draw();
+      });
+
+      byId("scaleGameNext").addEventListener("click", newRound);
+      newRound();
+    }
+
+    /* ===================================================================
+       14. ESTIMATE, THEN MEASURE
+       =================================================================== */
+
+    function setupEstimateToy() {
+      var svgElement = byId("estimateFigure");
+      var stageLabel = byId("estimateStageLabel");
+      var stepOne = byId("estimateStepOne");
+      var stepTwo = byId("estimateStepTwo");
+      var slider = byId("estimateSlider");
+      var sliderValue = byId("estimateSliderValue");
+      var hint = byId("estimateHint");
+      var input = byId("estimateMeasureInput");
+      var inputWrap = byId("estimateInputWrap");
+      var feedback = byId("estimateFeedback");
+      var countElement = byId("estimateCount");
+      var bestElement = byId("estimateBest");
+      var state = { angle: 70, baseSide: "right", letters: { free: "P", vertex: "Q", base: "R" }, stage: 1, estimate: 90, solved: false, tries: 0, count: 0, best: null, lastAngle: null };
+
+      function ghostArmMarkup() {
+        var P = PROTRACTOR;
+        var end = pointAt(P.centerX, P.centerY, P.armLength - 10, freeArmDirection(state.baseSide, state.estimate));
+        return '<line class="figure-ghost-arm" x1="' + P.centerX + '" y1="' + P.centerY + '" x2="' + end.x + '" y2="' + end.y + '"/>';
+      }
+
+      function draw(arriving) {
+        var markup = protractorSceneMarkup({
+          baseSide: state.baseSide,
+          angle: state.angle,
+          letters: state.letters,
+          showProtractor: state.stage === 2,
+          highlight: state.solved ? "auto" : "none",
+          showSector: true,
+          sectorText: state.solved ? degreesText(state.angle) : "?"
+        });
+        svgElement.innerHTML = markup + (state.stage === 2 ? ghostArmMarkup() : "");
+        if (arriving) {
+          var group = svgElement.querySelector(".protractor-group");
+          if (group) { group.classList.add("protractor-arrive"); }
+        }
+      }
+
+      function updateSlider() {
+        state.estimate = Number(slider.value);
+        setTextWithPulse(sliderValue, degreesText(state.estimate));
+        if (state.estimate < 90) {
+          hint.textContent = "You think ∠PQR is smaller than a right angle.";
+        } else if (state.estimate === 90) {
+          hint.textContent = "You think ∠PQR is a right angle. Is it really exactly 90°?";
+        } else {
+          hint.textContent = "You think ∠PQR is bigger than a right angle.";
+        }
+      }
+
+      function newAngle() {
+        var angle;
+        do {
+          angle = randomInteger(14, 166);
+        } while (Math.abs(angle - 90) < 4 || angle === state.lastAngle);
+        state.lastAngle = angle;
+        state.angle = angle;
+        state.baseSide = Math.random() < 0.5 ? "right" : "left";
+        state.stage = 1;
+        state.solved = false;
+        state.tries = 0;
+        slider.value = "90";
+        updateSlider();
+        hint.textContent = "Is it smaller or bigger than a right angle? Start from there.";
+        stageLabel.textContent = "Step 1 of 2 · Estimate ∠PQR without a protractor";
+        stepOne.hidden = false;
+        stepTwo.hidden = true;
+        input.value = "";
+        input.disabled = false;
+        inputWrap.classList.remove("is-correct", "is-wrong", "shake");
+        hideMiniFeedback(feedback);
+        draw(false);
+      }
+
+      function lockEstimate() {
+        state.stage = 2;
+        stageLabel.textContent = "Step 2 of 2 · Measure ∠PQR with the protractor";
+        stepOne.hidden = true;
+        stepTwo.hidden = false;
+        showMiniFeedback(feedback, "note", "Your estimate is the <strong>blue dashed arm</strong> (" + degreesText(state.estimate) +
+          "). Now read the protractor: find the 0 on arm QR and follow that scale round to arm QP.");
+        draw(true);
+        if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+          try { input.focus({ preventScroll: true }); } catch (focusError) { /* not essential */ }
+        }
+      }
+
+      function ratingFor(gap) {
+        if (gap <= 5) { return "Superb estimating!"; }
+        if (gap <= 10) { return "Very good estimating."; }
+        if (gap <= 20) { return "A good estimate."; }
+        return "Next time, compare with a right angle first, then think: about half of it (45°)? A bit more than it?";
+      }
+
+      byId("estimateLockButton").addEventListener("click", lockEstimate);
+      slider.addEventListener("input", updateSlider);
+
+      byId("estimateMeasureForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (state.solved) { newAngle(); return; }
+        var value = parseDegreesInput(input.value);
+        if (value === null) {
+          showMiniFeedback(feedback, "note", "Type a whole number of degrees, for example <strong>65</strong>.");
+          return;
+        }
+        state.tries += 1;
+        inputWrap.classList.remove("is-correct", "is-wrong", "shake");
+        if (value === state.angle) {
+          state.solved = true;
+          var gap = Math.abs(state.estimate - state.angle);
+          state.count += 1;
+          setTextWithPulse(countElement, String(state.count));
+          if (state.best === null || gap < state.best) {
+            state.best = gap;
+            setTextWithPulse(bestElement, gap === 0 ? "spot on" : gap + "° off");
+          }
+          inputWrap.classList.add("is-correct");
+          input.disabled = true;
+          draw(false);
+          showMiniFeedback(feedback, "correct", "<strong>Correct — ∠PQR = " + degreesText(state.angle) + ".</strong> Your estimate was " +
+            degreesText(state.estimate) + ", " + (gap === 0 ? "exactly right" : gap + "° away") + ". " + ratingFor(gap) +
+            " Press <strong>New angle</strong> for another.");
+          launchConfetti(gap <= 10 ? 22 : 10);
+          return;
+        }
+        void inputWrap.offsetWidth;
+        inputWrap.classList.add("is-wrong", "shake");
+        var scaleName = activeScaleFor(state.baseSide);
+        if (value === 180 - state.angle) {
+          showMiniFeedback(feedback, "wrong", "<strong>That is the other scale.</strong> Arm QR is on 0 of the " + scaleName +
+            " scale. Your own estimate (" + degreesText(state.estimate) + ") can help you choose between " + value + " and " + (180 - value) + ".");
+        } else if (state.tries >= 2) {
+          state.solved = false;
+          svgElement.innerHTML = protractorSceneMarkup({
+            baseSide: state.baseSide, angle: state.angle, letters: state.letters, highlight: "auto", showSector: true, sectorText: "?"
+          }) + ghostArmMarkup();
+          showMiniFeedback(feedback, "wrong", "Not yet. Arm QR is on 0 of the <strong>" + scaleName + " scale</strong> — it is lit up now. Count the small marks after the last ten.");
+        } else {
+          showMiniFeedback(feedback, "wrong", "Not yet. Find the <strong>0</strong> on arm QR, then follow that scale round to arm QP. Each small mark is 1°.");
+        }
+        input.select();
+      });
+
+      byId("estimateNewButton").addEventListener("click", newAngle);
+      newAngle();
+    }
+
+    /* ===================================================================
+       15. SPLIT THE RIGHT ANGLE — ∠ABD + ∠DBC = 90°
+       =================================================================== */
+
+    var SPLIT = { vertexX: 62, vertexY: 214, armLength: 182, handleRadius: 150 };
+
+    /* The right angle ABC with line BD inside it. dbc = ∠DBC in degrees (1–89).
+       labels: { abd: text, dbc: text } written in the two parts. */
+    function splitFigureMarkup(dbc, labels) {
+      var S = SPLIT;
+      var cx = S.vertexX;
+      var cy = S.vertexY;
+      var abd = 90 - dbc;
+      var html = "";
+      html += '<g class="figure-sector tone-amber"><path class="figure-sector-fill" d="' + sectorPath(cx, cy, 70, 0, dbc) + '"/>' +
+        '<path class="figure-sector-arc" d="' + arcPath(cx, cy, 70, 0, dbc) + '"/></g>';
+      html += '<g class="figure-sector tone-purple"><path class="figure-sector-fill" d="' + sectorPath(cx, cy, 54, dbc, abd) + '"/>' +
+        '<path class="figure-sector-arc" d="' + arcPath(cx, cy, 54, dbc, abd) + '"/></g>';
+      html += '<path class="figure-guide-square is-strong" d="' + rightAngleSquarePath(cx, cy, 14, 0) + '"/>';
+      var cEnd = pointAt(cx, cy, S.armLength, 0);
+      var aEnd = pointAt(cx, cy, S.armLength, 90);
+      var dEnd = pointAt(cx, cy, S.armLength, dbc);
+      html += '<line class="figure-arm" x1="' + cx + '" y1="' + cy + '" x2="' + cEnd.x + '" y2="' + cEnd.y + '"/>';
+      html += '<line class="figure-arm" x1="' + cx + '" y1="' + cy + '" x2="' + aEnd.x + '" y2="' + aEnd.y + '"/>';
+      html += '<line class="figure-arm is-free" x1="' + cx + '" y1="' + cy + '" x2="' + dEnd.x + '" y2="' + dEnd.y + '"/>';
+      html += '<circle class="figure-vertex" cx="' + cx + '" cy="' + cy + '" r="3.6"/>';
+      /* The two sizes, kept clear of the arms even when a part is thin. */
+      if (labels) {
+        var dbcDirection = clampNumber(dbc / 2, 7, 80);
+        var dbcRadius = dbc < 22 ? 112 : 92;
+        var dbcSpot = pointAt(cx, cy, dbcRadius, dbcDirection);
+        html += '<text class="figure-sector-label tone-amber" x="' + dbcSpot.x + '" y="' + dbcSpot.y + '" text-anchor="middle" dominant-baseline="central">' + labels.dbc + '</text>';
+        var abdDirection = clampNumber(dbc + abd / 2, 10, 84);
+        var abdRadius = abd < 22 ? 112 : 92;
+        var abdSpot = pointAt(cx, cy, abdRadius, abdDirection);
+        html += '<text class="figure-sector-label tone-purple" x="' + abdSpot.x + '" y="' + abdSpot.y + '" text-anchor="middle" dominant-baseline="central">' + labels.abd + '</text>';
+      }
+      html += '<text class="figure-point-label" x="' + (cx - 14) + '" y="' + (cy + 16) + '" text-anchor="middle">B</text>';
+      html += '<text class="figure-point-label" x="' + (cEnd.x + 4) + '" y="' + (cy + 22) + '" text-anchor="middle">C</text>';
+      html += '<text class="figure-point-label" x="' + (aEnd.x - 16) + '" y="' + (aEnd.y + 4) + '" text-anchor="middle" dominant-baseline="central">A</text>';
+      var dLabel = pointAt(cx, cy, S.armLength + 14, dbc);
+      html += '<text class="figure-point-label" x="' + dLabel.x + '" y="' + dLabel.y + '" text-anchor="middle" dominant-baseline="central">D</text>';
+      return html;
+    }
+
+    function setupSplitToy() {
+      var svgElement = byId("splitFigure");
+      var barTop = byId("splitBarTop");
+      var barBottom = byId("splitBarBottom");
+      var equation = byId("splitEquation");
+      var insight = byId("splitInsight");
+      var instruction = byId("splitInstruction");
+      var solveArea = byId("splitSolveArea");
+      var input = byId("splitInput");
+      var inputWrap = byId("splitInputWrap");
+      var feedback = byId("splitFeedback");
+      var CENTRE = { x: SPLIT.vertexX, y: SPLIT.vertexY };
+      var state = { mode: "explore", dbc: 34, known: "dbc", solved: false, tries: 0, solvedCount: 0 };
+
+      svgElement.innerHTML = '<g class="split-scene"></g>';
+      var scene = svgElement.querySelector(".split-scene");
+      var handle = makeDragHandle(svgElement, "Line BD");
+
+      function barText(name, value, share) {
+        return share < 0.2 ? value : name + " " + value;
+      }
+
+      function render() {
+        var abd = 90 - state.dbc;
+        var hidePart = state.mode === "solve" && !state.solved ? (state.known === "dbc" ? "abd" : "dbc") : null;
+        var abdText = hidePart === "abd" ? "?" : degreesText(abd);
+        var dbcText = hidePart === "dbc" ? "?" : degreesText(state.dbc);
+        scene.innerHTML = splitFigureMarkup(state.dbc, { abd: abdText, dbc: dbcText });
+        var handleSpot = pointAt(CENTRE.x, CENTRE.y, SPLIT.handleRadius, state.dbc);
+        handle.setAttribute("transform", "translate(" + handleSpot.x + " " + handleSpot.y + ")");
+        handle.style.display = state.mode === "solve" ? "none" : "";
+        handle.setAttribute("aria-valuenow", String(state.dbc));
+        handle.setAttribute("aria-valuetext", "angle DBC is " + state.dbc + " degrees");
+        barTop.style.flex = "0 0 " + (abd / 90 * 100) + "%";
+        barBottom.style.flex = "0 0 " + (state.dbc / 90 * 100) + "%";
+        barTop.textContent = barText("∠ABD", abdText, abd / 90);
+        barBottom.textContent = barText("∠DBC", dbcText, state.dbc / 90);
+        if (state.mode === "explore") {
+          equation.innerHTML = '<span class="equation-line">∠ABD + ∠DBC = ∠ABC</span>' +
+            '<span class="equation-line">' + abd + '° + ' + state.dbc + '° = <span class="equation-total">90°</span></span>';
+          if (abd === state.dbc) {
+            insight.innerHTML = "BD cuts the right angle exactly in <strong>half</strong>: 90° ÷ 2 = 45° on each side.";
+          } else {
+            insight.innerHTML = "Move BD and watch: when ∠DBC gets bigger, ∠ABD gets smaller by the <strong>same</strong> amount, because together they always make the right angle, <strong>90°</strong>.";
+          }
+        } else {
+          var givenName = state.known === "dbc" ? "∠DBC" : "∠ABD";
+          var givenValue = state.known === "dbc" ? state.dbc : abd;
+          var askedName = state.known === "dbc" ? "∠ABD" : "∠DBC";
+          equation.innerHTML = '<span class="equation-line">∠ABD + ∠DBC = 90°</span>' +
+            '<span class="equation-line">' + (state.known === "dbc" ? abdText + " + " + givenValue + "°" : givenValue + "° + " + dbcText) + ' = 90°</span>';
+          insight.innerHTML = "∠ABC is a right angle and " + givenName + " = <strong>" + degreesText(givenValue) + "</strong>. Find <strong>" + askedName +
+            "</strong>. Solved so far: <strong>" + state.solvedCount + "</strong>.";
+        }
+      }
+
+      function newPuzzle() {
+        var known;
+        do { known = randomInteger(12, 78); } while (known === 45);
+        state.known = Math.random() < 0.5 ? "dbc" : "abd";
+        state.dbc = state.known === "dbc" ? known : 90 - known;
+        state.solved = false;
+        state.tries = 0;
+        input.value = "";
+        input.disabled = false;
+        inputWrap.classList.remove("is-correct", "is-wrong", "shake");
+        hideMiniFeedback(feedback);
+        render();
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        hideMiniFeedback(feedback);
+        solveArea.hidden = mode !== "solve";
+        instruction.innerHTML = mode === "solve"
+          ? "One part is given. Work out the other part, type it in and press <strong>Check</strong>."
+          : 'Drag the <span class="drag-dot-sample" aria-hidden="true"></span> dot on line BD. The two parts change, but together they always make 90°.';
+        if (mode === "solve") { newPuzzle(); } else { render(); }
+      }
+
+      wireRoundHandle(svgElement, handle, CENTRE, function () { return state.mode === "solve"; }, function (direction) {
+        if (direction > 180) { direction = direction >= 270 ? 1 : 89; }
+        state.dbc = clampNumber(Math.round(direction), 1, 89);
+        render();
+      }, function (amount) {
+        state.dbc = clampNumber(state.dbc + amount, 1, 89);
+        render();
+      });
+
+      byId("splitForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (state.solved) { newPuzzle(); return; }
+        var value = parseDegreesInput(input.value);
+        if (value === null) {
+          showMiniFeedback(feedback, "note", "Type a whole number of degrees, for example <strong>56</strong>.");
+          return;
+        }
+        var given = state.known === "dbc" ? state.dbc : 90 - state.dbc;
+        var answer = 90 - given;
+        state.tries += 1;
+        inputWrap.classList.remove("is-correct", "is-wrong", "shake");
+        if (value === answer) {
+          state.solved = true;
+          state.solvedCount += 1;
+          inputWrap.classList.add("is-correct");
+          input.disabled = true;
+          render();
+          showMiniFeedback(feedback, "correct", "<strong>Correct!</strong> 90° − " + given + "° = <strong>" + answer + "°</strong>. Check: " +
+            answer + "° + " + given + "° = 90°. Press <strong>New one</strong> for another.");
+          launchConfetti(16);
+          return;
+        }
+        void inputWrap.offsetWidth;
+        inputWrap.classList.add("is-wrong", "shake");
+        if (value === 180 - given) {
+          showMiniFeedback(feedback, "wrong", "You took " + given + "° away from <strong>180°</strong>. The whole angle ABC is a <strong>right angle</strong>, so take it away from 90°.");
+        } else if (value === given) {
+          showMiniFeedback(feedback, "wrong", "That is the part you were <strong>given</strong>. The other part is what is left of the 90°.");
+        } else if (state.tries >= 2) {
+          showMiniFeedback(feedback, "wrong", "Not yet. Look at the model: the whole bar is 90° and one part is " + given + "°. Work out 90° − " + given + "°.");
+        } else {
+          showMiniFeedback(feedback, "wrong", "Not yet. The two parts must add up to 90°. Check your subtraction.");
+        }
+        input.select();
+      });
+
+      byId("splitNewButton").addEventListener("click", newPuzzle);
+      setupSegmented("#splitToy", "data-split-mode", setMode);
+      render();
+    }
+
+    /* ===================================================================
+       16. LAY ONE ANGLE ON THE OTHER — comparing ∠PQR and ∠XYZ
+       =================================================================== */
+
+    function setupCompareToy() {
+      var svgElement = byId("compareFigure");
+      var barsElement = byId("compareBars");
+      var verdict = byId("compareVerdict");
+      var insight = byId("compareInsight");
+      var state = { pqr: 115, xyz: 80 };
+      var CX = 160;
+      var CY = 172;
+      var ARM = 132;
+
+      /* One bar of the comparison model: the shared part, the extra part (coral) and the
+         rest of the 0°–180° scale left blank, with the angle's total written at the end. */
+      function barRow(name, toneClass, sharedPart, extra) {
+        var total = sharedPart + extra;
+        var html = '<div class="compare-bar-row"><span class="compare-bar-name ' + (toneClass === "tone-purple" ? "tone-text-purple" : "tone-text-amber") + '">' + name + '</span>' +
+          '<div class="bar-model-track">';
+        html += '<div class="bar-model-part ' + toneClass + '" style="flex: 0 0 ' + (sharedPart / 180 * 100) + '%;"></div>';
+        if (extra > 0) {
+          html += '<div class="bar-model-part tone-coral" style="flex: 0 0 ' + (extra / 180 * 100) + '%;">' + (extra / 180 >= 0.15 ? "+" + extra + "°" : "") + '</div>';
+        }
+        html += '<div class="bar-model-part compare-bar-blank"></div></div>' +
+          '<span class="compare-bar-total ' + (toneClass === "tone-purple" ? "tone-text-purple" : "tone-text-amber") + '">' + degreesText(total) + '</span></div>';
         return html;
       }
 
-      function turn(jumps, clockwise) {
-        if (state.animating || jumps === 0) { return; }
-        var fromIndex = state.facing;
-        var startBearing = fromIndex * 45;
-        var signedSweep = (clockwise ? 1 : -1) * jumps * 45;
-        state.previous = fromIndex;
-        state.sweepStart = startBearing;
-
-        function finish() {
-          state.animating = false;
-          state.facing = (((fromIndex + (clockwise ? jumps : -jumps)) % 8) + 8) % 8;
-          state.signedSweep = signedSweep;
-          draw(state.facing * 45);
-          setTextWithPulse(byId("compassFacingValue"), directionNameWithShort(state.facing));
-          insight.innerHTML = describeTurn(fromIndex, jumps, clockwise);
-        }
-
-        if (prefersReducedMotion()) { finish(); return; }
-        state.animating = true;
-        var duration = 450 + 650 * (jumps / 8);
-        var startTime = null;
-        function frame(time) {
-          if (startTime === null) { startTime = time; }
-          var progress = Math.min(1, (time - startTime) / duration);
-          var current = signedSweep * easeInOut(progress);
-          state.signedSweep = current;
-          draw(startBearing + current);
-          if (progress < 1) { requestAnimationFrame(frame); } else { finish(); }
-        }
-        requestAnimationFrame(frame);
-      }
-
-      function faceDirection(targetIndex) {
-        if (state.animating) { return; }
-        var clockwiseJumps = ((targetIndex - state.facing) % 8 + 8) % 8;
-        if (clockwiseJumps === 0) {
-          insight.innerHTML = "You are already facing <strong>" + directionName(targetIndex) + "</strong>. Tap a different direction.";
-          return;
-        }
-        if (state.way === "clockwise") { turn(clockwiseJumps, true); return; }
-        if (state.way === "anticlockwise") { turn(8 - clockwiseJumps, false); return; }
-        if (clockwiseJumps <= 4) { turn(clockwiseJumps, true); } else { turn(8 - clockwiseJumps, false); }
-      }
-
-      svgElement.addEventListener("click", function (event) {
-        var target = event.target.closest("[data-compass-index]");
-        if (target) { faceDirection(Number(target.getAttribute("data-compass-index"))); }
-      });
-      svgElement.addEventListener("keydown", function (event) {
-        if (event.key !== "Enter" && event.key !== " ") { return; }
-        var target = event.target.closest("[data-compass-index]");
-        if (target) {
-          event.preventDefault();
-          faceDirection(Number(target.getAttribute("data-compass-index")));
-        }
-      });
-
-      setupSegmented("#compassToy", "data-compass-way", function (way) { state.way = way; });
-
-      function changeTurnBy(amount) {
-        state.turnBy = clampNumber(state.turnBy + amount, 45, 360);
-        setTextWithPulse(byId("compassTurnDisplay"), degreesText(state.turnBy));
-      }
-      attachRepeatPress(byId("compassTurnMinus"), function () { changeTurnBy(-45); });
-      attachRepeatPress(byId("compassTurnPlus"), function () { changeTurnBy(45); });
-      byId("compassTurnClockwise").addEventListener("click", function () { turn(state.turnBy / 45, true); });
-      byId("compassTurnAnticlockwise").addEventListener("click", function () { turn(state.turnBy / 45, false); });
-
-      draw(0);
-    }
-
-    /* ===================================================================
-       12. THE SCHOOL MAP — where is one place FROM another?
-       =================================================================== */
-
-    var MAP = { offsetX: 15, offsetY: 35, cell: 60 };
-    var MAP_PLACES = [
-      { name: "Gate", col: 0, row: 0 },
-      { name: "Library", col: 2, row: 0 },
-      { name: "Canteen", col: 4, row: 0 },
-      { name: "Office", col: 1, row: 1 },
-      { name: "Field", col: 0, row: 2 },
-      { name: "Court", col: 2, row: 2 },
-      { name: "Hall", col: 4, row: 2 },
-      { name: "Shop", col: 3, row: 3 },
-      { name: "Car park", col: 0, row: 4 },
-      { name: "Pool", col: 2, row: 4 },
-      { name: "Garden", col: 4, row: 4 }
-    ];
-
-    function mapCentre(place) {
-      return { x: MAP.offsetX + MAP.cell * place.col + MAP.cell / 2, y: MAP.offsetY + MAP.cell * place.row + MAP.cell / 2 };
-    }
-
-    /* Direction of `to` FROM `from`: { exact: true, index } or { exact: false, lower, upper }. */
-    function mapDirection(from, to) {
-      var east = to.col - from.col;
-      var north = from.row - to.row;
-      var bearing = normaliseDegrees(Math.atan2(east, north) * 180 / Math.PI);
-      var exact = east === 0 || north === 0 || Math.abs(east) === Math.abs(north);
-      if (exact) { return { exact: true, index: Math.round(bearing / 45) % 8 }; }
-      var lower = Math.floor(bearing / 45);
-      return { exact: false, lower: lower % 8, upper: (lower + 1) % 8 };
-    }
-
-    function setupMapToy() {
-      var svgElement = byId("mapFigure");
-      var answer = byId("mapAnswer");
-      var state = { from: null, to: null };
-
-      function draw() {
+      function render() {
+        var pqr = state.pqr;
+        var xyz = state.xyz;
+        var small = Math.min(pqr, xyz);
+        var big = Math.max(pqr, xyz);
+        var gap = big - small;
         var html = "";
-        html += '<text class="map-north" x="165" y="16" text-anchor="middle">N</text>';
-        html += '<path d="M 165 20 L 170 31 L 160 31 Z" fill="#1A1A1A"/>';
-        for (var row = 0; row < 5; row++) {
-          for (var col = 0; col < 5; col++) {
-            html += '<rect class="map-cell" x="' + (MAP.offsetX + col * MAP.cell) + '" y="' + (MAP.offsetY + row * MAP.cell) + '" width="' + MAP.cell + '" height="' + MAP.cell + '"/>';
-          }
+        /* The overlap (the smaller angle) and the difference slice. */
+        html += '<g class="figure-sector ' + (pqr <= xyz ? "tone-purple" : "tone-amber") + '"><path class="figure-sector-fill" d="' + sectorPath(CX, CY, 58, 0, small) + '"/></g>';
+        if (gap > 0) {
+          html += '<g class="figure-sector tone-coral"><path class="figure-sector-fill" d="' + sectorPath(CX, CY, 58, small, gap) + '"/>' +
+            '<path class="figure-sector-arc" d="' + arcPath(CX, CY, 58, small, gap) + '"/></g>';
         }
-        if (state.from !== null && state.to !== null) {
-          var fromCentre = mapCentre(MAP_PLACES[state.from]);
-          var toCentre = mapCentre(MAP_PLACES[state.to]);
-          var length = Math.hypot(toCentre.x - fromCentre.x, toCentre.y - fromCentre.y);
-          var unitX = (toCentre.x - fromCentre.x) / length;
-          var unitY = (toCentre.y - fromCentre.y) / length;
-          var startX = fromCentre.x + unitX * 28;
-          var startY = fromCentre.y + unitY * 28;
-          var endX = toCentre.x - unitX * 32;
-          var endY = toCentre.y - unitY * 32;
-          html += '<line class="map-arrow" x1="' + roundCoordinate(startX) + '" y1="' + roundCoordinate(startY) + '" x2="' + roundCoordinate(endX) + '" y2="' + roundCoordinate(endY) + '"/>';
-          var headTipX = endX + unitX * 6;
-          var headTipY = endY + unitY * 6;
-          html += '<path class="map-arrowhead" d="M ' + roundCoordinate(headTipX) + " " + roundCoordinate(headTipY) +
-            " L " + roundCoordinate(endX - unitX * 6 - unitY * 7) + " " + roundCoordinate(endY - unitY * 6 + unitX * 7) +
-            " L " + roundCoordinate(endX - unitX * 6 + unitY * 7) + " " + roundCoordinate(endY - unitY * 6 - unitX * 7) + ' Z"/>';
+        /* The two arcs, one for each angle. */
+        html += '<g class="figure-sector tone-purple"><path class="figure-sector-arc" d="' + arcPath(CX, CY, 74, 0, pqr) + '"/></g>';
+        html += '<g class="figure-sector tone-amber"><path class="figure-sector-arc" d="' + arcPath(CX, CY, 44, 0, xyz) + '"/></g>';
+        /* Shared base arm, then the two free arms. */
+        var baseEnd = pointAt(CX, CY, ARM, 0);
+        var pEnd = pointAt(CX, CY, ARM, pqr);
+        var xEnd = pointAt(CX, CY, ARM - 14, xyz);
+        html += '<line class="figure-arm" x1="' + CX + '" y1="' + CY + '" x2="' + baseEnd.x + '" y2="' + baseEnd.y + '"/>';
+        html += '<line class="figure-arm" style="stroke: var(--tone-purple-line);" x1="' + CX + '" y1="' + CY + '" x2="' + pEnd.x + '" y2="' + pEnd.y + '"/>';
+        html += '<line class="figure-arm" style="stroke: var(--tone-amber-line); stroke-dasharray: 8 6;" x1="' + CX + '" y1="' + CY + '" x2="' + xEnd.x + '" y2="' + xEnd.y + '"/>';
+        html += '<circle class="figure-vertex" cx="' + CX + '" cy="' + CY + '" r="3.6"/>';
+        if (gap > 0) {
+          var gapSpot = pointAt(CX, CY, gap < 16 ? 98 : 88, small + gap / 2);
+          html += '<text class="figure-sector-label tone-coral" x="' + gapSpot.x + '" y="' + gapSpot.y + '" text-anchor="middle" dominant-baseline="central">' + gap + '°</text>';
         }
-        MAP_PLACES.forEach(function (place, index) {
-          var centre = mapCentre(place);
-          var classes = "map-place" + (index === state.from ? " is-from" : "") + (index === state.to ? " is-to" : "");
-          html += '<g class="' + classes + '" data-map-index="' + index + '" tabindex="0" role="button" aria-label="' + place.name + '">' +
-            '<rect class="map-place-box" x="' + (centre.x - 27) + '" y="' + (centre.y - 22) + '" width="54" height="44" rx="10"/>' +
-            '<text class="map-place-name" x="' + centre.x + '" y="' + centre.y + '" text-anchor="middle" dominant-baseline="central">' + place.name + '</text></g>';
-        });
+        var pLabel = pointAt(CX, CY, ARM + 14, pqr);
+        var xLabel = pointAt(CX, CY, ARM, xyz);
+        var labelsTooClose = Math.abs(pqr - xyz) < 9;
+        html += '<text class="figure-point-label" style="fill: var(--tone-purple-text);" x="' + pLabel.x + '" y="' + pLabel.y + '" text-anchor="middle" dominant-baseline="central">P</text>';
+        if (!labelsTooClose) {
+          html += '<text class="figure-point-label" style="fill: var(--tone-amber-text);" x="' + xLabel.x + '" y="' + xLabel.y + '" text-anchor="middle" dominant-baseline="central">X</text>';
+        }
+        html += '<text class="figure-centre-label" x="' + CX + '" y="' + (CY + 20) + '" text-anchor="middle">Q and Y</text>';
+        html += '<text class="figure-centre-label" x="' + (baseEnd.x - 6) + '" y="' + (CY + 20) + '" text-anchor="middle">R and Z</text>';
         svgElement.innerHTML = html;
-      }
 
-      function explain() {
-        if (state.from === null) {
-          answer.innerHTML = "Tap a place to <strong>stand</strong> on.";
+        setTextWithPulse(byId("comparePqrDisplay"), degreesText(pqr));
+        setTextWithPulse(byId("compareXyzDisplay"), degreesText(xyz));
+        barsElement.innerHTML = barRow("∠PQR", "tone-purple", pqr <= xyz ? pqr : xyz, pqr > xyz ? gap : 0) +
+          barRow("∠XYZ", "tone-amber", xyz <= pqr ? xyz : pqr, xyz > pqr ? gap : 0);
+        if (gap === 0) {
+          setTextWithPulse(verdict, "∠PQR and ∠XYZ are the same size.");
+          insight.innerHTML = "The free arms lie on top of each other, so there is <strong>no difference</strong>: both angles are " + degreesText(pqr) + ".";
           return;
         }
-        var from = MAP_PLACES[state.from];
-        if (state.to === null) {
-          answer.innerHTML = "You are standing at the <strong>" + from.name + "</strong>. Now tap the place you want to find.";
-          return;
-        }
-        var to = MAP_PLACES[state.to];
-        var result = mapDirection(from, to);
-        if (result.exact) {
-          answer.innerHTML = "The <strong>" + to.name + "</strong> is <strong>" + directionName(result.index) + "</strong> of the " + from.name + ".";
-        } else {
-          answer.innerHTML = "The " + to.name + " is <strong>not exactly</strong> on one of the 8 directions from the " + from.name +
-            ". It is between <strong>" + directionName(result.lower) + "</strong> and <strong>" + directionName(result.upper) + "</strong>.";
-        }
-        pulseElement(answer);
+        var bigName = pqr > xyz ? "∠PQR" : "∠XYZ";
+        var smallName = pqr > xyz ? "∠XYZ" : "∠PQR";
+        setTextWithPulse(verdict, bigName + " is " + gap + "° more than " + smallName + ".");
+        insight.innerHTML = "Difference = " + bigName + " − " + smallName + " = " + big + "° − " + small + "° = <strong>" + gap + "°</strong>. " +
+          "You can also say " + smallName + " is " + gap + "° <strong>less</strong> than " + bigName + ". " +
+          "(∠PQR is " + ANGLE_KIND_WORDS[angleKindOf(pqr)] + "; ∠XYZ is " + ANGLE_KIND_WORDS[angleKindOf(xyz)] + ".)";
       }
 
-      function choose(index) {
-        if (state.from === null) {
-          state.from = index;
-        } else if (index === state.from) {
-          state.from = null;
-          state.to = null;
-        } else {
-          state.to = index;
-        }
-        draw();
-        explain();
+      function change(which, amount) {
+        state[which] = clampNumber(state[which] + amount, 5, 175);
+        render();
       }
 
-      svgElement.addEventListener("click", function (event) {
-        var place = event.target.closest("[data-map-index]");
-        if (place) { choose(Number(place.getAttribute("data-map-index"))); }
-      });
-      svgElement.addEventListener("keydown", function (event) {
-        if (event.key !== "Enter" && event.key !== " ") { return; }
-        var place = event.target.closest("[data-map-index]");
-        if (place) {
-          event.preventDefault();
-          choose(Number(place.getAttribute("data-map-index")));
-        }
-      });
-      byId("mapResetButton").addEventListener("click", function () {
-        state.from = null;
-        state.to = null;
-        draw();
-        explain();
-      });
-      draw();
-      explain();
+      attachRepeatPress(byId("comparePqrMinus"), function () { change("pqr", -1); });
+      attachRepeatPress(byId("comparePqrPlus"), function () { change("pqr", 1); });
+      attachRepeatPress(byId("compareXyzMinus"), function () { change("xyz", -1); });
+      attachRepeatPress(byId("compareXyzPlus"), function () { change("xyz", 1); });
+      render();
     }
 
+    /* Two separate angles side by side, for the quiz: each { opening, tone, letters, text }. */
+    function pairOfAnglesMarkup(left, right) {
+      function oneAngle(vertexX, vertexY, angle) {
+        var armLength = 82;
+        var html = '<g class="figure-sector tone-' + angle.tone + '"><path class="figure-sector-fill" d="' + sectorPath(vertexX, vertexY, 26, 0, angle.opening) + '"/>' +
+          '<path class="figure-sector-arc" d="' + arcPath(vertexX, vertexY, 26, 0, angle.opening) + '"/></g>';
+        var baseEnd = pointAt(vertexX, vertexY, armLength, 0);
+        var freeEnd = pointAt(vertexX, vertexY, armLength, angle.opening);
+        html += '<line class="figure-arm" x1="' + vertexX + '" y1="' + vertexY + '" x2="' + baseEnd.x + '" y2="' + baseEnd.y + '"/>';
+        html += '<line class="figure-arm" x1="' + vertexX + '" y1="' + vertexY + '" x2="' + freeEnd.x + '" y2="' + freeEnd.y + '"/>';
+        html += '<circle class="figure-vertex" cx="' + vertexX + '" cy="' + vertexY + '" r="3.4"/>';
+        var textSpot = pointAt(vertexX, vertexY, angle.opening < 40 ? 50 : 42, Math.max(angle.opening / 2, 12));
+        html += '<text class="figure-sector-label tone-' + angle.tone + '" x="' + textSpot.x + '" y="' + textSpot.y + '" text-anchor="middle" dominant-baseline="central">' + angle.text + '</text>';
+        var freeLabel = pointAt(vertexX, vertexY, armLength + 12, angle.opening);
+        html += '<text class="figure-point-label" x="' + freeLabel.x + '" y="' + freeLabel.y + '" text-anchor="middle" dominant-baseline="central">' + angle.letters[0] + '</text>';
+        html += '<text class="figure-point-label" x="' + vertexX + '" y="' + (vertexY + 22) + '" text-anchor="middle">' + angle.letters[1] + '</text>';
+        html += '<text class="figure-point-label" x="' + (baseEnd.x + 2) + '" y="' + (vertexY + 22) + '" text-anchor="middle">' + angle.letters[2] + '</text>';
+        return html;
+      }
+      return '<line x1="170" y1="30" x2="170" y2="150" stroke="#ECECE8" stroke-width="1.5" stroke-dasharray="4 5"/>' +
+        oneAngle(82, 128, left) + oneAngle(250, 128, right);
+    }
 
     /* ===================================================================
-       13. CHECK YOURSELF — the question makers
+       17. CHECK YOURSELF — the question makers
        Every question is an object:
          kind        "number" (type the degrees), "choice" (tap one) or
                      "drag" (swing the arm on a protractor, then Check)
@@ -3822,6 +4504,7 @@
          answer      the right number, or the right choice's text
          choices     for "choice" questions
          wordy       true when the choices are words (wider buttons)
+         wide        true when the figure is a wide one (two angles side by side)
          hintHtml    shown after a first wrong answer
          workingHtml shown when the question is finished
          diagnose(value)  a sentence for a common wrong answer, or null
@@ -3887,7 +4570,7 @@
       };
     }
 
-    /* Q2 and Q4 — read a protractor. */
+    /* Q3 and Q5 — read a protractor. */
     function makeMeasureQuestion(baseSide) {
       var angle;
       do {
@@ -3928,7 +4611,7 @@
       };
     }
 
-    /* Q3 — estimate without a protractor: smaller or bigger than a right angle? */
+    /* Q4 — estimate without a protractor: smaller or bigger than a right angle? */
     function makeEstimateQuestion() {
       var angle;
       do {
@@ -3962,7 +4645,7 @@
       };
     }
 
-    /* Q5 — draw an angle: swing the arm on the protractor. */
+    /* Q6 — draw an angle: swing the arm on the protractor. */
     function makeDrawQuestion() {
       var target;
       do {
@@ -4008,138 +4691,118 @@
       return question;
     }
 
-    /* Q6 — turns of the minute hand. */
-    function makeClockQuestion() {
-      var startHour = pickRandom([12, 3, 6, 9]);
-      var quarters = pickRandom([1, 2, 3, 3, 1, 2]);
-      var clockwise = Math.random() < 0.6;
-      var degrees = quarters * 90;
-      var startBearing = (startHour % 12) * 30;
-      var endBearing = normaliseDegrees(startBearing + (clockwise ? degrees : -degrees));
-      var endHour = clockNumberAt(endBearing);
-      var wayText = clockwise ? "clockwise" : "anticlockwise";
+    /* Q2 — which family does the shaded angle belong to? */
+    function makeClassifyQuestion() {
+      var kind = pickRandom(["acute", "acute", "obtuse", "obtuse", "reflex", "reflex", "right"]);
+      var size = randomSizeOfKind(kind);
+      var base = 15 * randomInteger(0, 23);
+      var answer = capitaliseWord(kind);
+      return {
+        kind: "choice",
+        wordy: true,
+        promptHtml: "Is the shaded angle <strong>acute</strong>, a <strong>right angle</strong>, <strong>obtuse</strong> or <strong>reflex</strong>?",
+        viewBox: "0 0 320 250",
+        drawFigure: function (svgElement, solved) {
+          svgElement.innerHTML = freeAngleMarkup({
+            cx: 160,
+            cy: 125,
+            armLength: 100,
+            baseDirection: base,
+            size: size,
+            sectorRadius: 32,
+            fillMode: solved ? "kind" : "plain",
+            sectorText: solved ? degreesText(size) : null,
+            guides: solved ? "soft" : "none",
+            straightGuide: solved,
+            showOtherSide: solved
+          });
+        },
+        answer: answer,
+        choices: ["Acute", "Right", "Obtuse", "Reflex"],
+        hintHtml: "Picture the corner of a square (90°) and a straight line (180°) at the vertex. Is the shaded part narrower than the corner, between the two, or wider than the straight line?",
+        workingHtml: "The shaded angle is " + degreesText(size) + ". " + angleKindReason(size),
+        diagnose: function () { return null; }
+      };
+    }
+
+    /* Q7 — the missing part of a right angle. */
+    function makeSplitQuestion() {
+      var known;
+      do { known = randomInteger(14, 76); } while (known === 45);
+      var knownIsDbc = Math.random() < 0.5;
+      var dbc = knownIsDbc ? known : 90 - known;
+      var answer = 90 - known;
+      var givenName = knownIsDbc ? "∠DBC" : "∠ABD";
+      var askedName = knownIsDbc ? "∠ABD" : "∠DBC";
       return {
         kind: "number",
-        promptHtml: "The minute hand turns <strong>" + wayText + "</strong> from " + startHour + " to " + endHour + ". How many degrees does it turn?",
-        viewBox: "0 0 300 300",
+        promptHtml: "∠ABC is a right angle and " + givenName + " = " + degreesText(known) + ". Find <strong>" + askedName + "</strong>.",
+        viewBox: "0 0 300 260",
         drawFigure: function (svgElement, solved) {
-          svgElement.innerHTML = solved
-            ? clockMarkup(endBearing, startBearing, clockwise ? degrees : -degrees, startBearing)
-            : clockMarkup(endBearing, 0, 0, startBearing);
+          var shownAnswer = solved ? degreesText(answer) : "?";
+          svgElement.innerHTML = splitFigureMarkup(dbc, knownIsDbc
+            ? { abd: shownAnswer, dbc: degreesText(known) }
+            : { abd: degreesText(known), dbc: shownAnswer });
         },
-        answer: degrees,
-        hintHtml: "Count the quarter turns as the hand goes " + wayText + " from " + startHour + " to " + endHour + ". Each quarter turn is 90°.",
-        workingHtml: "From " + startHour + " to " + endHour + " " + wayText + " is " + quarters + " quarter turn" + (quarters > 1 ? "s" : "") +
-          " — a <strong>" + TURN_WORDS[degrees] + "</strong>. " + quarters + " × 90° = <strong>" + degrees + "°</strong>.",
+        answer: answer,
+        hintHtml: "The small square at B means ∠ABC = 90°. The two parts together make 90°.",
+        workingHtml: askedName + " + " + givenName + " = 90°, so " + askedName + " = 90° − " + known + "° = <strong>" + answer + "°</strong>.",
         diagnose: function (value) {
-          if (value === 360 - degrees) {
-            return degreesText(value) + " is the turn the <strong>other</strong> way round. The question says " + wayText + ".";
-          }
-          if (value === quarters) {
-            return "Yes, it is " + quarters + " quarter turn" + (quarters > 1 ? "s" : "") + " — now change that into degrees.";
-          }
+          if (value === 180 - known) { return "You took " + known + "° away from 180°. ∠ABC is a <strong>right angle</strong>, so use 90°."; }
+          if (value === known) { return "That is the part you were given. Find the <strong>other</strong> part."; }
+          if (value === 90 + known) { return "The parts must add up to 90°, so subtract " + known + "° from 90°, do not add."; }
           return null;
         }
       };
     }
 
-    /* Q7 — which way is she facing after a turn? */
-    function makeCompassTurnQuestion() {
-      var startIndex = randomInteger(0, 7);
-      var turnOptions = [[2, "makes a quarter turn (90°)"], [4, "makes a half turn (180°)"], [1, "turns 45°"], [3, "turns 135°"], [6, "makes a three-quarter turn (270°)"]];
-      var turn = pickRandom(turnOptions);
-      var jumps = turn[0];
-      var clockwise = Math.random() < 0.55;
-      if (jumps === 4) { clockwise = true; }
-      var endIndex = (startIndex + (clockwise ? jumps : -jumps) + 16) % 8;
-      var wrongWayIndex = (startIndex + (clockwise ? -jumps : jumps) + 16) % 8;
-      var choiceIndexes = [endIndex];
-      if (wrongWayIndex !== endIndex) { choiceIndexes.push(wrongWayIndex); }
-      var oppositeIndex = (endIndex + 4) % 8;
-      if (choiceIndexes.indexOf(oppositeIndex) === -1) { choiceIndexes.push(oppositeIndex); }
-      while (choiceIndexes.length < 4) {
-        var extra = randomInteger(0, 7);
-        if (choiceIndexes.indexOf(extra) === -1 && extra !== startIndex) { choiceIndexes.push(extra); }
-      }
-      var person = pickRandom([["Mei Ling", "She"], ["Arjun", "He"], ["Hui Min", "She"], ["Farid", "He"], ["Wei Jie", "He"], ["Nurul", "She"]]);
-      var wayText = jumps === 4 ? "" : (clockwise ? " clockwise" : " anticlockwise");
-      return {
-        kind: "choice",
-        wordy: true,
-        promptHtml: person[0] + " is facing <strong>" + directionName(startIndex) + "</strong>. " + person[1] + " <strong>" + turn[1] + wayText +
-          "</strong>. Which direction is " + person[1].toLowerCase() + " facing now?",
-        viewBox: "0 0 320 320",
-        drawFigure: function (svgElement, solved) {
-          svgElement.innerHTML = solved
-            ? compassMarkup({ facingBearing: endIndex * 45, facingIndex: endIndex, startIndex: startIndex, sweepStart: startIndex * 45, signedSweep: (clockwise ? 1 : -1) * jumps * 45 })
-            : compassMarkup({ facingBearing: startIndex * 45, facingIndex: startIndex });
-        },
-        answer: capitalise(directionName(endIndex)),
-        choices: shuffleList(choiceIndexes.map(function (index) { return capitalise(directionName(index)); })),
-        hintHtml: "Each step round the compass is 45°.",
-        workingHtml: (jumps * 45) + "° is " + jumps + " step" + (jumps > 1 ? "s" : "") + " of 45°. Going" + (clockwise ? " clockwise" : " anticlockwise") +
-          " from " + directionName(startIndex) + ": " + jumpList(startIndex, jumps, clockwise) + ". " + person[1] + " faces <strong>" + directionName(endIndex) + "</strong>.",
-        diagnose: function () { return null; }
-      };
-    }
-
-    /* Q8 — how many degrees between two directions? */
-    function makeCompassAngleQuestion() {
-      var fromIndex = randomInteger(0, 7);
+    /* Q8 — comparing two angles: "more than", or "how much bigger". */
+    function makeCompareQuestion() {
       if (Math.random() < 0.5) {
-        var gap = pickRandom([1, 2, 3, 3, 4]);
-        var toIndex = (fromIndex + (Math.random() < 0.5 ? gap : -gap) + 16) % 8;
-        var smaller = gap * 45;
+        var xyz = randomInteger(28, 80);
+        var more = 5 * randomInteger(3, 12);
+        var pqr = xyz + more;
         return {
           kind: "number",
-          promptHtml: "What is the <strong>smaller</strong> angle between <strong>" + directionName(fromIndex) + "</strong> and <strong>" + directionName(toIndex) + "</strong>?",
-          viewBox: "0 0 320 320",
+          wide: true,
+          promptHtml: "∠PQR is <strong>" + more + "° more</strong> than ∠XYZ. ∠XYZ = " + degreesText(xyz) + ". What is the size of ∠PQR?",
+          viewBox: "0 22 340 134",
           drawFigure: function (svgElement, solved) {
-            var clockwiseSteps = (toIndex - fromIndex + 8) % 8;
-            var signed = clockwiseSteps <= 4 ? clockwiseSteps * 45 : -(8 - clockwiseSteps) * 45;
-            svgElement.innerHTML = compassMarkup({
-              facingBearing: fromIndex * 45,
-              facingIndex: fromIndex,
-              startIndex: toIndex,
-              sweepStart: fromIndex * 45,
-              signedSweep: solved ? signed : 0
-            });
+            svgElement.innerHTML = pairOfAnglesMarkup(
+              { opening: pqr, tone: "purple", letters: ["P", "Q", "R"], text: solved ? degreesText(pqr) : "?" },
+              { opening: xyz, tone: "amber", letters: ["X", "Y", "Z"], text: degreesText(xyz) }
+            );
           },
-          answer: smaller,
-          hintHtml: "Count the 45° steps from " + directionName(fromIndex) + " to " + directionName(toIndex) + " the <strong>short</strong> way round.",
-          workingHtml: "The short way from " + directionName(fromIndex) + " to " + directionName(toIndex) + " is " + gap + " step" + (gap > 1 ? "s" : "") +
-            " of 45°: " + gap + " × 45° = <strong>" + smaller + "°</strong>.",
+          answer: pqr,
+          hintHtml: "“More than” means ∠PQR is the bigger angle. Add the extra " + more + "° to ∠XYZ.",
+          workingHtml: "∠PQR = " + xyz + "° + " + more + "° = <strong>" + pqr + "°</strong>.",
           diagnose: function (value) {
-            if (value === 360 - smaller) { return degreesText(value) + " is the <strong>long</strong> way round. The question asks for the smaller angle."; }
-            if (value === gap * 90) { return "Careful — on the 8-point compass each step is <strong>45°</strong>, not 90°."; }
+            if (value === xyz - more) { return "You subtracted. ∠PQR is <strong>more</strong> than ∠XYZ, so add."; }
+            if (value === more) { return "That is only the extra part. Add it to ∠XYZ."; }
             return null;
           }
         };
       }
-      var steps = pickRandom([3, 5, 6, 7, 5]);
-      var targetIndex = (fromIndex + steps) % 8;
-      var clockwiseDegrees = steps * 45;
+      var big = randomInteger(100, 160);
+      var small = randomInteger(25, 85);
+      var gap = big - small;
       return {
         kind: "number",
-        promptHtml: "The arrow faces <strong>" + directionName(fromIndex) + "</strong>. It turns <strong>clockwise</strong> to face <strong>" +
-          directionName(targetIndex) + "</strong> (orange). How many degrees does it turn?",
-        viewBox: "0 0 320 320",
-        drawFigure: function (svgElement, solved) {
-          svgElement.innerHTML = compassMarkup({
-            facingBearing: fromIndex * 45,
-            facingIndex: fromIndex,
-            startIndex: targetIndex,
-            sweepStart: fromIndex * 45,
-            signedSweep: solved ? clockwiseDegrees : 0
-          });
+        wide: true,
+        promptHtml: "∠PQR = " + degreesText(big) + " and ∠XYZ = " + degreesText(small) + ". How many degrees <strong>bigger</strong> is ∠PQR than ∠XYZ?",
+        viewBox: "0 22 340 134",
+        drawFigure: function (svgElement) {
+          svgElement.innerHTML = pairOfAnglesMarkup(
+            { opening: big, tone: "purple", letters: ["P", "Q", "R"], text: degreesText(big) },
+            { opening: small, tone: "amber", letters: ["X", "Y", "Z"], text: degreesText(small) }
+          );
         },
-        answer: clockwiseDegrees,
-        hintHtml: "Clockwise means the way the hands of a clock go. Count every 45° step until you reach " + directionName(targetIndex) + ".",
-        workingHtml: "Clockwise from " + directionName(fromIndex) + ": " + jumpList(fromIndex, steps, true) + ". That is " + steps +
-          " steps of 45°: " + steps + " × 45° = <strong>" + clockwiseDegrees + "°</strong>.",
+        answer: gap,
+        hintHtml: "“How much bigger” is the difference between the two angles: subtract the smaller from the bigger.",
+        workingHtml: "Difference = " + big + "° − " + small + "° = <strong>" + gap + "°</strong>.",
         diagnose: function (value) {
-          if (value === 360 - clockwiseDegrees) { return degreesText(value) + " is the turn going <strong>anticlockwise</strong>. Go the way a clock's hands go."; }
-          if (value === steps * 90) { return "Careful — on the 8-point compass each step is <strong>45°</strong>, not 90°."; }
+          if (value === big + small) { return "You added. To find how much bigger, <strong>subtract</strong>."; }
+          if (Math.abs(value - gap) === 10) { return "Very close — check your subtraction again."; }
           return null;
         }
       };
@@ -4148,18 +4811,18 @@
     function buildQuizSet() {
       return [
         makeNamingQuestion(),
+        makeClassifyQuestion(),
         makeMeasureQuestion("right"),
         makeEstimateQuestion(),
         makeMeasureQuestion("left"),
         makeDrawQuestion(),
-        makeClockQuestion(),
-        makeCompassTurnQuestion(),
-        makeCompassAngleQuestion()
+        makeSplitQuestion(),
+        makeCompareQuestion()
       ];
     }
 
     /* ===================================================================
-       14. CHECK YOURSELF — the quiz engine
+       18. CHECK YOURSELF — the quiz engine
        =================================================================== */
 
     var CHECK_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="draw-path" d="M4 12l5 5L20 7"/></svg>';
@@ -4258,7 +4921,7 @@
           '<div class="quiz-card">' +
           '<div class="quiz-question-number">Question ' + (state.index + 1) + ' of ' + state.questions.length + '</div>' +
           '<div class="quiz-prompt">' + question.promptHtml + '</div>' +
-          '<div class="figure-panel quiz-figure-panel"><svg class="figure-svg' + (question.viewBox === QUIZ_PROTRACTOR_VIEWBOX ? " is-wide" : "") +
+          '<div class="figure-panel quiz-figure-panel"><svg class="figure-svg' + (question.wide || question.viewBox === QUIZ_PROTRACTOR_VIEWBOX ? " is-wide" : "") +
           '" id="quizFigure" viewBox="' + question.viewBox + '" role="img" aria-label="Figure for question ' + (state.index + 1) + '"></svg></div>' +
           answerHtml +
           '<div class="quiz-feedback" aria-live="polite">' +
@@ -4500,13 +5163,13 @@
         var total = state.questions.length;
         var message;
         if (state.score === total) {
-          message = "Perfect! You can name, measure and draw angles, and find your way round the compass.";
+          message = "Perfect! You can name, sort, measure and draw angles, and work out unknown angles.";
         } else if (state.score >= total - 2) {
           message = "Great work! Look through the ones you missed below.";
         } else if (state.score >= total / 2) {
           message = "Good effort. Play with the toys for the parts you missed, then try a new set.";
         } else {
-          message = "Keep going! Go back to the protractor and compass toys, then try a new set.";
+          message = "Keep going! Go back to the sorting game and the protractor toys, then try a new set.";
         }
         var listHtml = state.questions.map(function (question, index) {
           var result = state.results[index] || { scored: false };
@@ -4533,7 +5196,7 @@
     }
 
     /* ===================================================================
-       15. PRINTING — open every "Think" box so its answer is on the paper
+       19. PRINTING — open every "Think" box so its answer is on the paper
        =================================================================== */
 
     function setupPrintSupport() {
@@ -4558,7 +5221,7 @@
     }
 
     /* ===================================================================
-       16. TOOLTIPS — one bubble, placed so it always stays on the screen
+       20. TOOLTIPS — one bubble, placed so it always stays on the screen
        =================================================================== */
 
     function setupTooltips() {
@@ -4622,7 +5285,7 @@
     }
 
     /* ===================================================================
-       17. START EVERYTHING — one toy failing must not stop the others
+       21. START EVERYTHING — one toy failing must not stop the others
        =================================================================== */
 
     function startApp() {
@@ -4633,9 +5296,12 @@
         setupMeasureToy,
         setupDrawToy,
         setupDrawYourselfToy,
-        setupTurnToy,
-        setupCompassToy,
-        setupMapToy,
+        setupExplorerToy,
+        setupSortToy,
+        setupScaleGameToy,
+        setupEstimateToy,
+        setupSplitToy,
+        setupCompareToy,
         setupQuiz,
         setupPrintSupport,
         setupTooltips

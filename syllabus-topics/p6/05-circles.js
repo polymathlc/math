@@ -82,39 +82,44 @@ const ROUND_PLACES = ["a circular pond", "a circular flower bed", "a round stage
 function makeCirclesDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (question, answer) => items.push({ q: question, a: String(answer) });
+  const add = (question, answer, working) => items.push({ q: question, a: String(answer), w: working });
 
   // ---- 1. Radius → diameter ------------------------------------------
   {
     const radius = swPick(rng, [6, 8, 9, 12, 13, 15, 17, 24]);
-    add(`The radius of a circle is ${radius} cm. What is its diameter?`, withUnit(radius * 2, "cm"));
+    add(`The radius of a circle is ${radius} cm. What is its diameter?`, withUnit(radius * 2, "cm"),
+      `Diameter = 2 × radius = 2 × ${radius} = ${withUnit(radius * 2, "cm")}`);
   }
 
   // ---- 2. Diameter → radius ------------------------------------------
   {
     const diameter = swPick(rng, [14, 18, 22, 26, 30, 36, 50, 9, 15]);
-    add(`The diameter of a circle is ${diameter} cm. What is its radius?`, withUnit(diameter / 2, "cm"));
+    add(`The diameter of a circle is ${diameter} cm. What is its radius?`, withUnit(diameter / 2, "cm"),
+      `Radius = diameter ÷ 2 = ${diameter} ÷ 2 = ${withUnit(diameter / 2, "cm")}`);
   }
 
   // ---- 3. Circumference from the diameter, π = 22/7 ------------------
   {
     const diameter = swPick(rng, DIAMETERS_FOR_FRACTION);
     add(`${takePi(PI_FRACTION)}Find the circumference of a circle of diameter ${diameter} cm.`,
-      withUnit(timesPi(PI_FRACTION, diameter), "cm"));
+      withUnit(timesPi(PI_FRACTION, diameter), "cm"),
+      `C = π × d = 22/7 × ${diameter} = ${withUnit(timesPi(PI_FRACTION, diameter), "cm")}`);
   }
 
   // ---- 4. Circumference from the diameter, π = 3.14 ------------------
   {
     const diameter = swPick(rng, DIAMETERS_FOR_DECIMAL);
     add(`${takePi(PI_DECIMAL)}Find the circumference of a circle of diameter ${diameter} cm.`,
-      withUnit(timesPi(PI_DECIMAL, diameter), "cm"));
+      withUnit(timesPi(PI_DECIMAL, diameter), "cm"),
+      `C = π × d = 3.14 × ${diameter} = ${withUnit(timesPi(PI_DECIMAL, diameter), "cm")}`);
   }
 
   // ---- 5. Circumference from the radius, π = 22/7 --------------------
   {
     const radius = swPick(rng, RADII_FOR_FRACTION);
     add(`${takePi(PI_FRACTION)}Find the circumference of a circle of radius ${radius} cm.`,
-      withUnit(timesPi(PI_FRACTION, 2 * radius), "cm"));
+      withUnit(timesPi(PI_FRACTION, 2 * radius), "cm"),
+      `C = 2 × π × r = 2 × 22/7 × ${radius} = ${withUnit(timesPi(PI_FRACTION, 2 * radius), "cm")}`);
   }
 
   // ---- 6. Circumference from the radius, π = 3.14 --------------------
@@ -122,21 +127,24 @@ function makeCirclesDrill(seed) {
     const radius = swPick(rng, RADII_FOR_DECIMAL_CIRCUMFERENCE);
     const thing = swPick(rng, radius <= 15 ? SMALL_ROUND_THINGS : LARGE_ROUND_THINGS);
     add(`${takePi(PI_DECIMAL)}The radius of ${thing} is ${radius} cm. Find its circumference.`,
-      withUnit(timesPi(PI_DECIMAL, 2 * radius), "cm"));
+      withUnit(timesPi(PI_DECIMAL, 2 * radius), "cm"),
+      `C = 2 × π × r = 2 × 3.14 × ${radius} = ${withUnit(timesPi(PI_DECIMAL, 2 * radius), "cm")}`);
   }
 
   // ---- 7. Area from the radius, π = 22/7 -----------------------------
   {
     const radius = swPick(rng, RADII_FOR_FRACTION);
     add(`${takePi(PI_FRACTION)}Find the area of a circle of radius ${radius} cm.`,
-      withUnit(timesPi(PI_FRACTION, radius * radius), "cm²"));
+      withUnit(timesPi(PI_FRACTION, radius * radius), "cm²"),
+      `A = π × r × r = 22/7 × ${radius} × ${radius} = ${withUnit(timesPi(PI_FRACTION, radius * radius), "cm²")}`);
   }
 
   // ---- 8. Area from the radius, π = 3.14 -----------------------------
   {
     const radius = swPick(rng, RADII_FOR_DECIMAL_AREA);
     add(`${takePi(PI_DECIMAL)}Find the area of a circle of radius ${radius} cm.`,
-      withUnit(timesPi(PI_DECIMAL, radius * radius), "cm²"));
+      withUnit(timesPi(PI_DECIMAL, radius * radius), "cm²"),
+      `A = π × r × r = 3.14 × ${radius} × ${radius} = ${withUnit(timesPi(PI_DECIMAL, radius * radius), "cm²")}`);
   }
 
   // ---- 9. Area from the DIAMETER, π = 22/7 (halve it first) ----------
@@ -144,7 +152,8 @@ function makeCirclesDrill(seed) {
     const diameter = swPick(rng, [14, 28, 42]);
     const radius = diameter / 2;
     add(`${takePi(PI_FRACTION)}Find the area of a circle of diameter ${diameter} cm.`,
-      withUnit(timesPi(PI_FRACTION, radius * radius), "cm²"));
+      withUnit(timesPi(PI_FRACTION, radius * radius), "cm²"),
+      `r = ${diameter} ÷ 2 = ${radius} cm; A = 22/7 × ${radius} × ${radius} = ${withUnit(timesPi(PI_FRACTION, radius * radius), "cm²")}`);
   }
 
   // ---- 10. Area from the DIAMETER, π = 3.14 --------------------------
@@ -153,14 +162,16 @@ function makeCirclesDrill(seed) {
     const radius = diameter / 2;
     const place = swPick(rng, ROUND_PLACES);
     add(`${takePi(PI_DECIMAL)}The diameter of ${place} is ${diameter} m. Find its area.`,
-      withUnit(timesPi(PI_DECIMAL, radius * radius), "m²"));
+      withUnit(timesPi(PI_DECIMAL, radius * radius), "m²"),
+      `r = ${diameter} ÷ 2 = ${radius} m; A = 3.14 × ${radius} × ${radius} = ${withUnit(timesPi(PI_DECIMAL, radius * radius), "m²")}`);
   }
 
   // ---- 11. Area of a semicircle, π = 22/7 ----------------------------
   {
     const radius = swPick(rng, RADII_FOR_FRACTION);
     add(`${takePi(PI_FRACTION)}Find the area of a semicircle of radius ${radius} cm.`,
-      withUnit(timesPi(PI_FRACTION, radius * radius) / 2, "cm²"));
+      withUnit(timesPi(PI_FRACTION, radius * radius) / 2, "cm²"),
+      `Area = 1/2 × 22/7 × ${radius} × ${radius} = ${withUnit(timesPi(PI_FRACTION, radius * radius) / 2, "cm²")}`);
   }
 
   // ---- 12. Area of a quarter circle (either value of π) ---------------
@@ -169,14 +180,16 @@ function makeCirclesDrill(seed) {
     const pi = useFraction ? PI_FRACTION : PI_DECIMAL;
     const radius = swPick(rng, useFraction ? [14, 28] : [2, 4, 6, 10, 20]);
     add(`${takePi(pi)}Find the area of a quarter circle of radius ${radius} cm.`,
-      withUnit(timesPi(pi, radius * radius) / 4, "cm²"));
+      withUnit(timesPi(pi, radius * radius) / 4, "cm²"),
+      `Area = 1/4 × ${pi.text} × ${radius} × ${radius} = ${withUnit(timesPi(pi, radius * radius) / 4, "cm²")}`);
   }
 
   // ---- 13. Curved edge of a semicircle, π = 22/7 ---------------------
   {
     const diameter = swPick(rng, EVEN_DIAMETERS_FOR_FRACTION);
     add(`${takePi(PI_FRACTION)}A semicircle has a diameter of ${diameter} cm. Find the length of its curved edge only.`,
-      withUnit(timesPi(PI_FRACTION, diameter) / 2, "cm"));
+      withUnit(timesPi(PI_FRACTION, diameter) / 2, "cm"),
+      `Curved edge = 1/2 × 22/7 × ${diameter} = ${withUnit(timesPi(PI_FRACTION, diameter) / 2, "cm")}`);
   }
 
   // ---- 14. Perimeter of a semicircle (curved edge + diameter) ---------
@@ -185,14 +198,16 @@ function makeCirclesDrill(seed) {
     const pi = useFraction ? PI_FRACTION : PI_DECIMAL;
     const diameter = swPick(rng, useFraction ? [14, 28, 42] : [10, 20, 40]);
     add(`${takePi(pi)}Find the perimeter of a semicircle of diameter ${diameter} cm.`,
-      withUnit(timesPi(pi, diameter) / 2 + diameter, "cm"));
+      withUnit(timesPi(pi, diameter) / 2 + diameter, "cm"),
+      `Curved edge = 1/2 × ${pi.text} × ${diameter} = ${swDec(timesPi(pi, diameter) / 2)}; ${swDec(timesPi(pi, diameter) / 2)} + ${diameter} = ${withUnit(timesPi(pi, diameter) / 2 + diameter, "cm")}`);
   }
 
   // ---- 15. Curved edge of a quarter circle, π = 22/7 -----------------
   {
     const radius = swPick(rng, RADII_FOR_FRACTION);
     add(`${takePi(PI_FRACTION)}A quarter circle has a radius of ${radius} cm. Find the length of its curved edge only.`,
-      withUnit(timesPi(PI_FRACTION, 2 * radius) / 4, "cm"));
+      withUnit(timesPi(PI_FRACTION, 2 * radius) / 4, "cm"),
+      `Curved edge = 1/4 × 2 × 22/7 × ${radius} = ${withUnit(timesPi(PI_FRACTION, 2 * radius) / 4, "cm")}`);
   }
 
   // ---- 16. Perimeter of a quarter circle (curved edge + 2 radii) ------
@@ -201,7 +216,8 @@ function makeCirclesDrill(seed) {
     const pi = useFraction ? PI_FRACTION : PI_DECIMAL;
     const radius = swPick(rng, useFraction ? RADII_FOR_FRACTION : [10, 20, 50]);
     add(`${takePi(pi)}Find the perimeter of a quarter circle of radius ${radius} cm.`,
-      withUnit(timesPi(pi, 2 * radius) / 4 + 2 * radius, "cm"));
+      withUnit(timesPi(pi, 2 * radius) / 4 + 2 * radius, "cm"),
+      `Curved edge = 1/4 × 2 × ${pi.text} × ${radius} = ${swDec(timesPi(pi, 2 * radius) / 4)}; ${swDec(timesPi(pi, 2 * radius) / 4)} + ${radius} + ${radius} = ${withUnit(timesPi(pi, 2 * radius) / 4 + 2 * radius, "cm")}`);
   }
 
   // ---- 17. Working backwards: circumference → radius ------------------
@@ -211,7 +227,8 @@ function makeCirclesDrill(seed) {
     const radius = swPick(rng, useFraction ? RADII_FOR_FRACTION : [5, 10, 15, 50]);
     const circumference = timesPi(pi, 2 * radius);
     add(`${takePi(pi)}The circumference of a circle is ${swDec(circumference)} cm. Find its radius.`,
-      withUnit(radius, "cm"));
+      withUnit(radius, "cm"),
+      `d = C ÷ π = ${swDec(circumference)} ÷ ${pi.text} = ${2 * radius} cm; r = ${2 * radius} ÷ 2 = ${withUnit(radius, "cm")}`);
   }
 
   // ---- 18. Composite: square with a quarter circle cut out ------------
@@ -221,7 +238,8 @@ function makeCirclesDrill(seed) {
     const side = swPick(rng, useFraction ? [14, 28] : [10, 20]);
     const quarterCircle = timesPi(pi, side * side) / 4;
     add(`${takePi(pi)}A quarter circle of radius ${side} cm is cut out of a square of side ${side} cm. Find the area of the part of the square that is left.`,
-      withUnit(side * side - quarterCircle, "cm²"));
+      withUnit(side * side - quarterCircle, "cm²"),
+      `Square − quarter circle = ${side} × ${side} − 1/4 × ${pi.text} × ${side} × ${side} = ${side * side} − ${swDec(quarterCircle)} = ${withUnit(side * side - quarterCircle, "cm²")}`);
   }
 
   // ---- 19. Composite: rectangle and a semicircle, area ----------------
@@ -235,13 +253,15 @@ function makeCirclesDrill(seed) {
     const radiusForArea = diameterForArea / 2;
     const semicircleArea = timesPi(PI_FRACTION, radiusForArea * radiusForArea) / 2;
     add(`${takePi(PI_FRACTION)}A figure is made of a rectangle ${lengthForArea} cm by ${diameterForArea} cm and a semicircle of diameter ${diameterForArea} cm joined to one of the ${diameterForArea} cm sides. Find the area of the figure.`,
-      withUnit(lengthForArea * diameterForArea + semicircleArea, "cm²"));
+      withUnit(lengthForArea * diameterForArea + semicircleArea, "cm²"),
+      `Rectangle + semicircle = ${lengthForArea} × ${diameterForArea} + 1/2 × 22/7 × ${radiusForArea} × ${radiusForArea} = ${lengthForArea * diameterForArea} + ${swDec(semicircleArea)} = ${withUnit(lengthForArea * diameterForArea + semicircleArea, "cm²")}`);
 
     const diameterForPerimeter = swPick(rng, [14, 28].filter(value => value !== diameterForArea));
     const lengthForPerimeter = swPick(rng, [32, 36, 48, 50]);
     const curvedEdge = timesPi(PI_FRACTION, diameterForPerimeter) / 2;
     add(`${takePi(PI_FRACTION)}A figure is made of a rectangle ${lengthForPerimeter} cm by ${diameterForPerimeter} cm and a semicircle of diameter ${diameterForPerimeter} cm joined to one of the ${diameterForPerimeter} cm sides. Find the perimeter of the figure.`,
-      withUnit(lengthForPerimeter * 2 + diameterForPerimeter + curvedEdge, "cm"));
+      withUnit(lengthForPerimeter * 2 + diameterForPerimeter + curvedEdge, "cm"),
+      `Curved edge = 1/2 × 22/7 × ${diameterForPerimeter} = ${swDec(curvedEdge)}; ${lengthForPerimeter} + ${lengthForPerimeter} + ${diameterForPerimeter} + ${swDec(curvedEdge)} = ${withUnit(lengthForPerimeter * 2 + diameterForPerimeter + curvedEdge, "cm")}`);
   }
 
   return items;

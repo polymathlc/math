@@ -65,6 +65,22 @@ function canCancelAcross(first, second) {
   return swGcd(first.numerator, second.denominator) > 1 || swGcd(second.numerator, first.denominator) > 1;
 }
 
+// One line of working for fraction × fraction: multiply the numerators and
+// the denominators, then simplify. Ends "= <answer>".
+function productWorking(first, second) {
+  const top = first.numerator * second.numerator, bottom = first.denominator * second.denominator;
+  const answer = swFrac(top, bottom);
+  const raw = `${top}/${bottom}`;
+  return `(${first.numerator} × ${second.numerator})/(${first.denominator} × ${second.denominator}) = ${raw}${raw === answer ? "" : ` = ${answer}`}`;
+}
+// Whole number × fraction, in either order.
+function wholeTimesWorking(whole, fraction) {
+  const top = whole * fraction.numerator;
+  const answer = swFrac(top, fraction.denominator);
+  const raw = `${top}/${fraction.denominator}`;
+  return `(${whole} × ${fraction.numerator})/${fraction.denominator} = ${raw}${raw === answer ? "" : ` = ${answer}`}`;
+}
+
 const DRILL_NAMES = ["Ali", "Mei Ling", "Ravi", "Siti", "Jun Hao", "Priya", "Wei Jie", "Farah"];
 const DRILL_FOODS = ["cake", "pizza", "pie", "loaf of bread", "bar of chocolate"];
 
@@ -95,7 +111,7 @@ function makeUnitFractionOfQuantity(rng) {
   const denominator = swPick(rng, [3, 4, 5, 6, 7, 8, 9]);
   const unitValue = swInt(rng, 3, 9);
   const quantity = denominator * unitValue;
-  return { q: `Find 1/${denominator} of ${quantity}.`, a: String(unitValue) };
+  return { q: `Find 1/${denominator} of ${quantity}.`, a: String(unitValue), w: `Cut ${quantity} into ${denominator} equal parts: ${quantity} ÷ ${denominator} = ${unitValue}` };
 }
 
 // "Find 3/4 of 28." — a proper fraction of a quantity, whole-number answer.
@@ -103,7 +119,8 @@ function makeFractionOfQuantity(rng) {
   const fraction = properFractionInSimplestForm(rng, [3, 4, 5, 6, 7, 8], false);
   const unitValue = swInt(rng, 3, 9);
   const quantity = fraction.denominator * unitValue;
-  return { q: `Find ${written(fraction)} of ${quantity}.`, a: String(fraction.numerator * unitValue) };
+  return { q: `Find ${written(fraction)} of ${quantity}.`, a: String(fraction.numerator * unitValue),
+    w: `1 unit = ${quantity} ÷ ${fraction.denominator} = ${unitValue}, so ${fraction.numerator} units = ${fraction.numerator} × ${unitValue} = ${fraction.numerator * unitValue}` };
 }
 
 // "5/6 × 42 =" — the same idea written with the × sign, a bigger quantity.
@@ -111,7 +128,8 @@ function makeFractionTimesMultiple(rng) {
   const fraction = properFractionInSimplestForm(rng, [4, 5, 6, 7, 8, 9, 10], false);
   const unitValue = swInt(rng, 6, 12);
   const quantity = fraction.denominator * unitValue;
-  return { q: `${written(fraction)} × ${quantity} =`, a: swFmt(fraction.numerator * unitValue) };
+  return { q: `${written(fraction)} × ${quantity} =`, a: swFmt(fraction.numerator * unitValue),
+    w: `${quantity} ÷ ${fraction.denominator} = ${unitValue}, then ${fraction.numerator} × ${unitValue} = ${swFmt(fraction.numerator * unitValue)}` };
 }
 
 // "4 × 2/3 =" — whole number × proper fraction, nothing cancels, the answer
@@ -122,9 +140,9 @@ function makeWholeTimesProperNoCancel(rng) {
     const whole = swInt(rng, 2, 6);
     if (swGcd(whole, fraction.denominator) !== 1) continue;
     if (whole * fraction.numerator <= fraction.denominator) continue;
-    return { q: `${whole} × ${written(fraction)} =`, a: swFrac(whole * fraction.numerator, fraction.denominator) };
+    return { q: `${whole} × ${written(fraction)} =`, a: swFrac(whole * fraction.numerator, fraction.denominator), w: wholeTimesWorking(whole, fraction) };
   }
-  return { q: "4 × 2/3 =", a: "2 2/3" };
+  return { q: "4 × 2/3 =", a: "2 2/3", w: "(4 × 2)/3 = 8/3 = 2 2/3" };
 }
 
 // "3/8 × 6 =" — proper fraction × whole number where the whole number and
@@ -135,9 +153,9 @@ function makeProperTimesWholeWithCancel(rng) {
     const whole = swInt(rng, 2, 15);
     const common = swGcd(whole, fraction.denominator);
     if (common === 1 || common === fraction.denominator) continue;
-    return { q: `${written(fraction)} × ${whole} =`, a: swFrac(whole * fraction.numerator, fraction.denominator) };
+    return { q: `${written(fraction)} × ${whole} =`, a: swFrac(whole * fraction.numerator, fraction.denominator), w: wholeTimesWorking(whole, fraction) };
   }
-  return { q: "3/8 × 6 =", a: "2 1/4" };
+  return { q: "3/8 × 6 =", a: "2 1/4", w: "(6 × 3)/8 = 18/8 = 2 1/4" };
 }
 
 // "7/4 × 6 =" or "5 × 9/2 =" — improper fraction and a whole number.
@@ -146,8 +164,8 @@ function makeImproperAndWhole(rng, wholeFirst) {
   const whole = swInt(rng, 2, 9);
   const answer = swFrac(whole * fraction.numerator, fraction.denominator);
   return wholeFirst
-    ? { q: `${whole} × ${written(fraction)} =`, a: answer }
-    : { q: `${written(fraction)} × ${whole} =`, a: answer };
+    ? { q: `${whole} × ${written(fraction)} =`, a: answer, w: wholeTimesWorking(whole, fraction) }
+    : { q: `${written(fraction)} × ${whole} =`, a: answer, w: wholeTimesWorking(whole, fraction) };
 }
 
 // "1/3 × 2/5 =" — a unit fraction × a proper fraction, nothing to cancel.
@@ -156,9 +174,9 @@ function makeUnitTimesProper(rng) {
     const unit = { numerator: 1, denominator: swPick(rng, [2, 3, 4, 5]) };
     const other = properFractionInSimplestForm(rng, [3, 4, 5, 7], false);
     if (canCancelAcross(unit, other)) continue;
-    return { q: `${written(unit)} × ${written(other)} =`, a: productAnswer(unit, other) };
+    return { q: `${written(unit)} × ${written(other)} =`, a: productAnswer(unit, other), w: productWorking(unit, other) };
   }
-  return { q: "1/3 × 2/5 =", a: "2/15" };
+  return { q: "1/3 × 2/5 =", a: "2/15", w: "(1 × 2)/(3 × 5) = 2/15" };
 }
 
 // "2/3 × 4/5 =" — proper × proper, nothing to cancel.
@@ -167,9 +185,9 @@ function makeProperTimesProperNoCancel(rng) {
     const first = properFractionInSimplestForm(rng, [3, 4, 5, 7], false);
     const second = properFractionInSimplestForm(rng, [3, 4, 5, 7, 8], false);
     if (canCancelAcross(first, second)) continue;
-    return { q: `${written(first)} × ${written(second)} =`, a: productAnswer(first, second) };
+    return { q: `${written(first)} × ${written(second)} =`, a: productAnswer(first, second), w: productWorking(first, second) };
   }
-  return { q: "2/3 × 4/5 =", a: "8/15" };
+  return { q: "2/3 × 4/5 =", a: "8/15", w: "(2 × 4)/(3 × 5) = 8/15" };
 }
 
 // "3/4 × 8/9 =" — proper × proper where something cancels (so the pupil
@@ -181,9 +199,9 @@ function makeProperTimesProperWithCancel(rng, needBothWays) {
     const oneWay = swGcd(first.numerator, second.denominator) > 1;
     const otherWay = swGcd(second.numerator, first.denominator) > 1;
     if (needBothWays ? !(oneWay && otherWay) : !(oneWay || otherWay)) continue;
-    return { q: `${written(first)} × ${written(second)} =`, a: productAnswer(first, second) };
+    return { q: `${written(first)} × ${written(second)} =`, a: productAnswer(first, second), w: productWorking(first, second) };
   }
-  return { q: "4/9 × 3/8 =", a: "1/6" };
+  return { q: "4/9 × 3/8 =", a: "1/6", w: "(4 × 3)/(9 × 8) = 12/72 = 1/6" };
 }
 
 // "3/5 × 10/9 =" — a proper fraction × an improper fraction.
@@ -195,10 +213,10 @@ function makeProperTimesImproper(rng, properFirst) {
     if (!canCancelAcross(proper, improper) && proper.denominator * improper.denominator > 30) continue;
     const answer = productAnswer(proper, improper);
     return properFirst
-      ? { q: `${written(proper)} × ${written(improper)} =`, a: answer }
-      : { q: `${written(improper)} × ${written(proper)} =`, a: answer };
+      ? { q: `${written(proper)} × ${written(improper)} =`, a: answer, w: productWorking(proper, improper) }
+      : { q: `${written(improper)} × ${written(proper)} =`, a: answer, w: productWorking(improper, proper) };
   }
-  return { q: "3/5 × 10/9 =", a: "2/3" };
+  return { q: "3/5 × 10/9 =", a: "2/3", w: "(3 × 10)/(5 × 9) = 30/45 = 2/3" };
 }
 
 // "7/4 × 8/3 =" — two improper fractions.
@@ -210,9 +228,11 @@ function makeImproperTimesImproper(rng, mustCancel) {
     if (mustCancel && !canCancelAcross(first, second)) continue;
     if (!mustCancel && canCancelAcross(first, second)) continue;
     if (!mustCancel && first.denominator * second.denominator > 20) continue;
-    return { q: `${written(first)} × ${written(second)} =`, a: productAnswer(first, second) };
+    return { q: `${written(first)} × ${written(second)} =`, a: productAnswer(first, second), w: productWorking(first, second) };
   }
-  return mustCancel ? { q: "7/4 × 8/3 =", a: "4 2/3" } : { q: "3/2 × 5/3 =", a: "2 1/2" };
+  return mustCancel
+    ? { q: "7/4 × 8/3 =", a: "4 2/3", w: "(7 × 8)/(4 × 3) = 56/12 = 4 2/3" }
+    : { q: "3/2 × 5/3 =", a: "2 1/2", w: "(3 × 5)/(2 × 3) = 15/6 = 2 1/2" };
 }
 
 // "2 1/3 × 4 =" — a mixed number × a whole number.
@@ -227,9 +247,12 @@ function makeMixedTimesWhole(rng, answerMustBeWhole) {
     return {
       q: `${wholePart} ${written(fractionPart)} × ${multiplier} =`,
       a: swFrac(improperNumerator * multiplier, fractionPart.denominator),
+      w: `${wholePart} ${written(fractionPart)} = ${improperNumerator}/${fractionPart.denominator}; ${improperNumerator}/${fractionPart.denominator} × ${multiplier} = ${improperNumerator * multiplier}/${fractionPart.denominator} = ${swFrac(improperNumerator * multiplier, fractionPart.denominator)}`,
     };
   }
-  return answerMustBeWhole ? { q: "2 1/2 × 4 =", a: "10" } : { q: "2 1/3 × 4 =", a: "9 1/3" };
+  return answerMustBeWhole
+    ? { q: "2 1/2 × 4 =", a: "10", w: "2 1/2 = 5/2; 5/2 × 4 = 20/2 = 10" }
+    : { q: "2 1/3 × 4 =", a: "9 1/3", w: "2 1/3 = 7/3; 7/3 × 4 = 28/3 = 9 1/3" };
 }
 
 // "1/3 of a cake is eaten. What fraction of the whole cake is 1/4 of the
@@ -241,6 +264,7 @@ function makeFractionOfRemainder(rng) {
   return {
     q: `${written(pair.first)} of a ${food} is eaten. What fraction of the whole ${food} is ${written(pair.second)} of the remainder?`,
     a: swFrac(pair.second.numerator * remainderNumerator, pair.second.denominator * pair.first.denominator),
+    w: `Remainder = 1 − ${written(pair.first)} = ${remainderNumerator}/${pair.first.denominator}. ${productWorking(pair.second, { numerator: remainderNumerator, denominator: pair.first.denominator })}`,
   };
 }
 
@@ -254,6 +278,7 @@ function makeMoneyLeftAfterRemainder(rng) {
   return {
     q: `${name} spends ${written(pair.first)} of $${swFmt(total)}, then ${written(pair.second)} of the remainder. How much is left?`,
     a: `$${swFmt(left)}`,
+    w: `Remainder: $${swFmt(total)} − $${swFmt(total - remainder)} = $${swFmt(remainder)}. Left: $${swFmt(remainder)} − $${swFmt(remainder - left)} = $${swFmt(left)}`,
   };
 }
 

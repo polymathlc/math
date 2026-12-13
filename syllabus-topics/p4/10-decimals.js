@@ -68,6 +68,19 @@ function decimalWithDistinctDigits(rng, wholeHighest) {
   return { ones, digits: digits.slice(0, 3), thousandths: ones * 1000 + digits[0] * 100 + digits[1] * 10 + digits[2] };
 }
 
+// "Look at the tenths digit, 7: 5 or more, round up." — the start of a rounding line.
+function lookAtDigit(placeName, digit) {
+  return `Look at the ${placeName} digit, ${digit}: ${digit >= 5 ? "5 or more, round up" : "less than 5, round down"}`;
+}
+
+// "13 ÷ 4 = 3 R 1, and 1/4 = 0.25: 3 + 0.25 = 3.25" — a division that ends as a decimal.
+function divisionWorking(dividend, divisor) {
+  const quotient = Math.floor(dividend / divisor), remainder = dividend % divisor;
+  const part = formatThousandths(remainder * 1000 / divisor);
+  if (!quotient) return `${dividend} ÷ ${divisor} = ${dividend}/${divisor} = ${part}`;
+  return `${dividend} ÷ ${divisor} = ${quotient} R ${remainder}, and ${remainder}/${divisor} = ${part}: ${quotient} + ${part} = ${formatThousandths(dividend * 1000 / divisor)}`;
+}
+
 function makeDrillItems(seed) {
   const rng = swRng(seed);
   const items = [];
@@ -86,14 +99,16 @@ function makeDrillItems(seed) {
   addItem(() => {
     const number = decimalWithDistinctDigits(rng, 9);
     const place = swInt(rng, 0, 2);
-    return { q: `In ${formatThousandths(number.thousandths)}, which digit is in the ${PLACE_NAMES[place]} place?`, a: String(number.digits[place]) };
+    return { q: `In ${formatThousandths(number.thousandths)}, which digit is in the ${PLACE_NAMES[place]} place?`, a: String(number.digits[place]),
+      w: `After the point: tenths ${number.digits[0]}, hundredths ${number.digits[1]}, thousandths ${number.digits[2]}. Answer = ${number.digits[place]}` };
   });
   // 2. The value of a digit.
   addItem(() => {
     const number = decimalWithDistinctDigits(rng, 9);
     const place = swInt(rng, 0, 2);
     const digit = number.digits[place];
-    return { q: `What is the value of the digit ${digit} in ${formatThousandths(number.thousandths)}?`, a: PLACE_VALUE_TEXT[place] + digit };
+    return { q: `What is the value of the digit ${digit} in ${formatThousandths(number.thousandths)}?`, a: PLACE_VALUE_TEXT[place] + digit,
+      w: `The ${digit} is in the ${PLACE_NAMES[place]} place: ${countOf(digit, PLACE_NAMES[place].slice(0, -1))} = ${PLACE_VALUE_TEXT[place] + digit}` };
   });
   // 3. From place-value words to a decimal (a place left empty needs a 0).
   addItem(() => {
@@ -104,17 +119,18 @@ function makeDrillItems(seed) {
     if (ones) parts.push(countOf(ones, "one"));
     parts.push(countOf(tenths, "tenth"));
     const words = parts.join(", ") + " and " + countOf(thousandths, "thousandth");
-    return { q: `Write ${words} as a decimal.`, a: formatThousandths(ones * 1000 + tenths * 100 + thousandths) };
+    return { q: `Write ${words} as a decimal.`, a: formatThousandths(ones * 1000 + tenths * 100 + thousandths),
+      w: `Ones ${ones}, tenths ${tenths}, hundredths 0 (empty), thousandths ${thousandths} = ${formatThousandths(ones * 1000 + tenths * 100 + thousandths)}` };
   });
   // 4. A fraction over 100 or 1000 as a decimal.
   addItem(() => {
     if (swInt(rng, 0, 1) === 0) {
       let numerator = swInt(rng, 1, 99);
       while (numerator % 10 === 0) numerator = swInt(rng, 1, 99);
-      return { q: `Write ${numerator}/1000 as a decimal.`, a: formatThousandths(numerator) };
+      return { q: `Write ${numerator}/1000 as a decimal.`, a: formatThousandths(numerator), w: `${numerator}/1000 is ${countOf(numerator, "thousandth")} = ${formatThousandths(numerator)}` };
     }
     const numerator = swInt(rng, 1, 9);
-    return { q: `Write ${numerator}/100 as a decimal.`, a: formatThousandths(numerator * 10) };
+    return { q: `Write ${numerator}/100 as a decimal.`, a: formatThousandths(numerator * 10), w: `${numerator}/100 is ${countOf(numerator, "hundredth")} = ${formatThousandths(numerator * 10)}` };
   });
   // 5. Expanded form back to a decimal.
   addItem(() => {
@@ -122,25 +138,28 @@ function makeDrillItems(seed) {
     const tenths = swInt(rng, 1, 9);
     const thousandths = swInt(rng, 1, 9);
     if (swInt(rng, 0, 1) === 0) {
-      return { q: `${ones} + 0.${tenths} + 0.00${thousandths} =`, a: formatThousandths(ones * 1000 + tenths * 100 + thousandths) };
+      return { q: `${ones} + 0.${tenths} + 0.00${thousandths} =`, a: formatThousandths(ones * 1000 + tenths * 100 + thousandths),
+        w: `Ones ${ones}, tenths ${tenths}, hundredths 0, thousandths ${thousandths} = ${formatThousandths(ones * 1000 + tenths * 100 + thousandths)}` };
     }
     const hundredths = swInt(rng, 1, 9);
-    return { q: `${ones} + 0.0${hundredths} + 0.00${thousandths} =`, a: formatThousandths(ones * 1000 + hundredths * 10 + thousandths) };
+    return { q: `${ones} + 0.0${hundredths} + 0.00${thousandths} =`, a: formatThousandths(ones * 1000 + hundredths * 10 + thousandths),
+      w: `Ones ${ones}, tenths 0, hundredths ${hundredths}, thousandths ${thousandths} = ${formatThousandths(ones * 1000 + hundredths * 10 + thousandths)}` };
   });
   // 6. Renaming: tenths as hundredths, hundredths as thousandths.
   addItem(() => {
     const kind = swInt(rng, 0, 2);
     if (kind === 0) {
       const tenths = swInt(rng, 2, 9);
-      return { q: `0.${tenths} = ___ hundredths`, a: String(tenths * 10) };
+      return { q: `0.${tenths} = ___ hundredths`, a: String(tenths * 10), w: `1 tenth = 10 hundredths: ${tenths} × 10 = ${tenths * 10}` };
     }
     if (kind === 1) {
       const hundredths = swInt(rng, 2, 9);
-      return { q: `0.0${hundredths} = ___ thousandths`, a: String(hundredths * 10) };
+      return { q: `0.0${hundredths} = ___ thousandths`, a: String(hundredths * 10), w: `1 hundredth = 10 thousandths: ${hundredths} × 10 = ${hundredths * 10}` };
     }
     let hundredths = swInt(rng, 11, 99);
     while (hundredths % 10 === 0) hundredths = swInt(rng, 11, 99);
-    return { q: `0.${String(hundredths).padStart(2, "0")} = ___ thousandths`, a: String(hundredths * 10) };
+    return { q: `0.${String(hundredths).padStart(2, "0")} = ___ thousandths`, a: String(hundredths * 10),
+      w: `It is ${hundredths} hundredths, and 1 hundredth = 10 thousandths: ${hundredths} × 10 = ${hundredths * 10}` };
   });
 
   // ---------- P4.DEC.1.2 — comparing and ordering ----------
@@ -151,7 +170,8 @@ function makeDrillItems(seed) {
     const shorter = ones * 1000 + tenths * 100;
     const longer = ones * 1000 + swInt(rng, 0, tenths - 1) * 100 + swInt(rng, 1, 9) * 10 + swPick(rng, [0, swInt(rng, 1, 9)]);
     const [first, second] = swInt(rng, 0, 1) === 0 ? [shorter, longer] : [longer, shorter];
-    return { q: `Which is greater: ${formatThousandths(first)} or ${formatThousandths(second)}?`, a: formatThousandths(shorter) };
+    return { q: `Which is greater: ${formatThousandths(first)} or ${formatThousandths(second)}?`, a: formatThousandths(shorter),
+      w: `Same ones, so compare the tenths: ${Math.floor((first % 1000) / 100)} and ${Math.floor((second % 1000) / 100)}. Greater = ${formatThousandths(shorter)}` };
   });
   // 8. Fill in >, < or =.
   addItem(() => {
@@ -160,15 +180,15 @@ function makeDrillItems(seed) {
     const kind = swInt(rng, 0, 2);
     if (kind === 0) {
       // 4.07 ___ 4.7
-      return { q: `Write >, < or =:  ${ones}.0${digit}  ___  ${ones}.${digit}`, a: "<" };
+      return { q: `Write >, < or =:  ${ones}.0${digit}  ___  ${ones}.${digit}`, a: "<", w: `Compare the tenths: ${ones}.0${digit} has 0 tenths, ${ones}.${digit} has ${digit}. Sign = <` };
     }
     if (kind === 1) {
       // 3.50 ___ 3.5  (a zero at the end changes nothing)
-      return { q: `Write >, < or =:  ${ones}.${digit}0  ___  ${ones}.${digit}`, a: "=" };
+      return { q: `Write >, < or =:  ${ones}.${digit}0  ___  ${ones}.${digit}`, a: "=", w: `A 0 at the end changes nothing: both are ${ones} and ${digit} tenths. Sign = =` };
     }
     // 6.3 ___ 6.299
     const tenths = swInt(rng, 2, 9);
-    return { q: `Write >, < or =:  ${ones}.${tenths}  ___  ${ones}.${tenths - 1}99`, a: ">" };
+    return { q: `Write >, < or =:  ${ones}.${tenths}  ___  ${ones}.${tenths - 1}99`, a: ">", w: `Compare the tenths first: ${tenths} and ${tenths - 1}. Sign = >` };
   });
   // 9. Order three decimals from the smallest.
   addItem(() => {
@@ -179,7 +199,8 @@ function makeDrillItems(seed) {
     const values = [ones * 1000 + a * 100 + b, ones * 1000 + a * 100 + b * 10, ones * 1000 + b * 10 + a];
     const shown = swShuffle(rng, values);
     const sorted = values.slice().sort((x, y) => x - y);
-    return { q: `Arrange in order, beginning with the smallest:  ${shown.map(formatThousandths).join(",  ")}`, a: sorted.map(formatThousandths).join(", ") };
+    return { q: `Arrange in order, beginning with the smallest:  ${shown.map(formatThousandths).join(",  ")}`, a: sorted.map(formatThousandths).join(", "),
+      w: `Write each with 3 places: ${shown.map(value => formatFixed(value, 3)).join(", ")}. Order = ${sorted.map(formatThousandths).join(", ")}` };
   });
   // 10. The greatest (or smallest) of four.
   addItem(() => {
@@ -193,9 +214,11 @@ function makeDrillItems(seed) {
     ];
     const shown = swShuffle(rng, values);
     if (swInt(rng, 0, 1) === 0) {
-      return { q: `Which is the greatest:  ${shown.map(formatThousandths).join(",  ")}?`, a: formatThousandths(Math.max(...values)) };
+      return { q: `Which is the greatest:  ${shown.map(formatThousandths).join(",  ")}?`, a: formatThousandths(Math.max(...values)),
+        w: `Write each with 3 places: ${shown.map(value => formatFixed(value, 3)).join(", ")}. Greatest = ${formatThousandths(Math.max(...values))}` };
     }
-    return { q: `Which is the smallest:  ${shown.map(formatThousandths).join(",  ")}?`, a: formatThousandths(Math.min(...values)) };
+    return { q: `Which is the smallest:  ${shown.map(formatThousandths).join(",  ")}?`, a: formatThousandths(Math.min(...values)),
+      w: `Write each with 3 places: ${shown.map(value => formatFixed(value, 3)).join(", ")}. Smallest = ${formatThousandths(Math.min(...values))}` };
   });
 
   // ---------- P4.DEC.1.5 — fractions to decimals ----------
@@ -204,14 +227,16 @@ function makeDrillItems(seed) {
     const denominator = swPick(rng, [2, 5, 5, 10]);
     let numerator = swInt(rng, 1, denominator - 1);
     while (denominator === 10 && numerator === 5) numerator = swInt(rng, 1, denominator - 1);
-    return { q: `Write ${numerator}/${denominator} as a decimal.`, a: formatThousandths(numerator * 1000 / denominator) };
+    return { q: `Write ${numerator}/${denominator} as a decimal.`, a: formatThousandths(numerator * 1000 / denominator),
+      w: denominator === 10 ? `${numerator}/10 is ${countOf(numerator, "tenth")} = ${formatThousandths(numerator * 100)}` : `Make the denominator 10: ${numerator}/${denominator} = ${numerator * 10 / denominator}/10 = ${formatThousandths(numerator * 1000 / denominator)}` };
   });
   // 12. Denominator 4, 20, 25 or 50 (make it 100 first).
   addItem(() => {
     const denominator = swPick(rng, [4, 20, 25, 50]);
     let numerator = swInt(rng, 1, denominator - 1);
     while (swFrac(numerator, denominator) !== `${numerator}/${denominator}`) numerator = swInt(rng, 1, denominator - 1);
-    return { q: `Write ${numerator}/${denominator} as a decimal.`, a: formatThousandths(numerator * 1000 / denominator) };
+    return { q: `Write ${numerator}/${denominator} as a decimal.`, a: formatThousandths(numerator * 1000 / denominator),
+      w: `Make the denominator 100: ${numerator}/${denominator} = ${numerator * 100 / denominator}/100 = ${formatThousandths(numerator * 1000 / denominator)}` };
   });
   // 13. A mixed number.
   addItem(() => {
@@ -219,7 +244,8 @@ function makeDrillItems(seed) {
     let numerator = swInt(rng, 1, denominator - 1);
     while (swFrac(numerator, denominator) !== `${numerator}/${denominator}`) numerator = swInt(rng, 1, denominator - 1);
     const whole = swInt(rng, 1, 9);
-    return { q: `Write ${whole} ${numerator}/${denominator} as a decimal.`, a: formatThousandths(whole * 1000 + numerator * 1000 / denominator) };
+    return { q: `Write ${whole} ${numerator}/${denominator} as a decimal.`, a: formatThousandths(whole * 1000 + numerator * 1000 / denominator),
+      w: `${numerator}/${denominator} = ${numerator * 100 / denominator}/100 = ${formatThousandths(numerator * 1000 / denominator)}, so ${whole} ${numerator}/${denominator} = ${formatThousandths(whole * 1000 + numerator * 1000 / denominator)}` };
   });
 
   // ---------- P4.DEC.1.4 — decimals to fractions ----------
@@ -227,16 +253,16 @@ function makeDrillItems(seed) {
   addItem(() => {
     if (swInt(rng, 0, 1) === 0) {
       const tenths = swPick(rng, [2, 4, 5, 6, 8]);
-      return { q: `Write 0.${tenths} as a fraction in its simplest form.`, a: swFrac(tenths, 10) };
+      return { q: `Write 0.${tenths} as a fraction in its simplest form.`, a: swFrac(tenths, 10), w: `0.${tenths} = ${tenths}/10 = ${swFrac(tenths, 10)}` };
     }
     let hundredths = swInt(rng, 2, 98);
     while (hundredths % 10 === 0 || swFrac(hundredths, 100) === `${hundredths}/100`) hundredths = swInt(rng, 2, 98);
-    return { q: `Write 0.${String(hundredths).padStart(2, "0")} as a fraction in its simplest form.`, a: swFrac(hundredths, 100) };
+    return { q: `Write 0.${String(hundredths).padStart(2, "0")} as a fraction in its simplest form.`, a: swFrac(hundredths, 100), w: `0.${String(hundredths).padStart(2, "0")} = ${hundredths}/100 = ${swFrac(hundredths, 100)}` };
   });
   // 15. 3 decimal places, simplest form.
   addItem(() => {
     const thousandths = 5 * (2 * swInt(rng, 0, 99) + 1);           // 0.005, 0.015, … 0.995
-    return { q: `Write ${formatThousandths(thousandths)} as a fraction in its simplest form.`, a: swFrac(thousandths, 1000) };
+    return { q: `Write ${formatThousandths(thousandths)} as a fraction in its simplest form.`, a: swFrac(thousandths, 1000), w: `${formatThousandths(thousandths)} = ${thousandths}/1000 = ${swFrac(thousandths, 1000)}` };
   });
   // 16. A decimal greater than 1 as a mixed number.
   addItem(() => {
@@ -244,7 +270,8 @@ function makeDrillItems(seed) {
     const hundredths = swPick(rng, [25, 75, 4, 5, 6, 8, 2]);
     const fractionHundredths = hundredths < 10 ? hundredths * 10 : hundredths;   // 4 → 0.4 … 25 → 0.25
     const thousandths = whole * 1000 + fractionHundredths * 10;
-    return { q: `Write ${formatThousandths(thousandths)} as a mixed number in its simplest form.`, a: swFrac(thousandths, 1000) };
+    return { q: `Write ${formatThousandths(thousandths)} as a mixed number in its simplest form.`, a: swFrac(thousandths, 1000),
+      w: `${formatThousandths(thousandths)} = ${whole} ${hundredths < 10 ? `${hundredths}/10` : `${hundredths}/100`} = ${swFrac(thousandths, 1000)}` };
   });
 
   // ---------- P4.DEC.1.3 — whole number ÷ whole number = a decimal ----------
@@ -253,13 +280,13 @@ function makeDrillItems(seed) {
     const divisor = swPick(rng, [2, 4, 5]);
     let dividend = swInt(rng, 3, 39);
     while (dividend % divisor === 0) dividend = swInt(rng, 3, 39);
-    return { q: `${dividend} ÷ ${divisor} =`, a: formatThousandths(dividend * 1000 / divisor) };
+    return { q: `${dividend} ÷ ${divisor} =`, a: formatThousandths(dividend * 1000 / divisor), w: divisionWorking(dividend, divisor) };
   });
   // 18. Divisor 8 (up to 3 decimal places).
   addItem(() => {
     let dividend = swInt(rng, 1, 45);
     while (dividend % 2 === 0) dividend = swInt(rng, 1, 45);
-    return { q: `${dividend} ÷ 8 =`, a: formatThousandths(dividend * 125) };
+    return { q: `${dividend} ÷ 8 =`, a: formatThousandths(dividend * 125), w: divisionWorking(dividend, 8) };
   });
 
   // ---------- P4.DEC.1.6 — rounding ----------
@@ -267,10 +294,12 @@ function makeDrillItems(seed) {
   addItem(() => {
     if (swInt(rng, 0, 1) === 0) {
       const value = swInt(rng, 2, 39) * 1000 + swInt(rng, 1, 9) * 100 + swPick(rng, [0, swInt(rng, 1, 9) * 10]);
-      return { q: `Round ${formatThousandths(value)} to ${ROUNDING_WORDS[0]}.`, a: formatFixed(roundThousandths(value, 0), 0) };
+      return { q: `Round ${formatThousandths(value)} to ${ROUNDING_WORDS[0]}.`, a: formatFixed(roundThousandths(value, 0), 0),
+        w: `${lookAtDigit("tenths", Math.floor((value % 1000) / 100))}. Nearest whole number = ${formatFixed(roundThousandths(value, 0), 0)}` };
     }
     const value = swInt(rng, 1, 19) * 1000 + swInt(rng, 0, 9) * 100 + swInt(rng, 1, 9) * 10 + swPick(rng, [0, swInt(rng, 1, 9)]);
-    return { q: `Round ${formatThousandths(value)} to ${ROUNDING_WORDS[1]}.`, a: formatFixed(roundThousandths(value, 1), 1) };
+    return { q: `Round ${formatThousandths(value)} to ${ROUNDING_WORDS[1]}.`, a: formatFixed(roundThousandths(value, 1), 1),
+      w: `${lookAtDigit("hundredths", Math.floor((value % 100) / 10))}. 1 decimal place = ${formatFixed(roundThousandths(value, 1), 1)}` };
   });
   // 20. To 2 decimal places — sometimes after a division that does not end.
   addItem(() => {
@@ -280,13 +309,15 @@ function makeDrillItems(seed) {
       while (dividend % divisor === 0 || (dividend * 1000) % divisor === 0) dividend = swInt(rng, 2, 40);
       // round(dividend ÷ divisor × 100) half up, with whole numbers only
       const hundredths = Math.floor((2 * dividend * 100 + divisor) / (2 * divisor));
-      return { q: `Divide ${dividend} by ${divisor}. Give your answer correct to 2 decimal places.`, a: formatFixed(hundredths * 10, 2) };
+      return { q: `Divide ${dividend} by ${divisor}. Give your answer correct to 2 decimal places.`, a: formatFixed(hundredths * 10, 2),
+        w: `${dividend} ÷ ${divisor} = ${formatFixed(Math.floor(dividend * 1000 / divisor), 3)}… ${lookAtDigit("thousandths", Math.floor(dividend * 1000 / divisor) % 10)}. 2 d.p. = ${formatFixed(hundredths * 10, 2)}` };
     }
     // a carry is the hard part: 4.096 → 4.10
     const whole = swInt(rng, 1, 9);
     const tenths = swInt(rng, 0, 8);
     const value = whole * 1000 + tenths * 100 + 90 + swInt(rng, 5, 9);
-    return { q: `Round ${formatThousandths(value)} to ${ROUNDING_WORDS[2]}.`, a: formatFixed(roundThousandths(value, 2), 2) };
+    return { q: `Round ${formatThousandths(value)} to ${ROUNDING_WORDS[2]}.`, a: formatFixed(roundThousandths(value, 2), 2),
+      w: `${lookAtDigit("thousandths", value % 10)}. 2 decimal places = ${formatFixed(roundThousandths(value, 2), 2)}` };
   });
 
   return items;

@@ -50,6 +50,17 @@ function simplestNumerator(rng, denominator, lowest = 1, highest = denominator -
   return numerator;
 }
 
+// " = 2/3" when n/d simplifies, "" when it is already in simplest form.
+function simplifyTail(numerator, denominator) {
+  const simplest = answerText(numerator, denominator);
+  return simplest === fractionText(numerator, denominator) ? "" : ` = ${simplest}`;
+}
+
+// "3/4 = 9/12" — a fraction renamed with the bigger related denominator.
+function renameText(numerator, small, big) {
+  return `${fractionText(numerator, small)} = ${fractionText(numerator * (big / small), big)}`;
+}
+
 function makeDrillItems(seed) {
   const rng = swRng(seed);
   const items = [];
@@ -73,7 +84,8 @@ function makeDrillItems(seed) {
         first = simplestNumerator(rng, denominator, 1, denominator - 2);
         second = simplestNumerator(rng, denominator, 1, denominator - 1 - first);
       } while (swGcd(first, denominator) !== 1 || swGcd(second, denominator) !== 1);
-      return { q: `${fractionText(first, denominator)} + ${fractionText(second, denominator)} =`, a: answerText(first + second, denominator) };
+      return { q: `${fractionText(first, denominator)} + ${fractionText(second, denominator)} =`, a: answerText(first + second, denominator),
+        w: `Same denominator, add the numerators: ${fractionText(first, denominator)} + ${fractionText(second, denominator)} = ${fractionText(first + second, denominator)}${simplifyTail(first + second, denominator)}` };
     });
     // the same sum the other way round is not a new question
     const added = items[items.length - 1].q.match(/^(\S+) \+ (\S+) =$/);
@@ -87,7 +99,8 @@ function makeDrillItems(seed) {
       first = swInt(rng, 3, denominator - 1);
       second = swInt(rng, 1, first - 1);
     } while (swGcd(first - second, denominator) === 1 || swGcd(first, denominator) !== 1 || swGcd(second, denominator) !== 1);
-    return { q: `${fractionText(first, denominator)} − ${fractionText(second, denominator)} =`, a: answerText(first - second, denominator) };
+    return { q: `${fractionText(first, denominator)} − ${fractionText(second, denominator)} =`, a: answerText(first - second, denominator),
+      w: `Subtract the numerators: ${fractionText(first, denominator)} − ${fractionText(second, denominator)} = ${fractionText(first - second, denominator)}${simplifyTail(first - second, denominator)}` };
   });
 
   // ---------- Equivalent fractions: the tool for related denominators ----------
@@ -95,20 +108,23 @@ function makeDrillItems(seed) {
   addItem(() => {
     const [small, big] = swPick(rng, RELATED_DENOMINATOR_PAIRS);
     const numerator = simplestNumerator(rng, small);
-    return { q: `${fractionText(numerator, small)} = ?/${big}   ? =`, a: String(numerator * (big / small)) };
+    return { q: `${fractionText(numerator, small)} = ?/${big}   ? =`, a: String(numerator * (big / small)),
+      w: `${small} × ${big / small} = ${big}, so multiply the numerator by ${big / small} too: ${numerator} × ${big / small} = ${numerator * (big / small)}` };
   });
   // 5. missing denominator
   addItem(() => {
     const [small, big] = swPick(rng, RELATED_DENOMINATOR_PAIRS);
     const numerator = simplestNumerator(rng, small);
-    return { q: `${fractionText(numerator, small)} = ${numerator * (big / small)}/?   ? =`, a: String(big) };
+    return { q: `${fractionText(numerator, small)} = ${numerator * (big / small)}/?   ? =`, a: String(big),
+      w: `${numerator} × ${big / small} = ${numerator * (big / small)}, so multiply the denominator by ${big / small} too: ${small} × ${big / small} = ${big}` };
   });
   // 6. write in simplest form
   addItem(() => {
     const [small, big] = swPick(rng, RELATED_DENOMINATOR_PAIRS);
     const numerator = simplestNumerator(rng, small);
     const factor = big / small;
-    return { q: `Write ${fractionText(numerator * factor, big)} in its simplest form.`, a: fractionText(numerator, small) };
+    return { q: `Write ${fractionText(numerator * factor, big)} in its simplest form.`, a: fractionText(numerator, small),
+      w: `Divide both by ${factor}: ${fractionText(numerator * factor, big)} = ${fractionText(numerator, small)}` };
   });
 
   // ---------- P4.FR.3.1 — related denominators, answer less than 1 ----------
@@ -126,7 +142,8 @@ function makeDrillItems(seed) {
       const question = smallFirst
         ? `${fractionText(smallNumerator, small)} + ${fractionText(bigNumerator, big)} =`
         : `${fractionText(bigNumerator, big)} + ${fractionText(smallNumerator, small)} =`;
-      return { q: question, a: answerText(total, big) };
+      return { q: question, a: answerText(total, big),
+        w: `${renameText(smallNumerator, small, big)}. ${fractionText(smallNumerator * (big / small), big)} + ${fractionText(bigNumerator, big)} = ${fractionText(total, big)}${simplifyTail(total, big)}` };
     });
   }
   // 9–10. subtract: whichever fraction is bigger comes first
@@ -140,8 +157,10 @@ function makeDrillItems(seed) {
         renamed = smallNumerator * (big / small);
       } while (renamed === bigNumerator);
       const answer = renamed > bigNumerator
-        ? { q: `${fractionText(smallNumerator, small)} − ${fractionText(bigNumerator, big)} =`, a: answerText(renamed - bigNumerator, big) }
-        : { q: `${fractionText(bigNumerator, big)} − ${fractionText(smallNumerator, small)} =`, a: answerText(bigNumerator - renamed, big) };
+        ? { q: `${fractionText(smallNumerator, small)} − ${fractionText(bigNumerator, big)} =`, a: answerText(renamed - bigNumerator, big),
+          w: `${renameText(smallNumerator, small, big)}. ${fractionText(renamed, big)} − ${fractionText(bigNumerator, big)} = ${fractionText(renamed - bigNumerator, big)}${simplifyTail(renamed - bigNumerator, big)}` }
+        : { q: `${fractionText(bigNumerator, big)} − ${fractionText(smallNumerator, small)} =`, a: answerText(bigNumerator - renamed, big),
+          w: `${renameText(smallNumerator, small, big)}. ${fractionText(bigNumerator, big)} − ${fractionText(renamed, big)} = ${fractionText(bigNumerator - renamed, big)}${simplifyTail(bigNumerator - renamed, big)}` };
       return answer;
     });
   }
@@ -157,20 +176,23 @@ function makeDrillItems(seed) {
         bigNumerator = simplestNumerator(rng, big);
         total = smallNumerator * (big / small) + bigNumerator;
       } while (total <= big);
-      return { q: `${fractionText(smallNumerator, small)} + ${fractionText(bigNumerator, big)} =`, a: answerText(total, big) };
+      return { q: `${fractionText(smallNumerator, small)} + ${fractionText(bigNumerator, big)} =`, a: answerText(total, big),
+        w: `${renameText(smallNumerator, small, big)}. ${fractionText(smallNumerator * (big / small), big)} + ${fractionText(bigNumerator, big)} = ${fractionText(total, big)}${simplifyTail(total, big)}` };
     });
   }
   // 13. take a fraction away from 1 whole
   addItem(() => {
     const denominator = swPick(rng, [4, 5, 6, 7, 8, 9, 10, 11, 12]);
     const numerator = simplestNumerator(rng, denominator);
-    return { q: `1 − ${fractionText(numerator, denominator)} =`, a: answerText(denominator - numerator, denominator) };
+    return { q: `1 − ${fractionText(numerator, denominator)} =`, a: answerText(denominator - numerator, denominator),
+      w: `1 = ${fractionText(denominator, denominator)}: ${fractionText(denominator, denominator)} − ${fractionText(numerator, denominator)} = ${fractionText(denominator - numerator, denominator)}${simplifyTail(denominator - numerator, denominator)}` };
   });
   // 14. take a fraction away from 2 wholes
   addItem(() => {
     const denominator = swPick(rng, [3, 4, 5, 6, 8, 10]);
     const numerator = simplestNumerator(rng, denominator);
-    return { q: `2 − ${fractionText(numerator, denominator)} =`, a: answerText(2 * denominator - numerator, denominator) };
+    return { q: `2 − ${fractionText(numerator, denominator)} =`, a: answerText(2 * denominator - numerator, denominator),
+      w: `2 = ${fractionText(2 * denominator, denominator)}: ${fractionText(2 * denominator, denominator)} − ${fractionText(numerator, denominator)} = ${fractionText(2 * denominator - numerator, denominator)}${simplifyTail(2 * denominator - numerator, denominator)}` };
   });
   // 15. three fractions, two different denominators
   addItem(() => {
@@ -185,6 +207,7 @@ function makeDrillItems(seed) {
     return {
       q: `${fractionText(firstNumerator, big)} + ${fractionText(smallNumerator, small)} + ${fractionText(lastNumerator, big)} =`,
       a: answerText(total, big),
+      w: `${renameText(smallNumerator, small, big)}. ${firstNumerator}/${big} + ${smallNumerator * (big / small)}/${big} + ${lastNumerator}/${big} = ${fractionText(total, big)}${simplifyTail(total, big)}`,
     };
   });
   // 16. 1 − a − b with related denominators
@@ -196,7 +219,8 @@ function makeDrillItems(seed) {
       bigNumerator = simplestNumerator(rng, big);
       used = smallNumerator * (big / small) + bigNumerator;
     } while (used >= big);
-    return { q: `1 − ${fractionText(smallNumerator, small)} − ${fractionText(bigNumerator, big)} =`, a: answerText(big - used, big) };
+    return { q: `1 − ${fractionText(smallNumerator, small)} − ${fractionText(bigNumerator, big)} =`, a: answerText(big - used, big),
+      w: `${renameText(smallNumerator, small, big)}. ${fractionText(big, big)} − ${fractionText(smallNumerator * (big / small), big)} − ${fractionText(bigNumerator, big)} = ${fractionText(big - used, big)}${simplifyTail(big - used, big)}` };
   });
   // 17. missing part: a/D + ? = b/d
   addItem(() => {
@@ -210,6 +234,7 @@ function makeDrillItems(seed) {
     return {
       q: `${fractionText(givenNumerator, big)} + ? = ${fractionText(targetNumerator, small)}   ? =`,
       a: answerText(renamedTarget - givenNumerator, big),
+      w: `${renameText(targetNumerator, small, big)}. ? = ${fractionText(renamedTarget, big)} − ${fractionText(givenNumerator, big)} = ${fractionText(renamedTarget - givenNumerator, big)}${simplifyTail(renamedTarget - givenNumerator, big)}`,
     };
   });
 
@@ -238,6 +263,7 @@ function makeDrillItems(seed) {
     return {
       q: `${first} ${whole.eat} ${fractionText(smallNumerator, small)} of a ${whole.thing}. ${second} ${whole.eat} ${fractionText(bigNumerator, big)} of it. What fraction of the ${whole.thing} did they eat altogether?`,
       a: answerText(total, big),
+      w: `${renameText(smallNumerator, small, big)}. ${fractionText(smallNumerator * (big / small), big)} + ${fractionText(bigNumerator, big)} = ${fractionText(total, big)}${simplifyTail(total, big)}`,
     };
   });
   // 19. two steps: what is left of the whole
@@ -254,6 +280,7 @@ function makeDrillItems(seed) {
     return {
       q: `${person} spent ${fractionText(smallNumerator, small)} of ${pronoun} pocket money on a book and ${fractionText(bigNumerator, big)} of it on a snack. What fraction of ${pronoun} pocket money was left?`,
       a: answerText(big - used, big),
+      w: `${renameText(smallNumerator, small, big)}. Left: ${fractionText(big, big)} − ${fractionText(smallNumerator * (big / small), big)} − ${fractionText(bigNumerator, big)} = ${fractionText(big - used, big)}${simplifyTail(big - used, big)}`,
     };
   });
   // 20. how much longer (a difference in metres)
@@ -270,6 +297,7 @@ function makeDrillItems(seed) {
     return {
       q: `A red ribbon is ${longer} m long. A blue ribbon is ${shorter} m long. How much longer is the red ribbon?`,
       a: `${answerText(Math.abs(renamed - bigNumerator), big)} m`,
+      w: `${renameText(smallNumerator, small, big)}. ${fractionText(Math.max(renamed, bigNumerator), big)} − ${fractionText(Math.min(renamed, bigNumerator), big)} = ${fractionText(Math.abs(renamed - bigNumerator), big)}${simplifyTail(Math.abs(renamed - bigNumerator), big)} m`,
     };
   });
 

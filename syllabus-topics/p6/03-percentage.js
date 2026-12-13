@@ -24,7 +24,7 @@
 // The worksheet's QR opens concept-apps/p6/03-percentage.html.
 // =====================================================================
 
-import { swRng, swInt, swPick, swFmt, swMoney } from "../../syllabus-kit.js";
+import { swRng, swInt, swPick, swFmt, swMoney, swGcd } from "../../syllabus-kit.js";
 
 const GST_PERCENT = 9;
 
@@ -47,6 +47,17 @@ function percentOfWhole(percent, quantity) {
 // is a whole number of cents, so the result is exact to the cent.
 function withGst(dollarsBeforeGst) {
   return (dollarsBeforeGst * (100 + GST_PERCENT)) / 100;
+}
+
+// One line of working for "p% is worth part; find 100%", going through
+// the biggest handy percentage (10%, 20%, 25%…) that divides both p and 100.
+// `show` formats the amounts (swFmt or swMoney).
+function wholeFromPartWorking(percent, part, whole, show = swFmt) {
+  const step = swGcd(percent, 100);
+  const units = percent / step;
+  const stepValue = (whole * step) / 100;
+  if (units === 1) return `${percent}% → ${show(part)}, so 100% → ${show(part)} × ${100 / step} = ${show(whole)}`;
+  return `${percent}% → ${show(part)}, so ${step}% → ${show(part)} ÷ ${units} = ${show(stepValue)}, 100% → ${show(stepValue)} × ${100 / step} = ${show(whole)}`;
 }
 
 // "24%"
@@ -118,25 +129,34 @@ const TWO_COLOUR_CONTEXTS = [
 function makePercentageDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (question, answer) => items.push({ q: question, a: String(answer) });
+  const add = (question, answer, working) => items.push({ q: question, a: String(answer), w: working });
+  // "Change = new − old; change/old × 100% = p%"
+  const changeWorking = (word, original, newValue, percent, show = swFmt) => {
+    const change = Math.abs(newValue - original);
+    const [big, small] = newValue > original ? [newValue, original] : [original, newValue];
+    return `${word} = ${show(big)} − ${show(small)} = ${show(change)}; ${swFmt(change)}/${swFmt(original)} × 100% = ${percentText(percent)}`;
+  };
 
   // ---- 1. 10% is known: multiply by 10 --------------------------------
   {
     const part = swInt(rng, 3, 25);
-    add(`10% of a number is ${part}. What is the number?`, swFmt(part * 10));
+    add(`10% of a number is ${part}. What is the number?`, swFmt(part * 10),
+      `10% → ${part}, so 100% → ${part} × 10 = ${swFmt(part * 10)}`);
   }
 
   // ---- 2. 25% is known: multiply by 4 ---------------------------------
   {
     const part = swInt(rng, 4, 30);
-    add(`25% of a number is ${part}. What is the number?`, swFmt(part * 4));
+    add(`25% of a number is ${part}. What is the number?`, swFmt(part * 4),
+      `25% → ${part}, so 100% → ${part} × 4 = ${swFmt(part * 4)}`);
   }
 
   // ---- 3. 20%, 50% or 5% is known --------------------------------------
   {
     const choice = swPick(rng, [{ percent: 20, times: 5 }, { percent: 50, times: 2 }, { percent: 5, times: 20 }]);
     const part = choice.percent === 5 ? swInt(rng, 2, 12) : swInt(rng, 6, 40);
-    add(`${choice.percent}% of a number is ${part}. Find the number.`, swFmt(part * choice.times));
+    add(`${choice.percent}% of a number is ${part}. Find the number.`, swFmt(part * choice.times),
+      `${choice.percent}% → ${part}, so 100% → ${part} × ${choice.times} = ${swFmt(part * choice.times)}`);
   }
 
   // ---- 4. From a known percentage to 10% -------------------------------
@@ -144,7 +164,8 @@ function makePercentageDrill(seed) {
     const percent = swPick(rng, [30, 40, 60, 70, 90]);
     const tenPercent = swInt(rng, 4, 25);
     const part = (percent / 10) * tenPercent;
-    add(`${percent}% of a number is ${swFmt(part)}. What is 10% of the number?`, swFmt(tenPercent));
+    add(`${percent}% of a number is ${swFmt(part)}. What is 10% of the number?`, swFmt(tenPercent),
+      `${percent}% is ${percent / 10} lots of 10%, so 10% → ${swFmt(part)} ÷ ${percent / 10} = ${swFmt(tenPercent)}`);
   }
 
   // ---- 5. A multiple of 10%: find 100% ---------------------------------
@@ -152,7 +173,8 @@ function makePercentageDrill(seed) {
     const percent = swPick(rng, [30, 40, 60, 70, 80, 90]);
     const whole = 10 * swInt(rng, 5, 40);
     const part = percentOfWhole(percent, whole);
-    add(`${percent}% of a number is ${swFmt(part)}. What is the number?`, swFmt(whole));
+    add(`${percent}% of a number is ${swFmt(part)}. What is the number?`, swFmt(whole),
+      wholeFromPartWorking(percent, part, whole));
   }
 
   // ---- 6. An awkward percentage: go through 1% (or 5%) -----------------
@@ -160,7 +182,8 @@ function makePercentageDrill(seed) {
     const percent = swPick(rng, [15, 35, 45, 55, 65, 85]);
     const whole = 20 * swInt(rng, 2, 20);
     const part = percentOfWhole(percent, whole);
-    add(`${percent}% of a number is ${swFmt(part)}. Find the number.`, swFmt(whole));
+    add(`${percent}% of a number is ${swFmt(part)}. Find the number.`, swFmt(whole),
+      wholeFromPartWorking(percent, part, whole));
   }
 
   // ---- 7. The whole, in a story -----------------------------------------
@@ -169,7 +192,8 @@ function makePercentageDrill(seed) {
     const percent = swPick(rng, [20, 25, 40, 60, 75, 80]);
     const whole = 20 * swInt(rng, 3, 15);
     const part = percentOfWhole(percent, whole);
-    add(context.sentence(percent, swFmt(part)), `${swFmt(whole)} ${context.unit}`);
+    add(context.sentence(percent, swFmt(part)), `${swFmt(whole)} ${context.unit}`,
+      wholeFromPartWorking(percent, part, whole));
   }
 
   // ---- 8. The REST is known, not the part that was spent ---------------
@@ -178,7 +202,8 @@ function makePercentageDrill(seed) {
     const spentPercent = swPick(rng, [20, 25, 30, 40, 60, 70, 75, 80]);
     const whole = 20 * swInt(rng, 2, 20);
     const left = percentOfWhole(100 - spentPercent, whole);
-    add(`${name} spent ${spentPercent}% of a sum of money and had ${swMoney(left)} left. How much money was there at first?`, swMoney(whole));
+    add(`${name} spent ${spentPercent}% of a sum of money and had ${swMoney(left)} left. How much money was there at first?`, swMoney(whole),
+      `Left: ` + wholeFromPartWorking(100 - spentPercent, left, whole, swMoney));
   }
 
   // ---- 9. Percentage increase, small numbers ----------------------------
@@ -186,7 +211,8 @@ function makePercentageDrill(seed) {
     const original = swPick(rng, [20, 40, 50, 80, 100, 200]);
     const percent = original === 50 ? swPick(rng, [10, 20, 30, 50]) : swPick(rng, [10, 20, 25, 50]);
     const newValue = original + percentOfWhole(percent, original);
-    add(`A number is increased from ${original} to ${newValue}. Find the percentage increase.`, percentText(percent));
+    add(`A number is increased from ${original} to ${newValue}. Find the percentage increase.`, percentText(percent),
+      changeWorking("Increase", original, newValue, percent));
   }
 
   // ---- 10. Percentage decrease, small numbers ---------------------------
@@ -194,7 +220,8 @@ function makePercentageDrill(seed) {
     const original = swPick(rng, [20, 40, 60, 80, 120, 200]);
     const percent = swPick(rng, [10, 20, 25, 30, 40, 50, 75]);
     const newValue = original - percentOfWhole(percent, original);
-    add(`The price of a toy drops from ${swMoney(original)} to ${swMoney(newValue)}. Find the percentage decrease.`, percentText(percent));
+    add(`The price of a toy drops from ${swMoney(original)} to ${swMoney(newValue)}. Find the percentage decrease.`, percentText(percent),
+      changeWorking("Decrease", original, newValue, percent, swMoney));
   }
 
   // ---- 11. Percentage increase, bigger numbers --------------------------
@@ -203,7 +230,8 @@ function makePercentageDrill(seed) {
     const original = 20 * swInt(rng, 6, 25);
     const percent = swPick(rng, [5, 15, 35, 45, 60, 120, 150]);
     const newValue = original + percentOfWhole(percent, original);
-    add(context(swFmt(original), swFmt(newValue)), percentText(percent));
+    add(context(swFmt(original), swFmt(newValue)), percentText(percent),
+      changeWorking("Increase", original, newValue, percent));
   }
 
   // ---- 12. Percentage decrease, bigger numbers --------------------------
@@ -212,7 +240,8 @@ function makePercentageDrill(seed) {
     const original = 20 * swInt(rng, 6, 30);
     const percent = swPick(rng, [5, 15, 35, 45, 55, 65, 85]);
     const newValue = original - percentOfWhole(percent, original);
-    add(context(swFmt(original), swFmt(newValue)), percentText(percent));
+    add(context(swFmt(original), swFmt(newValue)), percentText(percent),
+      changeWorking("Decrease", original, newValue, percent));
   }
 
   // ---- 13. The new amount as a percentage of the original ---------------
@@ -220,11 +249,14 @@ function makePercentageDrill(seed) {
     const kind = swPick(rng, ["increase", "decrease", "gst"]);
     const percent = swPick(rng, [5, 10, 15, 20, 30, 35, 40]);
     if (kind === "increase") {
-      add(`A price is increased by ${percent}%. What percentage of the original price is the new price?`, percentText(100 + percent));
+      add(`A price is increased by ${percent}%. What percentage of the original price is the new price?`, percentText(100 + percent),
+      `The original price is 100%: 100% + ${percent}% = ${percentText(100 + percent)}`);
     } else if (kind === "decrease") {
-      add(`A shirt is sold at a ${percent}% discount. What percentage of the usual price is the sale price?`, percentText(100 - percent));
+      add(`A shirt is sold at a ${percent}% discount. What percentage of the usual price is the sale price?`, percentText(100 - percent),
+      `The usual price is 100%: 100% − ${percent}% = ${percentText(100 - percent)}`);
     } else {
-      add(`${GST_PERCENT}% GST is added to a bill. What percentage of the bill before GST is the amount paid?`, percentText(100 + GST_PERCENT));
+      add(`${GST_PERCENT}% GST is added to a bill. What percentage of the bill before GST is the amount paid?`, percentText(100 + GST_PERCENT),
+      `The bill before GST is 100%: 100% + ${GST_PERCENT}% = ${percentText(100 + GST_PERCENT)}`);
     }
   }
 
@@ -233,7 +265,8 @@ function makePercentageDrill(seed) {
     const percent = swPick(rng, [10, 20, 25, 50]);
     const original = 20 * swInt(rng, 2, 15);
     const newValue = original + percentOfWhole(percent, original);
-    add(`A number is increased by ${percent}% and becomes ${swFmt(newValue)}. What was the number at first?`, swFmt(original));
+    add(`A number is increased by ${percent}% and becomes ${swFmt(newValue)}. What was the number at first?`, swFmt(original),
+      wholeFromPartWorking(100 + percent, newValue, original));
   }
 
   // ---- 15. The usual price before a discount ----------------------------
@@ -242,7 +275,8 @@ function makePercentageDrill(seed) {
     const percent = swPick(rng, [10, 20, 25, 30, 40]);
     const usualPrice = 20 * swInt(rng, 2, 12);
     const salePrice = usualPrice - percentOfWhole(percent, usualPrice);
-    add(`After a ${percent}% discount, a ${item} costs ${swMoney(salePrice)}. Find its usual price.`, swMoney(usualPrice));
+    add(`After a ${percent}% discount, a ${item} costs ${swMoney(salePrice)}. Find its usual price.`, swMoney(usualPrice),
+      wholeFromPartWorking(100 - percent, salePrice, usualPrice, swMoney));
   }
 
   // ---- 16. The price before 9% GST --------------------------------------
@@ -250,7 +284,8 @@ function makePercentageDrill(seed) {
     const beforeGst = swPick(rng, [20, 30, 40, 50, 60, 80, 100, 120, 150, 200]);
     const afterGst = withGst(beforeGst);
     const thing = swPick(rng, ["A meal", "A haircut", "A pair of jeans", "A board game", "A ticket"]);
-    add(`${thing} costs ${swMoney(afterGst)} after ${GST_PERCENT}% GST is added. What was the cost before GST?`, swMoney(beforeGst));
+    add(`${thing} costs ${swMoney(afterGst)} after ${GST_PERCENT}% GST is added. What was the cost before GST?`, swMoney(beforeGst),
+      `${100 + GST_PERCENT}% → ${swMoney(afterGst)}, so 100% → ${swMoney(afterGst)} ÷ ${100 + GST_PERCENT} × 100 = ${swMoney(beforeGst)}`);
   }
 
   // ---- 17. Discount first, then GST on the discounted price -------------
@@ -261,7 +296,8 @@ function makePercentageDrill(seed) {
     const discountedPrice = usualPrice - percentOfWhole(discountPercent, usualPrice);
     const amountPaid = withGst(discountedPrice);
     add(`The usual price of a ${item} is ${swMoney(usualPrice)}. It is sold at a ${discountPercent}% discount, and ${GST_PERCENT}% GST is then added to the discounted price. How much is paid?`,
-      swMoney(amountPaid));
+      swMoney(amountPaid),
+      `Sale price: ${100 - discountPercent}% of ${swMoney(usualPrice)} = ${swMoney(discountedPrice)}. With GST: ${swMoney(discountedPrice)} × 109% = ${swMoney(amountPaid)}`);
   }
 
   // ---- 18. A percentage of the remainder: what percentage is left? ------
@@ -273,7 +309,8 @@ function makePercentageDrill(seed) {
     pairUsedInItem18 = pair;
     const leftPercent = 100 - pair.first - pair.secondOfWhole;
     add(`${name} spent ${pair.first}% of a sum of money on ${things[0]} and ${pair.second}% of the remainder on ${things[1]}. What percentage of the money was left?`,
-      percentText(leftPercent));
+      percentText(leftPercent),
+      `${pair.second}% of the remaining ${100 - pair.first}% = ${pair.secondOfWhole}%. Left: 100% − ${pair.first}% − ${pair.secondOfWhole}% = ${percentText(leftPercent)}`);
   }
 
   // ---- 19. A percentage of the remainder, with dollars ------------------
@@ -287,7 +324,8 @@ function makePercentageDrill(seed) {
     const leftPercent = 100 - pair.first - pair.secondOfWhole;
     const leftAmount = percentOfWhole(leftPercent, startAmount);
     add(`${name} had ${swMoney(startAmount)}. ${pair.first}% of it was spent on ${things[0]} and ${pair.second}% of the remainder on ${things[1]}. How much money was left?`,
-      swMoney(leftAmount));
+      swMoney(leftAmount),
+      `${pair.second}% of ${100 - pair.first}% = ${pair.secondOfWhole}%. Left: ${leftPercent}% of ${swMoney(startAmount)} = ${swMoney(leftAmount)}`);
   }
 
   // ---- 20. The DIFFERENCE is known: match it to its percentage ----------
@@ -300,7 +338,8 @@ function makePercentageDrill(seed) {
     const moreName = context.plainNames ? context.more : `${context.more} ${context.thing}`;
     const fewerName = context.plainNames ? context.fewer : `${context.fewer} ${context.thing}`;
     add(`${morePercent}% of the ${context.group} are ${context.more} and the rest are ${context.fewer}. There are ${swFmt(difference)} more ${moreName} than ${fewerName}. How many ${context.thing} are there ${context.where}?`,
-      `${swFmt(whole)} ${context.thing}`);
+      `${swFmt(whole)} ${context.thing}`,
+      `Difference: ${morePercent}% − ${100 - morePercent}% = ${differencePercent}%. ` + wholeFromPartWorking(differencePercent, difference, whole));
   }
 
   return items;

@@ -36,40 +36,55 @@ function letterLines(letter) {
 // Quick-recall facts for the opening drill items (three are chosen).
 // ---------------------------------------------------------------------
 const DRILL_RECALL_FACTS = [
-  { q: "A figure that can be folded along a line so that both halves match exactly is called a ____ figure.", a: "symmetric" },
-  { q: "The fold line that makes both halves of a figure match exactly is called a line of ____.", a: "symmetry" },
-  { q: "True or false: Every line through the centre of a circle is a line of symmetry.", a: "True" },
-  { q: "True or false: A square that has been folded along a diagonal gives two halves that match exactly.", a: "True" },
-  { q: "True or false: A diagonal of a rectangle that is not a square is a line of symmetry.", a: "False" },
-  { q: "True or false: The two halves of a symmetric figure are always the same size and shape.", a: "True" },
-  { q: "True or false: To complete a symmetric figure, you slide the half across the line without flipping it.", a: "False" },
-  { q: "True or false: A square that lies ON the line of symmetry stays where it is when you complete the figure.", a: "True" },
+  { q: "A figure that can be folded along a line so that both halves match exactly is called a ____ figure.", a: "symmetric", w: "When the two halves match exactly after folding, the figure is symmetric." },
+  { q: "The fold line that makes both halves of a figure match exactly is called a line of ____.", a: "symmetry", w: "The fold line that makes both halves match is the line of symmetry." },
+  { q: "True or false: Every line through the centre of a circle is a line of symmetry.", a: "True", w: "Fold a circle along any line through its centre and the two halves match." },
+  { q: "True or false: A square that has been folded along a diagonal gives two halves that match exactly.", a: "True", w: "The diagonal fold puts one corner exactly on the opposite corner, so the halves match." },
+  { q: "True or false: A diagonal of a rectangle that is not a square is a line of symmetry.", a: "False", w: "Fold a long rectangle along a diagonal and the corners stick out: the halves do not match." },
+  { q: "True or false: The two halves of a symmetric figure are always the same size and shape.", a: "True", w: "Each half is the mirror image of the other, so they match exactly." },
+  { q: "True or false: To complete a symmetric figure, you slide the half across the line without flipping it.", a: "False", w: "You flip the half over the line to get its mirror image; a slide does not do that." },
+  { q: "True or false: A square that lies ON the line of symmetry stays where it is when you complete the figure.", a: "True", w: "A square on the line is its own mirror image, so it does not move." },
 ];
 
 // Named shapes folded along a described line: is the fold line a line of symmetry?
 const DRILL_FOLD_FACTS = [
-  { q: "A rectangle is folded along the line joining the midpoints of its two longer sides. Is the fold line a line of symmetry? (yes/no)", a: "yes" },
-  { q: "A rectangle that is not a square is folded along one of its diagonals. Is the fold line a line of symmetry? (yes/no)", a: "no" },
-  { q: "A square is folded along one of its diagonals. Is the fold line a line of symmetry? (yes/no)", a: "yes" },
-  { q: "A circle is folded along a line through its centre. Is the fold line a line of symmetry? (yes/no)", a: "yes" },
-  { q: "A circle is folded along a line that does NOT pass through its centre. Is the fold line a line of symmetry? (yes/no)", a: "no" },
-  { q: "An equilateral triangle is folded along the line from one corner to the middle of the opposite side. Is the fold line a line of symmetry? (yes/no)", a: "yes" },
-  { q: "A triangle with sides 3 cm, 4 cm and 5 cm is folded so that one corner lands on another. Can the two halves match exactly? (yes/no)", a: "no" },
-  { q: "A square is folded along a line that joins one corner to the middle of a side. Is the fold line a line of symmetry? (yes/no)", a: "no" },
+  { q: "A rectangle is folded along the line joining the midpoints of its two longer sides. Is the fold line a line of symmetry? (yes/no)", a: "yes", w: "The fold puts one short side exactly on the other, so the halves match." },
+  { q: "A rectangle that is not a square is folded along one of its diagonals. Is the fold line a line of symmetry? (yes/no)", a: "no", w: "Along a diagonal the corners of a long rectangle stick out, so the halves do not match." },
+  { q: "A square is folded along one of its diagonals. Is the fold line a line of symmetry? (yes/no)", a: "yes", w: "One corner lands exactly on the opposite corner, so the halves match." },
+  { q: "A circle is folded along a line through its centre. Is the fold line a line of symmetry? (yes/no)", a: "yes", w: "A line through the centre cuts a circle into two equal halves that match." },
+  { q: "A circle is folded along a line that does NOT pass through its centre. Is the fold line a line of symmetry? (yes/no)", a: "no", w: "The fold cuts the circle into a bigger part and a smaller part, so they cannot match." },
+  { q: "An equilateral triangle is folded along the line from one corner to the middle of the opposite side. Is the fold line a line of symmetry? (yes/no)", a: "yes", w: "The two sides from that corner are equal, so the two halves match." },
+  { q: "A triangle with sides 3 cm, 4 cm and 5 cm is folded so that one corner lands on another. Can the two halves match exactly? (yes/no)", a: "no", w: "All three sides are different, so no fold can make two matching halves." },
+  { q: "A square is folded along a line that joins one corner to the middle of a side. Is the fold line a line of symmetry? (yes/no)", a: "no", w: "The two parts have different shapes, so they cannot match." },
 ];
 
 // How many lines of symmetry does each shape have?
 const DRILL_COUNT_FACTS = [
-  { q: "How many lines of symmetry does a square have?", a: "4" },
-  { q: "How many lines of symmetry does a rectangle (not a square) have?", a: "2" },
-  { q: "How many lines of symmetry does an equilateral triangle have?", a: "3" },
-  { q: "How many lines of symmetry does a triangle with exactly two equal sides have?", a: "1" },
-  { q: "How many lines of symmetry does a triangle with three different side lengths have?", a: "0" },
-  { q: "How many lines of symmetry does a semicircle have?", a: "1" },
+  { q: "How many lines of symmetry does a square have?", a: "4", w: "2 diagonals + 2 lines through the middles of opposite sides = 4" },
+  { q: "How many lines of symmetry does a rectangle (not a square) have?", a: "2", w: "Only the lines through the middles of opposite sides work, not the diagonals = 2" },
+  { q: "How many lines of symmetry does an equilateral triangle have?", a: "3", w: "One line from each corner to the middle of the opposite side: 3 corners = 3" },
+  { q: "How many lines of symmetry does a triangle with exactly two equal sides have?", a: "1", w: "Only the line from the corner between the equal sides to the middle of the opposite side = 1" },
+  { q: "How many lines of symmetry does a triangle with three different side lengths have?", a: "0", w: "No two sides are equal, so no fold makes the halves match = 0" },
+  { q: "How many lines of symmetry does a semicircle have?", a: "1", w: "Only the line through the middle of the curve, at right angles to the straight edge = 1" },
 ];
 
 function ordinalColumnPhrase(first, second, word) {
   return `the grid line between ${word} ${first} and ${second}`;
+}
+
+// "3 columns", "1 row"
+function steps(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+// One line on which folds of a capital letter make the halves match.
+function letterWorking(letter) {
+  return {
+    vertical: `Fold ${letter} down the middle and the left and right halves match; a fold across does not.`,
+    horizontal: `Fold ${letter} across the middle and the top and bottom halves match; a fold down does not.`,
+    both: `${letter} matches when folded down the middle and also when folded across the middle.`,
+    none: `${letter} does not match when folded down the middle, across the middle or any other way.`,
+  }[letterLines(letter)];
 }
 
 function makeDrill(seed) {
@@ -92,16 +107,16 @@ function makeDrill(seed) {
   };
 
   // 1–3. Quick recall of the words and the big facts (P4.GEO.3.1).
-  swShuffle(rng, DRILL_RECALL_FACTS).slice(0, 3).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a })));
+  swShuffle(rng, DRILL_RECALL_FACTS).slice(0, 3).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a, w: fact.w })));
 
   // 4–5. Is this capital letter symmetric? (one symmetric, one not)
   addItem(() => {
     const letter = swPick(rng, LETTERS_VERTICAL_ONLY.concat(LETTERS_HORIZONTAL_ONLY, LETTERS_BOTH));
-    return { q: `Is the capital letter ${letter} a symmetric figure? (yes/no)`, a: "yes" };
+    return { q: `Is the capital letter ${letter} a symmetric figure? (yes/no)`, a: "yes", w: letterWorking(letter) };
   });
   addItem(() => {
     const letter = swPick(rng, LETTERS_NONE);
-    return { q: `Is the capital letter ${letter} a symmetric figure? (yes/no)`, a: "no" };
+    return { q: `Is the capital letter ${letter} a symmetric figure? (yes/no)`, a: "no", w: letterWorking(letter) };
   });
 
   // 6–7. Which line of symmetry does the letter have?
@@ -111,16 +126,17 @@ function makeDrill(seed) {
     return {
       q: `Capital letter ${letter}: does it have a vertical line of symmetry, a horizontal one, both or none?`,
       a: letterLines(letter),
+      w: letterWorking(letter),
     };
   }));
 
   // 8–9. Is the fold line a line of symmetry? (P4.GEO.3.2)
-  swShuffle(rng, DRILL_FOLD_FACTS).slice(0, 2).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a })));
+  swShuffle(rng, DRILL_FOLD_FACTS).slice(0, 2).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a, w: fact.w })));
 
   // 10. How many lines of symmetry?
   addItem(() => {
     const fact = swPick(rng, DRILL_COUNT_FACTS);
-    return { q: fact.q, a: fact.a };
+    return { q: fact.q, a: fact.a, w: fact.w };
   });
 
   // 11. Counting squares to the line (left/right).
@@ -131,6 +147,7 @@ function makeDrill(seed) {
     return {
       q: `A vertical line of symmetry is drawn on a square grid. A corner is ${distance} squares to the ${side} of the line. Where is its matching corner?`,
       a: `${distance} squares to the ${other} of the line`,
+      w: `The matching corner is the same distance away, on the other side = ${distance} squares to the ${other}`,
     };
   });
 
@@ -142,6 +159,7 @@ function makeDrill(seed) {
     return {
       q: `A horizontal line of symmetry is drawn on a square grid. A corner is ${distance} squares ${side} the line. Where is its matching corner?`,
       a: `${distance} squares ${other} the line`,
+      w: `The matching corner is the same distance away, on the other side = ${distance} squares ${other}`,
     };
   });
 
@@ -152,6 +170,7 @@ function makeDrill(seed) {
     return {
       q: `Columns are numbered from the left. The line of symmetry is ${ordinalColumnPhrase(left, left + 1, "columns")}. A shaded square is in column ${column}. Which column is its mirror square in?`,
       a: `column ${2 * left + 1 - column}`,
+      w: `Column ${column} is ${steps(left + 1 - column, "column")} left of the line; go as far to the right: ${left} + ${left + 1 - column} = ${2 * left + 1 - column}`,
     };
   });
   addItem(() => {
@@ -160,6 +179,7 @@ function makeDrill(seed) {
     return {
       q: `Rows are numbered from the top. The line of symmetry is ${ordinalColumnPhrase(top, top + 1, "rows")}. A shaded square is in row ${row}. Which row is its mirror square in?`,
       a: `row ${2 * top + 1 - row}`,
+      w: `Row ${row} is ${steps(top + 1 - row, "row")} above the line; go as far below it: ${top} + ${top + 1 - row} = ${2 * top + 1 - row}`,
     };
   });
   addItem(() => {
@@ -169,6 +189,7 @@ function makeDrill(seed) {
     return {
       q: `Line of symmetry: ${ordinalColumnPhrase(left, left + 1, "columns")}. A shaded square is in column ${column}, row ${row}. Which square is its mirror square?`,
       a: `column ${2 * left + 1 - column}, row ${row}`,
+      w: `Column ${column} is ${steps(column - left, "column")} right of the line; go as far left, same row: ${left + 1} − ${column - left} = ${2 * left + 1 - column}`,
     };
   });
 
@@ -178,6 +199,7 @@ function makeDrill(seed) {
     return {
       q: `Ravi shaded ${half} squares on one side of a line of symmetry, none touching the line. How many more squares must he shade to complete the symmetric figure?`,
       a: String(half),
+      w: `Every shaded square needs its own mirror square on the other side = ${half}`,
     };
   });
   addItem(() => {
@@ -185,6 +207,7 @@ function makeDrill(seed) {
     return {
       q: `Half of a symmetric figure is made of ${half} squares. None of them is on the line of symmetry. How many squares make up the whole figure?`,
       a: String(2 * half),
+      w: `Two matching halves: 2 × ${half} = ${2 * half}`,
     };
   });
 
@@ -194,6 +217,7 @@ function makeDrill(seed) {
     return {
       q: `A symmetric figure on a grid is made of ${2 * half} squares. None of them is on the line of symmetry. How many squares are on each side of the line?`,
       a: String(half),
+      w: `The two sides match, so halve it: ${2 * half} ÷ 2 = ${half}`,
     };
   });
 
@@ -204,6 +228,7 @@ function makeDrill(seed) {
     return {
       q: `A vertical line of symmetry passes through the middle of ${onLine} shaded squares. There are ${leftSide} shaded squares to the left of the line. How many shaded squares are in the whole figure?`,
       a: String(onLine + 2 * leftSide),
+      w: `Squares on the line count once: ${onLine} + 2 × ${leftSide} = ${onLine + 2 * leftSide}`,
     };
   });
 
@@ -213,6 +238,7 @@ function makeDrill(seed) {
     return {
       q: `On a grid of 1-cm squares, ${half} squares are shaded on one side of a line of symmetry, none touching the line. What is the area of the completed symmetric figure?`,
       a: `${2 * half} cm²`,
+      w: `2 × ${half} squares, each 1 cm²: 2 × ${half} = ${2 * half} cm²`,
     };
   });
 
@@ -223,11 +249,12 @@ function makeDrill(seed) {
     return {
       q: `Columns are numbered from the left. The line of symmetry is ${ordinalColumnPhrase(left, left + 1, "columns")}. A shaded square is in column ${column}. Which column is its mirror square in?`,
       a: `column ${2 * left + 1 - column}`,
+      w: `Column ${column} is ${steps(column - left, "column")} right of the line; go as far left: ${left + 1} − ${column - left} = ${2 * left + 1 - column}`,
     };
   });
   addItem(() => {
     const fact = swPick(rng, DRILL_COUNT_FACTS);
-    return { q: fact.q, a: fact.a };
+    return { q: fact.q, a: fact.a, w: fact.w };
   });
 
   return items;

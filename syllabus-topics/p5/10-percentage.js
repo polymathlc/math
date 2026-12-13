@@ -48,7 +48,7 @@ function properFraction(rng, denominators) {
 function makeDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (q, a) => items.push({ q, a });
+  const add = (q, a, w) => items.push({ q, a, w });
 
   // ---- 1. Use of %: the whole is 100% -------------------------------
   {
@@ -58,65 +58,78 @@ function makeDrill(seed) {
       [`${part}% of a wall is painted. What percentage is not painted?`, 100 - part],
       [`Ali has read ${part}% of a book. What percentage has he not read?`, 100 - part],
     ]);
-    add(story[0], `${story[1]}%`);
+    add(story[0], `${story[1]}%`,
+      `The whole is 100%: 100% − ${part}% = ${story[1]}%`);
   }
 
   // ---- 2–3. A fraction as a percentage ------------------------------
   {
     const easy = properFraction(rng, [2, 4, 5, 10]);
-    add(`Express ${easy.num}/${easy.den} as a percentage.`, `${easy.num * 100 / easy.den}%`);
+    add(`Express ${easy.num}/${easy.den} as a percentage.`, `${easy.num * 100 / easy.den}%`,
+      `Make the denominator 100: ${easy.num}/${easy.den} = ${easy.num * 100 / easy.den}/100 = ${easy.num * 100 / easy.den}%`);
     const harder = properFraction(rng, [20, 25, 50]);
-    add(`Express ${harder.num}/${harder.den} as a percentage.`, `${harder.num * 100 / harder.den}%`);
+    add(`Express ${harder.num}/${harder.den} as a percentage.`, `${harder.num * 100 / harder.den}%`,
+      `Make the denominator 100: ${harder.num}/${harder.den} = ${harder.num * 100 / harder.den}/100 = ${harder.num * 100 / harder.den}%`);
   }
 
   // ---- 4. A decimal as a percentage ---------------------------------
   const usedHundredths = [];
   {
     const hundredths = pickDifferent(rng, [3, 6, 8, 9, 12, 15, 27, 34, 40, 48, 56, 60, 72, 85, 90], usedHundredths);
-    add(`Write ${swDec(hundredths / 100)} as a percentage.`, `${hundredths}%`);
+    add(`Write ${swDec(hundredths / 100)} as a percentage.`, `${hundredths}%`,
+      `${swDec(hundredths / 100)} = ${hundredths}/100 = ${hundredths}%`);
   }
 
   // ---- 5–6. A percentage as a decimal -------------------------------
   {
     const twoDigit = pickDifferent(rng, [13, 18, 24, 35, 45, 52, 64, 75, 81, 96], usedHundredths);
-    add(`Write ${twoDigit}% as a decimal.`, swDec(twoDigit / 100));
+    add(`Write ${twoDigit}% as a decimal.`, swDec(twoDigit / 100),
+      `${twoDigit}% = ${twoDigit}/100 = ${swDec(twoDigit / 100)}`);
     const oneDigit = pickDifferent(rng, [1, 2, 4, 5, 7], usedHundredths);
-    add(`Write ${oneDigit}% as a decimal.`, swDec(oneDigit / 100));
+    add(`Write ${oneDigit}% as a decimal.`, swDec(oneDigit / 100),
+      `${oneDigit}% = ${oneDigit}/100 = ${swDec(oneDigit / 100)}`);
   }
 
   // ---- 7–8. A percentage as a fraction in simplest form -------------
   {
     const usedPercents = [];
     const first = pickDifferent(rng, [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90], usedPercents);
-    add(`Write ${first}% as a fraction in its simplest form.`, swFrac(first, 100));
+    add(`Write ${first}% as a fraction in its simplest form.`, swFrac(first, 100),
+      `${first}% = ${first}/100; divide both by the HCF ${swGcd(first, 100)}: ${first}/100 = ${swFrac(first, 100)}`);
     const second = pickDifferent(rng, [4, 5, 8, 12, 15, 16, 24, 35, 36, 45, 48, 55, 64, 65, 85, 95], usedPercents);
-    add(`Write ${second}% as a fraction in its simplest form.`, swFrac(second, 100));
+    add(`Write ${second}% as a fraction in its simplest form.`, swFrac(second, 100),
+      `${second}% = ${second}/100; divide both by the HCF ${swGcd(second, 100)}: ${second}/100 = ${swFrac(second, 100)}`);
   }
 
   // ---- 9–10. A part of a whole as a percentage ----------------------
   {
     const small = swPick(rng, [{ whole: 20, step: 5 }, { whole: 25, step: 4 }, { whole: 40, step: 5 }, { whole: 50, step: 2 }]);
     const smallPercent = small.step * swInt(rng, Math.ceil(10 / small.step), Math.floor(90 / small.step));
-    add(`Express ${small.whole * smallPercent / 100} out of ${small.whole} as a percentage.`, `${smallPercent}%`);
+    add(`Express ${small.whole * smallPercent / 100} out of ${small.whole} as a percentage.`, `${smallPercent}%`,
+      `${small.whole * smallPercent / 100}/${small.whole} × 100% = ${smallPercent}%`);
     const bigWhole = swPick(rng, [200, 300, 400, 500]);
     const bigPercent = swInt(rng, 11, 89);
-    add(`Express ${bigWhole * bigPercent / 100} out of ${bigWhole} as a percentage.`, `${bigPercent}%`);
+    add(`Express ${bigWhole * bigPercent / 100} out of ${bigWhole} as a percentage.`, `${bigPercent}%`,
+      `${bigWhole * bigPercent / 100}/${bigWhole} × 100% = ${bigPercent}%`);
   }
 
   // ---- 11–13. A percentage of a quantity ----------------------------
   {
     const benchmark = swPick(rng, [10, 20, 25, 50, 75]);
     const benchmarkWhole = swPick(rng, [40, 60, 80, 120, 160, 240, 360]);
-    add(`Find ${benchmark}% of ${benchmarkWhole} kg.`, `${swDec(percentOf(benchmark, benchmarkWhole))} kg`);
+    add(`Find ${benchmark}% of ${benchmarkWhole} kg.`, `${swDec(percentOf(benchmark, benchmarkWhole))} kg`,
+      `${benchmark}/100 × ${benchmarkWhole} kg = ${swDec(percentOf(benchmark, benchmarkWhole))} kg`);
 
     const moneyPercent = swPick(rng, [15, 30, 35, 40, 45, 60, 65, 70]);
     const moneyWhole = swPick(rng, [80, 120, 200, 300, 400, 600]);
-    add(`Find ${moneyPercent}% of ${swMoney(moneyWhole)}.`, swMoney(percentOf(moneyPercent, moneyWhole)));
+    add(`Find ${moneyPercent}% of ${swMoney(moneyWhole)}.`, swMoney(percentOf(moneyPercent, moneyWhole)),
+      `${moneyPercent}/100 × ${swMoney(moneyWhole)} = ${swMoney(percentOf(moneyPercent, moneyWhole))}`);
 
     const lengthPercent = swPick(rng, [5, 55, 85, 95, 12, 36, 48]);
     const lengthWhole = swPick(rng, [200, 300, 500, 700, 900]);
     const unit = swPick(rng, ["m", "ml", "cm", "g"]);
-    add(`Find ${lengthPercent}% of ${lengthWhole} ${unit}.`, `${swDec(percentOf(lengthPercent, lengthWhole))} ${unit}`);
+    add(`Find ${lengthPercent}% of ${lengthWhole} ${unit}.`, `${swDec(percentOf(lengthPercent, lengthWhole))} ${unit}`,
+      `${lengthPercent}/100 × ${lengthWhole} ${unit} = ${swDec(percentOf(lengthPercent, lengthWhole))} ${unit}`);
   }
 
   // ---- 14–15. Discount ----------------------------------------------
@@ -124,40 +137,47 @@ function makeDrill(seed) {
     const usualA = swPick(rng, [40, 60, 80, 150, 200, 250]);
     const discountA = swPick(rng, [10, 20, 30, 40]);
     const thingA = swPick(rng, ["bag", "lamp", "toy car", "jacket"]);
-    add(`The usual price of a ${thingA} is ${swMoney(usualA)}. It is sold at a ${discountA}% discount. How much is the discount?`, swMoney(percentOf(discountA, usualA)));
+    add(`The usual price of a ${thingA} is ${swMoney(usualA)}. It is sold at a ${discountA}% discount. How much is the discount?`, swMoney(percentOf(discountA, usualA)),
+      `Discount = ${discountA}/100 × ${swMoney(usualA)} = ${swMoney(percentOf(discountA, usualA))}`);
 
     const usualB = swPick(rng, [120, 160, 240, 360, 480]);
     const discountB = swPick(rng, [15, 25, 35, 45]);
     const thingB = swPick(rng, ["chair", "printer", "suitcase", "rice cooker"]);
-    add(`The usual price of a ${thingB} is ${swMoney(usualB)}. It is sold at a ${discountB}% discount. Find the sale price.`, swMoney(usualB - percentOf(discountB, usualB)));
+    add(`The usual price of a ${thingB} is ${swMoney(usualB)}. It is sold at a ${discountB}% discount. Find the sale price.`, swMoney(usualB - percentOf(discountB, usualB)),
+      `Discount: ${discountB}/100 × ${swMoney(usualB)} = ${swMoney(percentOf(discountB, usualB))}; ${swMoney(usualB)} − ${swMoney(percentOf(discountB, usualB))} = ${swMoney(usualB - percentOf(discountB, usualB))}`);
   }
 
   // ---- 16–17. GST (9%) ----------------------------------------------
   {
     const priceA = swPick(rng, [20, 50, 100, 200, 300]);
-    add(`A meal costs ${swMoney(priceA)} before GST. Find the ${GST_PERCENT}% GST.`, swMoney(percentOf(GST_PERCENT, priceA)));
+    add(`A meal costs ${swMoney(priceA)} before GST. Find the ${GST_PERCENT}% GST.`, swMoney(percentOf(GST_PERCENT, priceA)),
+      `GST = ${GST_PERCENT}/100 × ${swMoney(priceA)} = ${swMoney(percentOf(GST_PERCENT, priceA))}`);
 
     const priceB = swPick(rng, [30, 40, 60, 80, 150, 400]);
     const thing = swPick(rng, ["fan", "kettle", "watch", "bag"]);
-    add(`A ${thing} costs ${swMoney(priceB)} before GST. Find its price with ${GST_PERCENT}% GST.`, swMoney(priceB + percentOf(GST_PERCENT, priceB)));
+    add(`A ${thing} costs ${swMoney(priceB)} before GST. Find its price with ${GST_PERCENT}% GST.`, swMoney(priceB + percentOf(GST_PERCENT, priceB)),
+      `GST: ${GST_PERCENT}/100 × ${swMoney(priceB)} = ${swMoney(percentOf(GST_PERCENT, priceB))}; ${swMoney(priceB)} + ${swMoney(percentOf(GST_PERCENT, priceB))} = ${swMoney(priceB + percentOf(GST_PERCENT, priceB))}`);
   }
 
   // ---- 18–19. Annual interest (1 year) ------------------------------
   {
     const depositA = swPick(rng, [500, 800, 1000, 2000, 4000]);
     const rateA = swPick(rng, [2, 3, 4, 5]);
-    add(`${swMoney(depositA)} is put in a bank that pays ${rateA}% interest per year. Find the interest for 1 year.`, swMoney(percentOf(rateA, depositA)));
+    add(`${swMoney(depositA)} is put in a bank that pays ${rateA}% interest per year. Find the interest for 1 year.`, swMoney(percentOf(rateA, depositA)),
+      `Interest = ${rateA}/100 × ${swMoney(depositA)} = ${swMoney(percentOf(rateA, depositA))}`);
 
     const depositB = swPick(rng, [600, 1500, 2500, 3000, 6000]);
     const rateB = swPick(rng, [1, 2, 3, 4]);
-    add(`${swMoney(depositB)} is put in a bank that pays ${rateB}% interest per year. How much is in the bank after 1 year?`, swMoney(depositB + percentOf(rateB, depositB)));
+    add(`${swMoney(depositB)} is put in a bank that pays ${rateB}% interest per year. How much is in the bank after 1 year?`, swMoney(depositB + percentOf(rateB, depositB)),
+      `Interest: ${rateB}/100 × ${swMoney(depositB)} = ${swMoney(percentOf(rateB, depositB))}; ${swMoney(depositB)} + ${swMoney(percentOf(rateB, depositB))} = ${swMoney(depositB + percentOf(rateB, depositB))}`);
   }
 
   // ---- 20. Two steps: the rest of the whole -------------------------
   {
     const total = swPick(rng, [40, 60, 80, 120, 200]);
     const girlsPercent = 5 * swInt(rng, 5, 15);
-    add(`There are ${total} pupils. ${girlsPercent}% are girls. How many boys are there?`, `${percentOf(100 - girlsPercent, total)} boys`);
+    add(`There are ${total} pupils. ${girlsPercent}% are girls. How many boys are there?`, `${percentOf(100 - girlsPercent, total)} boys`,
+      `Boys are 100% − ${girlsPercent}% = ${100 - girlsPercent}%; ${100 - girlsPercent}/100 × ${total} = ${percentOf(100 - girlsPercent, total)}`);
   }
 
   return items;

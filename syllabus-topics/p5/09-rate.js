@@ -38,34 +38,38 @@ function rateTwoDifferent(rng, lowest, highest) {
 function makeRateDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (q, a) => items.push({ q, a });
+  const add = (q, a, w) => items.push({ q, a, w });
 
   // ---------- A. Find the rate (total ÷ number of units) ----------
   {
     const minutes = swInt(rng, 3, 9);
     const rate = swPick(rng, [12, 15, 18, 20, 24, 25, 30]);
     add(`A printer prints ${swFmt(rate * minutes)} pages in ${minutes} minutes. How many pages does it print per minute?`,
-      `${rate} pages per minute`);
+      `${rate} pages per minute`,
+      `${swFmt(rate * minutes)} ÷ ${minutes} = ${rate}`);
   }
   {
     const kilograms = swInt(rng, 2, 8);
     const rate = swInt(rng, 3, 12);
     const food = swPick(rng, ["fish", "prawns", "chicken", "grapes", "cherries"]);
     add(`${kilograms} kg of ${food} cost ${swMoney(rate * kilograms)}. What is the cost per kg?`,
-      `${swMoney(rate)} per kg`);
+      `${swMoney(rate)} per kg`,
+      `${swMoney(rate * kilograms)} ÷ ${kilograms} = ${swMoney(rate)}`);
   }
   {
     const minutes = swInt(rng, 4, 9);
     const rate = swInt(rng, 6, 15);
     add(`A tap fills a ${swFmt(rate * minutes)} ℓ tub in ${minutes} minutes. How many litres flow out per minute?`,
-      `${rate} ℓ per minute`);
+      `${rate} ℓ per minute`,
+      `${swFmt(rate * minutes)} ℓ ÷ ${minutes} = ${rate} ℓ`);
   }
   {
     const minutes = swInt(rng, 3, 8);
     const rate = swPick(rng, [25, 30, 35, 40, 45, 50]);
     const name = swPick(rng, ["Siti", "Ravi", "Mei Ling", "Ahmad"]);
     add(`${name} types ${swFmt(rate * minutes)} words in ${minutes} minutes. How many words is that per minute?`,
-      `${rate} words per minute`);
+      `${rate} words per minute`,
+      `${swFmt(rate * minutes)} ÷ ${minutes} = ${rate}`);
   }
 
   // ---------- B. Find the total amount (rate × number of units) ----------
@@ -73,27 +77,31 @@ function makeRateDrill(seed) {
     const rate = swInt(rng, 6, 15);
     const minutes = swInt(rng, 5, 12);
     add(`Water flows from a tap at ${rate} ℓ per minute. How much water flows out in ${minutes} minutes?`,
-      `${swFmt(rate * minutes)} ℓ`);
+      `${swFmt(rate * minutes)} ℓ`,
+      `${rate} ℓ × ${minutes} = ${swFmt(rate * minutes)} ℓ`);
   }
   {
     const rate = swInt(rng, 8, 15);
     const hours = swInt(rng, 4, 9);
     const name = swPick(rng, ["Mr Tan", "Mdm Lee", "Mr Kumar", "Miss Wong"]);
     add(`${name} is paid $${rate} per hour. How much is the pay for ${hours} hours of work?`,
-      swMoney(rate * hours));
+      swMoney(rate * hours),
+      `$${rate} × ${hours} = ${swMoney(rate * hours)}`);
   }
   {
     const rate = swPick(rng, [16, 18, 24, 32, 36]);
     const minutes = swInt(rng, 5, 11);
     add(`A photocopier makes ${rate} copies per minute. How many copies does it make in ${minutes} minutes?`,
-      `${swFmt(rate * minutes)} copies`);
+      `${swFmt(rate * minutes)} copies`,
+      `${rate} × ${minutes} = ${swFmt(rate * minutes)}`);
   }
   {
     const cents = swPick(rng, [60, 80, 120, 150, 180, 250]);
     const count = swInt(rng, 4, 9);
     const thing = swPick(rng, ["pens", "erasers", "curry puffs", "notebooks"]);
     add(`${thing[0].toUpperCase() + thing.slice(1)} cost ${swMoney(cents / 100)} each. What is the cost of ${count} of them?`,
-      swMoney(cents * count / 100));
+      swMoney(cents * count / 100),
+      `${swMoney(cents / 100)} × ${count} = ${swMoney(cents * count / 100)}`);
   }
 
   // ---------- C. Find the number of units (total ÷ rate) ----------
@@ -101,26 +109,30 @@ function makeRateDrill(seed) {
     const rate = swPick(rng, [8, 12, 15, 20, 25]);
     const minutes = swInt(rng, 6, 14);
     add(`Water flows from a hose into a pool at ${rate} ℓ per minute. How many minutes does it take for ${swFmt(rate * minutes)} ℓ of water to flow in?`,
-      `${minutes} minutes`);
+      `${minutes} minutes`,
+      `${swFmt(rate * minutes)} ℓ ÷ ${rate} ℓ = ${minutes}`);
   }
   {
     const rate = swInt(rng, 9, 14);
     const hours = swInt(rng, 5, 12);
     add(`A cleaner is paid $${rate} per hour. How many hours must she work to be paid ${swMoney(rate * hours)}?`,
-      `${hours} hours`);
+      `${hours} hours`,
+      `${swMoney(rate * hours)} ÷ $${rate} = ${hours}`);
   }
   {
     const rate = swPick(rng, [16, 18, 24, 25, 32]);
     const minutes = swInt(rng, 5, 12);
     add(`A printer prints ${rate} pages per minute. How long does it take to print ${swFmt(rate * minutes)} pages?`,
-      `${minutes} minutes`);
+      `${minutes} minutes`,
+      `${swFmt(rate * minutes)} ÷ ${rate} = ${minutes}`);
   }
   {
     const rate = swPick(rng, [6, 8, 12, 15]);
     const weeks = swInt(rng, 6, 12);
     const name = swPick(rng, ["Devi", "Jun Wei", "Aisha", "Ben"]);
     add(`${name} saves $${rate} per week. How many weeks does it take to save ${swMoney(rate * weeks)}?`,
-      `${weeks} weeks`);
+      `${weeks} weeks`,
+      `${swMoney(rate * weeks)} ÷ $${rate} = ${weeks}`);
   }
 
   // ---------- D. Unitary method (find 1 unit, then many) ----------
@@ -129,28 +141,32 @@ function makeRateDrill(seed) {
     const given = swInt(rng, 3, 5);
     const wanted = swInt(rng, 6, 9);
     add(`${given} identical files cost ${swMoney(cents * given / 100)}. How much do ${wanted} such files cost?`,
-      swMoney(cents * wanted / 100));
+      swMoney(cents * wanted / 100),
+      `1 file: ${swMoney(cents * given / 100)} ÷ ${given} = ${swMoney(cents / 100)}; ${wanted} files: ${swMoney(cents / 100)} × ${wanted} = ${swMoney(cents * wanted / 100)}`);
   }
   {
     const rate = swInt(rng, 6, 14);
     const given = swInt(rng, 3, 5);
     const wanted = swInt(rng, 7, 12);
     add(`A tap fills ${rate * given} ℓ in ${given} minutes. At this rate, how much water flows out in ${wanted} minutes?`,
-      `${swFmt(rate * wanted)} ℓ`);
+      `${swFmt(rate * wanted)} ℓ`,
+      `1 minute: ${rate * given} ÷ ${given} = ${rate} ℓ; ${wanted} minutes: ${rate} × ${wanted} = ${swFmt(rate * wanted)} ℓ`);
   }
   {
     const rate = swPick(rng, [15, 18, 24, 30, 45]);
     const given = swInt(rng, 3, 6);
     const wanted = swInt(rng, 8, 14);
     add(`A machine fills ${swFmt(rate * given)} bottles in ${given} minutes. At this rate, how long does it take to fill ${swFmt(rate * wanted)} bottles?`,
-      `${wanted} minutes`);
+      `${wanted} minutes`,
+      `1 minute: ${swFmt(rate * given)} ÷ ${given} = ${rate} bottles; ${swFmt(rate * wanted)} ÷ ${rate} = ${wanted}`);
   }
   {
     const rate = swInt(rng, 4, 9);
     const given = swInt(rng, 3, 5);
     const wanted = swInt(rng, 7, 12);
     add(`${given} kg of rice cost ${swMoney(rate * given)}. At this rate, how many kilograms of rice can be bought with ${swMoney(rate * wanted)}?`,
-      `${wanted} kg`);
+      `${wanted} kg`,
+      `1 kg: ${swMoney(rate * given)} ÷ ${given} = ${swMoney(rate)}; ${swMoney(rate * wanted)} ÷ ${swMoney(rate)} = ${wanted}`);
   }
 
   // ---------- E. Change of units, and rates working together ----------
@@ -162,13 +178,15 @@ function makeRateDrill(seed) {
       { words: "a quarter of an hour", minutes: 15 },
     ]);
     add(`Water flows into a tank at ${rate} ℓ per minute. How much water flows in during ${period.words}?`,
-      `${swFmt(rate * period.minutes)} ℓ`);
+      `${swFmt(rate * period.minutes)} ℓ`,
+      `${period.words} = ${period.minutes} min, so ${rate} ℓ × ${period.minutes} = ${swFmt(rate * period.minutes)} ℓ`);
   }
   {
     const [tapA, tapB] = rateTwoDifferent(rng, 4, 12);
     const minutes = swInt(rng, 6, 15);
     add(`Tap A flows at ${tapA} ℓ per minute and Tap B at ${tapB} ℓ per minute. With both taps on, how many minutes does it take to fill an empty ${swFmt((tapA + tapB) * minutes)} ℓ tank?`,
-      `${minutes} minutes`);
+      `${minutes} minutes`,
+      `Together: ${tapA} + ${tapB} = ${tapA + tapB} ℓ per min; ${swFmt((tapA + tapB) * minutes)} ÷ ${tapA + tapB} = ${minutes}`);
   }
 
   // ---------- F. Tiered charges ----------
@@ -177,7 +195,8 @@ function makeRateDrill(seed) {
     const extra = swPick(rng, [5, 6, 7, 8, 9]);
     const hours = swInt(rng, 3, 6);
     add(`A badminton court costs $${first} for the first hour and $${extra} for every additional hour. What is the charge for ${hours} hours?`,
-      swMoney(first + (hours - 1) * extra));
+      swMoney(first + (hours - 1) * extra),
+      `${hours - 1} additional hours: $${first} + ${hours - 1} × $${extra} = ${swMoney(first + (hours - 1) * extra)}`);
   }
   {
     const firstCents = swPick(rng, [150, 200, 250, 300]);
@@ -185,7 +204,8 @@ function makeRateDrill(seed) {
     const minutesParked = 60 + swInt(rng, 2, 5) * 30 - swPick(rng, [10, 15, 20]);
     const blocks = rateHalfHourBlocks(minutesParked);
     add(`Parking costs ${swMoney(firstCents / 100)} for the first hour and ${swMoney(extraCents / 100)} for every additional half-hour or part thereof. What is the charge for parking ${rateDuration(minutesParked)}?`,
-      swMoney((firstCents + blocks * extraCents) / 100));
+      swMoney((firstCents + blocks * extraCents) / 100),
+      `After the 1st hour, ${rateDuration(minutesParked - 60)} = ${blocks} half-hours: ${swMoney(firstCents / 100)} + ${blocks} × ${swMoney(extraCents / 100)} = ${swMoney((firstCents + blocks * extraCents) / 100)}`);
   }
 
   // ---------- G. Extras (used when a longer drill is asked for) ----------
@@ -194,28 +214,32 @@ function makeRateDrill(seed) {
     const drain = swInt(rng, 2, 5);
     const minutes = swInt(rng, 6, 12);
     add(`Water flows into a tank at ${tap} ℓ per minute and drains out at ${drain} ℓ per minute. How many minutes does it take to fill the empty ${swFmt((tap - drain) * minutes)} ℓ tank?`,
-      `${minutes} minutes`);
+      `${minutes} minutes`,
+      `Tank fills at ${tap} − ${drain} = ${tap - drain} ℓ per min; ${swFmt((tap - drain) * minutes)} ÷ ${tap - drain} = ${minutes}`);
   }
   {
     const first = swPick(rng, [8, 10, 12]);
     const extra = swPick(rng, [4, 5, 6]);
     const hours = swInt(rng, 3, 6);
     add(`A shop hires out bicycles at $${first} for the first hour and $${extra} for every additional hour. Wei Ming paid ${swMoney(first + (hours - 1) * extra)}. For how many hours did he hire a bicycle?`,
-      `${hours} hours`);
+      `${hours} hours`,
+      `Extra: ${swMoney(first + (hours - 1) * extra)} − $${first} = ${swMoney((hours - 1) * extra)}; ${swMoney((hours - 1) * extra)} ÷ $${extra} = ${hours - 1}, so 1 + ${hours - 1} = ${hours}`);
   }
   {
     const printerA = swPick(rng, [15, 20, 25, 30]);
     const printerB = swPick(rng, [18, 24, 35, 40]);
     const minutes = swInt(rng, 4, 9);
     add(`Printer A prints ${printerA} pages per minute and Printer B prints ${printerB} pages per minute. How many pages do they print altogether in ${minutes} minutes?`,
-      `${swFmt((printerA + printerB) * minutes)} pages`);
+      `${swFmt((printerA + printerB) * minutes)} pages`,
+      `Together: ${printerA} + ${printerB} = ${printerA + printerB} pages per min; ${printerA + printerB} × ${minutes} = ${swFmt((printerA + printerB) * minutes)}`);
   }
   {
     const [kilogramsA, kilogramsB] = swShuffle(rng, [2, 3, 4, 5, 6]).slice(0, 2);
     const [dollarsA, dollarsB] = rateTwoDifferent(rng, 3, 9);
     const cheaper = dollarsA < dollarsB ? "A" : "B";
     add(`Shop A sells ${kilogramsA} kg of rice for ${swMoney(kilogramsA * dollarsA)}. Shop B sells ${kilogramsB} kg of the same rice for ${swMoney(kilogramsB * dollarsB)}. Which shop is cheaper per kg?`,
-      `Shop ${cheaper} (A: ${swMoney(dollarsA)} per kg, B: ${swMoney(dollarsB)} per kg)`);
+      `Shop ${cheaper} (A: ${swMoney(dollarsA)} per kg, B: ${swMoney(dollarsB)} per kg)`,
+      `A: ${swMoney(kilogramsA * dollarsA)} ÷ ${kilogramsA} = ${swMoney(dollarsA)} per kg; B: ${swMoney(kilogramsB * dollarsB)} ÷ ${kilogramsB} = ${swMoney(dollarsB)} per kg, so Shop ${cheaper}`);
   }
 
   return items;

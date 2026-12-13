@@ -98,18 +98,18 @@ export default {
     make(seed) {
       const rng = swRng(seed);
       const items = [];
-      const add = (q, a) => items.push({ q, a });
+      const add = (q, a, w) => items.push({ q, a, w });
 
       // 1. Square root of a small perfect square (P6.AV.2.5)
       {
         const root = swInt(rng, 3, 10);
-        add(`Find √${root * root}.`, `${root}`);
+        add(`Find √${root * root}.`, `${root}`, `${root} × ${root} = ${root * root}, so √${root * root} = ${root}`);
       }
 
       // 2. Cube root of a small perfect cube (P6.AV.2.5)
       {
         const root = swInt(rng, 2, 5);
-        add(`Find ∛${root * root * root}.`, `${root}`);
+        add(`Find ∛${root * root * root}.`, `${root}`, `${root} × ${root} × ${root} = ${root * root * root}, so ∛${root * root * root} = ${root}`);
       }
 
       // 3. Missing height, small numbers (P6.AV.2.1)
@@ -118,7 +118,8 @@ export default {
         const breadth = swInt(rng, 2, 4);
         const height = swInt(rng, 3, 8);
         add(`A cuboid has a volume of ${length * breadth * height} cm³. It is ${length} cm long and ${breadth} cm wide. Find its height.`,
-          `${height} cm`);
+          `${height} cm`,
+          `Height = volume ÷ (length × breadth) = ${swFmt(length * breadth * height)} ÷ ${length * breadth} = ${height} cm`);
       }
 
       // 4. Missing length, small numbers (P6.AV.2.1)
@@ -127,7 +128,8 @@ export default {
         const breadth = swInt(rng, 3, 5);
         const height = swInt(rng, 2, 4);
         add(`A cuboid has a volume of ${length * breadth * height} cm³. It is ${breadth} cm wide and ${height} cm high. Find its length.`,
-          `${length} cm`);
+          `${length} cm`,
+          `Length = volume ÷ (breadth × height) = ${swFmt(length * breadth * height)} ÷ ${breadth * height} = ${length} cm`);
       }
 
       // 5. Missing breadth, small numbers (P6.AV.2.1)
@@ -136,7 +138,8 @@ export default {
         const breadth = swInt(rng, 3, 7);
         const height = swInt(rng, 2, 5);
         add(`A cuboid has a volume of ${length * breadth * height} cm³. It is ${length} cm long and ${height} cm high. Find its breadth.`,
-          `${breadth} cm`);
+          `${breadth} cm`,
+          `Breadth = volume ÷ (length × height) = ${swFmt(length * breadth * height)} ÷ ${length * height} = ${breadth} cm`);
       }
 
       // 6. Height from volume and base area (P6.AV.2.3)
@@ -144,7 +147,8 @@ export default {
         const baseArea = swPick(rng, [20, 25, 30, 40, 50, 60]);
         const height = swInt(rng, 4, 12);
         add(`The base area of a cuboid is ${baseArea} cm². Its volume is ${baseArea * height} cm³. Find its height.`,
-          `${height} cm`);
+          `${height} cm`,
+          `Height = volume ÷ base area = ${swFmt(baseArea * height)} ÷ ${baseArea} = ${height} cm`);
       }
 
       // 7. Base area from volume and height (P6.AV.2.4)
@@ -152,25 +156,28 @@ export default {
         const baseArea = swPick(rng, [24, 35, 36, 42, 45, 48, 54, 56, 63, 72]);
         const height = swInt(rng, 5, 9);
         add(`A cuboid has a volume of ${baseArea * height} cm³ and a height of ${height} cm. Find its base area.`,
-          squareCentimetres(baseArea));
+          squareCentimetres(baseArea),
+          `Base area = volume ÷ height = ${swFmt(baseArea * height)} ÷ ${height} = ${squareCentimetres(baseArea)}`);
       }
 
       // 8. Edge of a cube from its volume (P6.AV.2.2)
       {
         const edge = swInt(rng, 3, 6);
-        add(`A cube has a volume of ${edge * edge * edge} cm³. Find the length of one edge.`, `${edge} cm`);
+        add(`A cube has a volume of ${edge * edge * edge} cm³. Find the length of one edge.`, `${edge} cm`,
+          `${edge} × ${edge} × ${edge} = ${edge * edge * edge}, so edge = ∛${edge * edge * edge} = ${edge} cm`);
       }
 
       // 9. Square root of a larger perfect square (P6.AV.2.5)
       {
         const root = swInt(rng, 11, 20);
-        add(`Find √${root * root}.`, `${root}`);
+        add(`Find √${root * root}.`, `${root}`, `${root} × ${root} = ${root * root}, so √${root * root} = ${root}`);
       }
 
       // 10. Side of a square from its area (P6.AV.2.5)
       {
         const side = swInt(rng, 6, 12);
-        add(`A square has an area of ${side * side} cm². Find the length of one side.`, `${side} cm`);
+        add(`A square has an area of ${side * side} cm². Find the length of one side.`, `${side} cm`,
+          `${side} × ${side} = ${side * side}, so side = √${side * side} = ${side} cm`);
       }
 
       // 11. Area of a side face from volume and length (P6.AV.2.4)
@@ -178,7 +185,8 @@ export default {
         const length = swInt(rng, 8, 15);
         const faceArea = swPick(rng, [24, 28, 32, 36, 40, 45, 48]);
         add(`A cuboid has a volume of ${swFmt(length * faceArea)} cm³. It is ${length} cm long. Find the area of the face whose edges are its breadth and its height.`,
-          squareCentimetres(faceArea));
+          squareCentimetres(faceArea),
+          `Area of face = volume ÷ length = ${swFmt(length * faceArea)} ÷ ${length} = ${squareCentimetres(faceArea)}`);
       }
 
       // 12. A missing dimension with larger numbers (P6.AV.2.1)
@@ -189,11 +197,14 @@ export default {
         const volume = cubicCentimetres(length * breadth * height);
         const missing = swPick(rng, ["height", "length", "breadth"]);
         if (missing === "height") {
-          add(`A rectangular box has a volume of ${volume}. It is ${length} cm long and ${breadth} cm wide. Find its height.`, `${height} cm`);
+          add(`A rectangular box has a volume of ${volume}. It is ${length} cm long and ${breadth} cm wide. Find its height.`, `${height} cm`,
+            `Height = ${volume} ÷ (${length} × ${breadth}) = ${swFmt(length * breadth * height)} ÷ ${length * breadth} = ${height} cm`);
         } else if (missing === "length") {
-          add(`A rectangular box has a volume of ${volume}. It is ${breadth} cm wide and ${height} cm high. Find its length.`, `${length} cm`);
+          add(`A rectangular box has a volume of ${volume}. It is ${breadth} cm wide and ${height} cm high. Find its length.`, `${length} cm`,
+            `Length = ${volume} ÷ (${breadth} × ${height}) = ${swFmt(length * breadth * height)} ÷ ${breadth * height} = ${length} cm`);
         } else {
-          add(`A rectangular box has a volume of ${volume}. It is ${length} cm long and ${height} cm high. Find its breadth.`, `${breadth} cm`);
+          add(`A rectangular box has a volume of ${volume}. It is ${length} cm long and ${height} cm high. Find its breadth.`, `${breadth} cm`,
+            `Breadth = ${volume} ÷ (${length} × ${height}) = ${swFmt(length * breadth * height)} ÷ ${length * height} = ${breadth} cm`);
         }
       }
 
@@ -202,7 +213,8 @@ export default {
         const side = swInt(rng, 4, 12);
         const height = swPick(rng, [5, 10, 15, 20]);
         add(`A cuboid with a square base has a volume of ${swFmt(side * side * height)} cm³ and a height of ${height} cm. Find the length of one side of the square base.`,
-          `${side} cm`);
+          `${side} cm`,
+          `Base area = ${swFmt(side * side * height)} ÷ ${height} = ${side * side} cm²; side = √${side * side} = ${side} cm`);
       }
 
       // 14. Height of water from litres and base area (P6.AV.2.3)
@@ -210,7 +222,8 @@ export default {
         const baseArea = swPick(rng, [400, 500, 600, 800, 1000, 1200]);
         const height = swPick(rng, [5, 10, 15, 20, 25]);
         add(`A rectangular tank has a base area of ${baseArea} cm². ${litres(baseArea * height)} of water is poured into the empty tank. Find the height of the water.`,
-          `${height} cm`);
+          `${height} cm`,
+          `${litres(baseArea * height)} = ${cubicCentimetres(baseArea * height)}; height = ${swFmt(baseArea * height)} ÷ ${baseArea} = ${height} cm`);
       }
 
       // 15. Height of water from the length and breadth of a tank (P6.AV.2.1)
@@ -219,14 +232,16 @@ export default {
         const breadth = swPick(rng, [20, 25, 30]);
         const height = swInt(rng, 6, 18);
         add(`A rectangular tank is ${length} cm long and ${breadth} cm wide. It contains ${cubicCentimetres(length * breadth * height)} of water. Find the height of the water.`,
-          `${height} cm`);
+          `${height} cm`,
+          `Base area = ${length} × ${breadth} = ${length * breadth} cm²; height = ${swFmt(length * breadth * height)} ÷ ${length * breadth} = ${height} cm`);
       }
 
       // 16. Edge of a cubical tank from its capacity in litres (P6.AV.2.2, P6.AV.2.5)
       {
         const [capacityInLitres, edge] = swPick(rng, [[1, 10], [8, 20], [27, 30], [64, 40], [125, 50]]);
         add(`A cubical tank holds ${capacityInLitres} ℓ of water when it is full. Find the length of one edge of the tank.`,
-          `${edge} cm`);
+          `${edge} cm`,
+          `${capacityInLitres} ℓ = ${cubicCentimetres(capacityInLitres * 1000)}; ${edge} × ${edge} × ${edge} = ${swFmt(edge * edge * edge)}, so edge = ${edge} cm`);
       }
 
       // 17. Rise in water level (P6.AV.2.3)
@@ -234,7 +249,8 @@ export default {
         const baseArea = swPick(rng, [600, 800, 1000, 1200, 1500]);
         const rise = swInt(rng, 2, 6);
         add(`A rectangular tank has a base area of ${baseArea} cm². ${cubicCentimetres(baseArea * rise)} more water is poured in and none overflows. By how many centimetres does the water level rise?`,
-          `${rise} cm`);
+          `${rise} cm`,
+          `Rise = volume added ÷ base area = ${swFmt(baseArea * rise)} ÷ ${baseArea} = ${rise} cm`);
       }
 
       // 18. Volume of a stone from the rise in water level (P6.AV.2.1)
@@ -244,13 +260,14 @@ export default {
         const heightBefore = swInt(rng, 8, 15);
         const rise = swInt(rng, 2, 5);
         add(`A rectangular tank is ${length} cm long and ${breadth} cm wide. A stone is put in and sinks completely. The water level rises from ${heightBefore} cm to ${heightBefore + rise} cm. Find the volume of the stone.`,
-          cubicCentimetres(length * breadth * rise));
+          cubicCentimetres(length * breadth * rise),
+          `Rise = ${heightBefore + rise} − ${heightBefore} = ${rise} cm; stone = ${length} × ${breadth} × ${rise} = ${cubicCentimetres(length * breadth * rise)}`);
       }
 
       // 19. Cube root of a larger perfect cube (P6.AV.2.5)
       {
         const root = swPick(rng, [11, 12, 13, 14, 15, 20]);
-        add(`Find ∛${swFmt(root * root * root)}.`, `${root}`);
+        add(`Find ∛${swFmt(root * root * root)}.`, `${root}`, `${root} × ${root} × ${root} = ${swFmt(root * root * root)}, so ∛${swFmt(root * root * root)} = ${root}`);
       }
 
       // 20. Height of a partly filled tank (P6.AV.2.3)
@@ -260,19 +277,22 @@ export default {
         const [numerator, denominator] = swPick(rng, [[1, 2], [1, 4], [3, 4], [2, 5], [3, 5]]);
         const waterVolume = baseArea * tankHeight * numerator / denominator;
         add(`A rectangular tank with a base area of ${baseArea} cm² is ${numerator}/${denominator} filled with ${litres(waterVolume)} of water. Find the height of the tank.`,
-          `${tankHeight} cm`);
+          `${tankHeight} cm`,
+          `Water: ${swFmt(waterVolume)} ÷ ${baseArea} = ${swDec(waterVolume / baseArea)} cm = ${numerator}/${denominator} of tank; ${swDec(waterVolume / baseArea)}${numerator === 1 ? "" : ` ÷ ${numerator}`} × ${denominator} = ${tankHeight} cm`);
       }
 
       // Two spare items, used when a longer drill is wanted.
       {
         const squareRoot = swInt(rng, 6, 12);
         const cubeRoot = swInt(rng, 2, 6);
-        add(`Find the value of √${squareRoot * squareRoot} + ∛${cubeRoot * cubeRoot * cubeRoot}.`, `${squareRoot + cubeRoot}`);
+        add(`Find the value of √${squareRoot * squareRoot} + ∛${cubeRoot * cubeRoot * cubeRoot}.`, `${squareRoot + cubeRoot}`,
+          `√${squareRoot * squareRoot} = ${squareRoot} and ∛${cubeRoot * cubeRoot * cubeRoot} = ${cubeRoot}: ${squareRoot} + ${cubeRoot} = ${squareRoot + cubeRoot}`);
       }
       {
         const [edge, baseArea] = swPick(rng, [[10, 200], [10, 250], [20, 500], [20, 800], [20, 1000], [30, 1500], [30, 1800]]);
         add(`A cubical tank of edge ${edge} cm is full of water. All the water is poured into an empty rectangular tank with a base area of ${baseArea} cm². Find the height of the water in the rectangular tank.`,
-          `${swDec(edge * edge * edge / baseArea)} cm`);
+          `${swDec(edge * edge * edge / baseArea)} cm`,
+          `Water = ${edge} × ${edge} × ${edge} = ${cubicCentimetres(edge * edge * edge)}; height = ${swFmt(edge * edge * edge)} ÷ ${baseArea} = ${swDec(edge * edge * edge / baseArea)} cm`);
       }
 
       return items;

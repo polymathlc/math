@@ -82,33 +82,37 @@ function makeDrill(seed) {
     return {
       q: `Is ${numerator}/${denominator} a proper fraction or an improper fraction?`,
       a: isImproper ? "improper" : "proper",
+      w: isImproper
+        ? `The numerator ${numerator} is greater than the denominator ${denominator}, so it is more than 1: improper.`
+        : `The numerator ${numerator} is smaller than the denominator ${denominator}, so it is less than 1: proper.`,
     };
   });
 
   // 2. One whole as an improper fraction
   add(() => {
     const denominator = swPick(rng, [3, 4, 5, 6, 7, 8, 9, 10, 12]);
-    return { q: `1 = ?/${denominator}`, a: String(denominator) };
+    return { q: `1 = ?/${denominator}`, a: String(denominator), w: `1 whole has ${denominator} ${PIECE_NAMES[denominator]}: 1 = ${denominator}/${denominator}` };
   });
 
   // 3. A whole number as an improper fraction
   add(() => {
     const denominator = swPick(rng, [2, 3, 4, 5, 6, 8, 10]);
     const whole = swInt(rng, 2, 7);
-    return { q: `${whole} = ?/${denominator}`, a: String(whole * denominator) };
+    return { q: `${whole} = ?/${denominator}`, a: String(whole * denominator), w: `Each whole has ${denominator} ${PIECE_NAMES[denominator]}: ${whole} × ${denominator} = ${whole * denominator}` };
   });
 
   // 4. An improper fraction that is a whole number
   add(() => {
     const denominator = swPick(rng, [2, 3, 4, 5, 6, 7, 8, 9]);
     const whole = swInt(rng, 2, 9);
-    return { q: `${whole * denominator}/${denominator} =`, a: String(whole) };
+    return { q: `${whole * denominator}/${denominator} =`, a: String(whole), w: `Divide the numerator by the denominator: ${whole * denominator} ÷ ${denominator} = ${whole}` };
   });
 
   // 5–8. Mixed number → improper fraction (easy denominators first)
   const toImproper = (denominators, wholeLow, wholeHigh) => () => {
     const mixed = makeMixed(rng, denominators, wholeLow, wholeHigh);
-    return { q: `Express ${mixedText(mixed)} as an improper fraction.`, a: `${mixed.top}/${mixed.denominator}` };
+    return { q: `Express ${mixedText(mixed)} as an improper fraction.`, a: `${mixed.top}/${mixed.denominator}`,
+      w: `${mixed.whole} × ${mixed.denominator} + ${mixed.numerator} = ${mixed.top}, so ${mixedText(mixed)} = ${mixed.top}/${mixed.denominator}` };
   };
   add(toImproper([2, 3, 4], 1, 3));
   add(toImproper(EASY_DENOMINATORS, 2, 4));
@@ -118,7 +122,8 @@ function makeDrill(seed) {
   // 9–12. Improper fraction → mixed number (the fraction part is already in simplest form)
   const toMixed = (denominators, wholeLow, wholeHigh) => () => {
     const mixed = makeMixed(rng, denominators, wholeLow, wholeHigh);
-    return { q: `Express ${mixed.top}/${mixed.denominator} as a mixed number.`, a: mixedText(mixed) };
+    return { q: `Express ${mixed.top}/${mixed.denominator} as a mixed number.`, a: mixedText(mixed),
+      w: `${mixed.top} ÷ ${mixed.denominator} = ${mixed.whole} R ${mixed.numerator}, so ${mixed.top}/${mixed.denominator} = ${mixedText(mixed)}` };
   };
   add(toMixed([2, 3, 4], 1, 3));
   add(toMixed(EASY_DENOMINATORS, 2, 5));
@@ -128,13 +133,13 @@ function makeDrill(seed) {
   // 13. The missing numerator of the improper fraction
   add(() => {
     const mixed = makeMixed(rng, DENOMINATORS, 2, 8);
-    return { q: `${mixedText(mixed)} = ?/${mixed.denominator}`, a: String(mixed.top) };
+    return { q: `${mixedText(mixed)} = ?/${mixed.denominator}`, a: String(mixed.top), w: `${mixed.whole} × ${mixed.denominator} + ${mixed.numerator} = ${mixed.top}` };
   });
 
   // 14. The missing numerator of the mixed number
   add(() => {
     const mixed = makeMixed(rng, DENOMINATORS, 2, 8);
-    return { q: `${mixed.top}/${mixed.denominator} = ${mixed.whole} ?/${mixed.denominator}`, a: String(mixed.numerator) };
+    return { q: `${mixed.top}/${mixed.denominator} = ${mixed.whole} ?/${mixed.denominator}`, a: String(mixed.numerator), w: `Take away the wholes: ${mixed.top} − ${mixed.whole} × ${mixed.denominator} = ${mixed.numerator}` };
   });
 
   // 15. Improper fraction → mixed number in simplest form (the remainder needs simplifying)
@@ -142,13 +147,15 @@ function makeDrill(seed) {
     const [denominator, numerator] = swPick(rng, [[4, 2], [6, 2], [6, 3], [6, 4], [8, 2], [8, 4], [8, 6], [9, 3], [9, 6], [10, 2], [10, 4], [10, 5], [10, 6], [10, 8], [12, 3], [12, 4], [12, 6], [12, 8], [12, 9]]);
     const whole = swInt(rng, 1, 5);
     const top = whole * denominator + numerator;
-    return { q: `Express ${top}/${denominator} as a mixed number in its simplest form.`, a: swFrac(top, denominator) };
+    return { q: `Express ${top}/${denominator} as a mixed number in its simplest form.`, a: swFrac(top, denominator),
+      w: `${top} ÷ ${denominator} = ${whole} R ${numerator}: ${whole} ${numerator}/${denominator} in simplest form = ${swFrac(top, denominator)}` };
   });
 
   // 16. How many pieces are there in a mixed number?
   add(() => {
     const mixed = makeMixed(rng, DENOMINATORS, 2, 7);
-    return { q: `How many ${PIECE_NAMES[mixed.denominator]} are there in ${mixedText(mixed)}?`, a: String(mixed.top) };
+    return { q: `How many ${PIECE_NAMES[mixed.denominator]} are there in ${mixedText(mixed)}?`, a: String(mixed.top),
+      w: `${mixed.whole} × ${mixed.denominator} + ${mixed.numerator} = ${mixed.top}` };
   });
 
   // 17. Which is greater? An improper fraction against a mixed number
@@ -165,9 +172,11 @@ function makeDrill(seed) {
       const improper = `${improperTop}/${improperDenominator}`;
       const mixed = `${whole} ${mixedNumerator}/${mixedDenominator}`;
       const [first, second] = rng() < 0.5 ? [improper, mixed] : [mixed, improper];
-      return { q: `Which is greater: ${first} or ${second}?`, a: improperValue > mixedValue ? improper : mixed };
+      const mixedTop = (whole * mixedDenominator + mixedNumerator) * (improperDenominator / mixedDenominator);
+      return { q: `Which is greater: ${first} or ${second}?`, a: improperValue > mixedValue ? improper : mixed,
+        w: `${mixed} = ${mixedTop}/${improperDenominator}. Compare ${mixedTop}/${improperDenominator} with ${improper}: greater = ${improperValue > mixedValue ? improper : mixed}` };
     }
-    return { q: "Which is greater: 11/4 or 2 1/2?", a: "11/4" };
+    return { q: "Which is greater: 11/4 or 2 1/2?", a: "11/4", w: "2 1/2 = 10/4. Compare 10/4 with 11/4: greater = 11/4" };
   });
 
   // 18. The smallest of three: an improper fraction, a mixed number and a
@@ -193,9 +202,10 @@ function makeDrill(seed) {
       if (values.size < 3) continue;
       const smallest = choices.reduce((best, choice) => (choice.value < best.value ? choice : best));
       const shown = swShuffle(rng, choices).map(choice => choice.text).join(", ");
-      return { q: `Which is the smallest: ${shown}?`, a: smallest.text };
+      return { q: `Which is the smallest: ${shown}?`, a: smallest.text,
+        w: `Use ${common} as the denominator: ${choices.map(choice => (/^\d+\/\d+$/.test(choice.text) && choice.text.endsWith(`/${common}`) ? choice.text : `${choice.text} = ${choice.value}/${common}`)).join(", ")}. Smallest = ${smallest.text}` };
     }
-    return { q: "Which is the smallest: 9/4, 2 1/2, 17/8?", a: "17/8" };
+    return { q: "Which is the smallest: 9/4, 2 1/2, 17/8?", a: "17/8", w: "Use 8 as the denominator: 9/4 = 18/8, 2 1/2 = 20/8, 17/8. Smallest = 17/8" };
   });
 
   // 19. Word problem: a mixed number of things cut into equal pieces
@@ -206,7 +216,7 @@ function makeDrill(seed) {
       { text: `Each pizza is cut into ${mixed.denominator} equal slices. How many slices are there in ${mixedText(mixed)} pizzas?`, unit: "slices" },
       { text: `A chocolate bar has ${mixed.denominator} equal pieces. How many pieces are there in ${mixedText(mixed)} bars?`, unit: "pieces" },
     ]);
-    return { q: stories[0].text, a: `${mixed.top} ${stories[0].unit}` };
+    return { q: stories[0].text, a: `${mixed.top} ${stories[0].unit}`, w: `${mixed.whole} × ${mixed.denominator} + ${mixed.numerator} = ${mixed.top}` };
   });
 
   // 20. Word problem: many small equal parts written as a mixed number
@@ -218,7 +228,8 @@ function makeDrill(seed) {
     ]);
     const mixed = { whole: swInt(rng, 2, 6), numerator: simplestNumerator(rng, story.denominator), denominator: story.denominator };
     const count = mixed.whole * mixed.denominator + mixed.numerator;
-    return { q: story.text(count), a: `${mixedText(mixed)} ${story.unit}` };
+    return { q: story.text(count), a: `${mixedText(mixed)} ${story.unit}`,
+      w: `${count} ÷ ${story.denominator} = ${mixed.whole} R ${mixed.numerator}, so ${count} × 1/${story.denominator} = ${count}/${story.denominator} = ${mixedText(mixed)} ${story.unit}` };
   });
 
   return items;

@@ -5228,7 +5228,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.128.0"></script>
+<script src="explanation-apps.js?v=1.129.0"></script>
 </head>
 <body>
 
@@ -24140,7 +24140,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.128.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.129.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -24221,8 +24221,8 @@ window.termStarterToVetting = termStarterToVetting;
 //   • 📥 Built-in sums go to the bank only through 📋 Vetting (saveVettingDoc),
 //     skipping any id already in the bank or in vetting — never overwritten.
 // =====================================================================
-const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.128.0";
-const SW_TOPIC_VERSION = "1.128.0";
+const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.129.0";
+const SW_TOPIC_VERSION = "1.129.0";
 var _sw = {
   eng: null, loading: null, error: "",
   level: "P5", topicId: "",
@@ -24386,7 +24386,7 @@ function swCardHtml(meta, levelReady) {
   const chips = meta.los.map(id => { const l = swLoLabel(id); return `<span class="swp-chip" title="${swEsc(l.text)}">${swEsc(l.code)}</span>`; }).join("");
   const on = meta.id === _sw.topicId ? " on" : "";
   return `<button type="button" class="swp-card${on}" onclick="swSelect('${meta.id}')" ${levelReady ? "" : "tabindex=\"-1\""}>
-    <div class="swp-card-top"><span class="swp-n">${meta.n}</span><span class="swp-weeks">Week${/[–-]/.test(meta.weeks) ? "s" : ""} ${swEsc(meta.weeks)}</span></div>
+    <div class="swp-card-top"><span class="swp-n">${meta.pos || meta.n}</span><span class="swp-weeks">Week${/[–-]/.test(meta.weeks) ? "s" : ""} ${swEsc(meta.weeks)}</span></div>
     <div class="swp-card-title">${swEsc(meta.title)}</div>
     ${meta.note ? `<div class="swp-card-note">${swEsc(meta.note)}</div>` : ""}
     <div class="swp-chips">${chips}</div>
@@ -24400,7 +24400,7 @@ function swPanelHtml() {
   const L = eng.swLevel(meta.level);
   const e = _sw.mods[meta.id];
   const head = `<div class="swp-panel-head">
-      <div><div class="swp-eyebrow">${swEsc(meta.level)} · Topic ${meta.n} · ${swEsc(eng.swWhenText(meta))}</div><h3>${swEsc(meta.title)}</h3>
+      <div><div class="swp-eyebrow">${swEsc(meta.level)} · Topic ${meta.pos || meta.n} · ${swEsc(eng.swWhenText(meta))}</div><h3>${swEsc(meta.title)}</h3>
       ${meta.note ? `<p class="swp-note">${swEsc(meta.note)}</p>` : ""}</div>
       <button class="btn btn-ghost" onclick="swSelect('')" title="Close this topic">✕</button>
     </div>
@@ -24432,7 +24432,9 @@ function swPanelHtml() {
   const drillHtml = `<div class="swp-sec"><h4>⚡ Drill <span class="swp-muted">· ${drill.length} items · code ${swEsc(seed)}</span></h4>
       <p class="swp-muted">${swEsc(mod.drill.title)}</p>
       <ol class="swp-drill">${drill.map(it => `<li><span>${swEsc(it.q)}</span><em>${swEsc(it.a)}</em></li>`).join("")}</ol>
-      <button class="btn btn-ghost" onclick="swNewDrill('${meta.id}')">↻ New drill</button>
+      <div class="swp-drill-acts"><button class="btn btn-ghost" onclick="swNewDrill('${meta.id}')">↻ New drill</button>
+      <a class="btn btn-ghost" href="${swEsc(eng.swDrillAppUrl ? eng.swDrillAppUrl(meta, seed, location.href) : "#")}" target="_blank" rel="noopener">📱 Open the drill app ↗</a></div>
+      <p class="swp-muted">Printed with working space for every question, over ${eng.swDrillPageSplit ? eng.swDrillPageSplit(drill).length : 1} sheets; the drill app's QR (this drill's own 20 questions) is on the first drill sheet.</p>
     </div>`;
   return `<div class="swp-panel">${head}
     <div class="swp-grid">${notes}${app}</div>
@@ -24452,7 +24454,7 @@ function swSumsHtml(meta) {
   const limit = _sw.showAll[meta.id] ? matches.length : 12;
   const row = (q, kind, score) => {
     const lv = _sw.eng.swLevelOf(q);
-    const objHit = (q.los || []).some(id => meta.los.includes(id));
+    const objHit = (q.los || []).some(id => meta.los.includes(id) || (meta.alsoLos || []).includes(id));
     return `<label class="swp-row${picks.has(q.id) ? " on" : ""}">
       <input type="checkbox" ${picks.has(q.id) ? "checked" : ""} onchange="swTogglePick('${meta.id}', '${swEsc(q.id)}', this.checked)">
       <div class="swp-row-body">
@@ -24564,9 +24566,13 @@ async function swTopicSections(meta) {
   try { qrSvg = await swQrSvg(appUrl); } catch (e) { console.warn("sylws qr", e); }
   const seed = swSeedOf(meta);
   const items = eng.swDrillItems(mod, seed);
+  // The drill's own app opens THIS sheet's 20 questions (topic + seed).
+  const drillUrl = eng.swDrillAppUrl(meta, seed, location.href);
+  let drillQr = "";
+  try { drillQr = await swQrSvg(drillUrl); } catch (e) { console.warn("sylws drill qr", e); }
   return {
     notes: eng.swNotesPagesHtml ? eng.swNotesPagesHtml(meta, mod, { qrSvg, appUrl }) : [eng.swNotesSectionHtml(meta, mod, { qrSvg, appUrl })],
-    drill: eng.swDrillSectionHtml(meta, mod, items, seed),
+    drill: eng.swDrillPagesHtml(meta, mod, items, seed, { qrSvg: drillQr, drillUrl }),
     answers: eng.swDrillAnswersHtml(meta, mod, items, seed),
   };
 }
@@ -24583,7 +24589,7 @@ async function swPrintTopic(id, autoPrint) {
     await wsOpenDocument(questions, eng.swSheetTitle(meta), {
       cover: _sw.withCover, fields: true, withAnswers: _sw.withAnswers, coverSettings: null,
       intro: eng.swSumsIntroHtml(meta, questions.length),
-      preSections: [...s.notes, s.drill],
+      preSections: [...s.notes, ...s.drill],
       coverLine: `Notes · Drill · ${questions.length} problem sum${questions.length === 1 ? "" : "s"}`,
       postSections: _sw.withAnswers ? [s.answers] : [],
       extraCss: eng.swPrintCss(),
@@ -24609,10 +24615,10 @@ async function swPrintTerm(level, term) {
     const seen = new Set();
     for (const meta of ready) {
       const qs = swPickedQuestions(meta).filter(q => !seen.has(q.id));
-      qs.forEach((q, i) => { seen.add(q.id); numbers[q.id] = `${meta.n}.${i + 1}`; });
+      qs.forEach((q, i) => { seen.add(q.id); numbers[q.id] = `${meta.pos || meta.n}.${i + 1}`; });
       const s = await swTopicSections(meta);
       all.push(...qs);
-      groups.push({ covers: [...s.notes, s.drill], lead: eng.swSumsIntroHtml(meta, qs.length).replace("🧠 Problem sums", `🧠 Topic ${meta.n} · Problem sums`), questions: qs });
+      groups.push({ covers: [...s.notes, ...s.drill], lead: eng.swSumsIntroHtml(meta, qs.length).replace("🧠 Problem sums", `🧠 Topic ${meta.pos || meta.n} · Problem sums`), questions: qs });
       answers.push(s.answers);
     }
     if (!all.length) { toast("Tick at least one problem sum first", "error"); return; }
@@ -40621,7 +40627,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.128.0 · 2026-12-13";
+const APP_VERSION = "v1.129.0 · 2026-12-13";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)
@@ -60277,6 +60283,13 @@ const MOE_SYLLABUS = [
           ["3.1", "identifying symmetric figures"],
           ["3.2", "determining whether a straight line is a line of symmetry of a symmetric figure"],
           ["3.3", "completing a symmetric figure with respect to a given line of symmetry on square grid"]
+        ] },
+        // 2021 syllabus: Nets are taught in P4.
+        { t: "Nets", los: [
+          ["4.1", "identifying 2D representations of", ["cube", "cuboid", "cone", "cylinder", "prism", "pyramid"]],
+          ["4.2", "drawing 2D representations of cube and cuboid"],
+          ["4.3", "identifying the nets of 3D solids", ["cube", "cuboid", "prism", "pyramid"]],
+          ["4.4", "identifying the solid which can be formed by a given net"]
         ] }
       ] }
     ] },
@@ -60286,6 +60299,11 @@ const MOE_SYLLABUS = [
           ["1.1", "completing a table from given data"],
           ["1.2", "reading and interpreting data from tables/line graphs"],
           ["1.3", "solve 1-step problems using data from tables/graphs"]
+        ] },
+        // 2021 syllabus: Pie Charts are read in P4 ("Tables, Line Graphs and Pie Charts").
+        { t: "Pie Charts", los: [
+          ["1.4", "reading and interpreting data from pie charts"],
+          ["1.5", "solving 1-step problems using data from pie charts"]
         ] }
       ] }
     ] }
@@ -60416,7 +60434,15 @@ const MOE_SYLLABUS = [
       { k: "RAT", n: "Ratio", topics: [
         { t: "Ratio", los: [
           ["1.1", "relationship between fraction and ratio"],
-          ["1.2", "solving word problems involving ratio including changing ratios"]
+          ["1.2", "solving word problems involving ratio including changing ratios"],
+          // 2021 syllabus: the whole of Ratio is a P6 topic (these were P5).
+          ["1.3", "notation, representations and interpretation of a : b and a : b : c, excluding ratios involving fractions and decimals"],
+          ["1.4", "equivalent ratios"],
+          ["1.5", "dividing a quantity in a given ratio"],
+          ["1.6", "expressing a ratio in its simplest form"],
+          ["1.7", "finding the ratio of two or three given quantities"],
+          ["1.8", "finding the missing term in a pair of equivalent ratios"],
+          ["1.9", "solving word problems involving ratio"]
         ] }
       ] },
       { k: "RS", n: "Rate and Speed", topics: [
@@ -60468,6 +60494,13 @@ const MOE_SYLLABUS = [
         { t: "Pie Charts", los: [
           ["1.1", "reading and interpreting data from pie charts"],
           ["1.2", "solving 1-step problems using data from tables/graphs"]
+        ] }
+      ] },
+      // 2021 syllabus: Average is a P6 topic.
+      { k: "DA", n: "Data Analysis", topics: [
+        { t: "Average of a Set of Data", los: [
+          ["1.1", "average as ‘total value ÷ number of data’"],
+          ["1.2", "relationship between average, total value and number of data"]
         ] }
       ] }
     ] }

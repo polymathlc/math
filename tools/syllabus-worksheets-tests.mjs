@@ -50,32 +50,34 @@ test('the timeline: P5, then P6, then P4, every objective real, nothing twice', 
   assert.deepEqual(eng.SW_LEVELS.map(L => L.level).sort(), ['P4', 'P5', 'P6']);
   const seenIds = new Set();
   for (const L of eng.SW_LEVELS) {
-    let lastTerm = 0, lastN = 0;
+    let lastTerm = 0, lastPos = 0;
     for (const t of L.topics) {
       assert.ok(!seenIds.has(t.id), 'topic id is unique: ' + t.id); seenIds.add(t.id);
       assert.equal(t.level, L.level);
       assert.ok(t.term >= lastTerm, `${t.id} is in teaching order (term ${t.term} after ${lastTerm})`); lastTerm = t.term;
-      assert.equal(t.n, lastN + 1, `${t.id} is numbered in sequence`); lastN = t.n;
+      assert.equal(t.pos, lastPos + 1, `${t.id} is placed in sequence`); lastPos = t.pos;
+      assert.ok(!eng.SW_RETIRED.some(r => r.id === t.id), `${t.id} is not a retired topic`);
       assert.match(t.id, new RegExp(`^${L.level.toLowerCase()}-\\d{2}-[a-z0-9-]+$`));
       assert.equal(t.app, `concept-apps/${L.level.toLowerCase()}/${t.nn}-${t.slug}.html`);
       assert.equal(t.module, `syllabus-topics/${L.level.toLowerCase()}/${t.nn}-${t.slug}.js`);
       assert.ok(t.los.length > 0, t.id + ' has objectives');
       for (const lo of t.los) {
         assert.ok(IDS.has(lo), `${t.id}: ${lo} is a MOE_SYLLABUS objective`);
+        assert.ok(!(lo in eng.SW_OLD_SYLLABUS_LOS), `${t.id}: ${lo} is not an old-syllabus objective`);
         assert.ok(lo.startsWith(L.level + '.'), `${t.id}: ${lo} is at ${L.level}`);
       }
     }
   }
 });
 
-test('every objective of P4, P5 and P6 (except Speed) is on the timeline exactly once', () => {
+test('every 2021-syllabus objective of P4, P5 and P6 (except Speed) is on the timeline exactly once', () => {
   const onTimeline = eng.swAllTopics().flatMap(t => t.los);
   // P5.FR.2.6 (word problems: +, −, ×) is taught twice ON PURPOSE — with the
   // mixed numbers and again with multiplying fractions.
   const SHARED = new Set(['P5.FR.2.6']);
   const dup = onTimeline.filter((x, i) => onTimeline.indexOf(x) !== i && !SHARED.has(x));
   assert.deepEqual(dup, [], 'no objective is taught twice');
-  const want = [...IDS].filter(id => /^P[456]\./.test(id) && !/^P6\.RS\./.test(id));
+  const want = [...IDS].filter(id => /^P[456]\./.test(id) && !/^P6\.RS\./.test(id) && !(id in eng.SW_OLD_SYLLABUS_LOS));
   const missing = want.filter(id => !onTimeline.includes(id));
   assert.deepEqual(missing, [], 'every P4–P6 objective has a topic');
 });
@@ -101,6 +103,32 @@ test('P5 is the first level built and its timeline follows the school schemes of
   assert.ok(order.indexOf('angles') < order.indexOf('triangles'));
   assert.ok(order.indexOf('triangles') < order.indexOf('quadrilaterals'));
   assert.deepEqual(eng.swTerms('P5').map(g => g.term), [1, 2, 3, 4]);
+});
+
+test('the 2021 syllabus re-levelling (MOE CPDD, Primary One to Six)', () => {
+  const lv = slug => eng.swAllTopics().filter(t => t.slug === slug).map(t => t.level);
+  assert.deepEqual(lv('ratio'), ['P6'], 'Ratio is P6 only, one topic');
+  assert.deepEqual(lv('average'), ['P6'], 'Average is P6');
+  assert.deepEqual(lv('pie-charts'), ['P4'], 'Pie Charts is P4');
+  assert.deepEqual(lv('nets'), ['P4'], 'Nets is P4');
+  assert.deepEqual(lv('time'), [], 'P4 Time (24-hour clock) is P3 now');
+  assert.ok(!eng.swTopicById('p4-08-angles').los.some(x => /P4\.GEO\.1\.[45]/.test(x)), 'no turns or compass in P4 Angles');
+  assert.equal(eng.swLevel('P5').topics.length, 13);
+  assert.equal(eng.swLevel('P6').topics.length, 8);
+  assert.equal(eng.swLevel('P4').topics.length, 15);
+  for (const r of eng.SW_RETIRED) {
+    assert.ok(!eng.swTopicById(r.id), r.id + ' is off the timeline');
+    assert.ok(fs.existsSync(path.join(repo, 'concept-apps', r.id.slice(0, 2), r.id.slice(3) + '.html')), r.id + ': its app stays for printed QRs');
+    if (r.now) assert.ok(eng.swTopicById(r.now), r.id + ' → ' + r.now);
+  }
+  for (const [old, now] of Object.entries(eng.SW_OLD_SYLLABUS_LOS)) {
+    assert.ok(IDS.has(old), old + ' is still a valid id on bank questions');
+    if (now) assert.ok(IDS.has(now), now + ' exists');
+  }
+  // A ratio question filed under the old P5 objective still matches P6 Ratio, with no level penalty.
+  const ratio = eng.swTopicById('p6-10-ratio');
+  assert.equal(eng.swMatchScore({ level: 'P5', los: ['P5.RAT.1.3'], topic: 'Ratio' }, ratio), 4);
+  assert.equal(eng.swSheetTitle(ratio), 'P6 · Topic 2 · Ratio');
 });
 
 test('swWhenText / swSheetTitle / swAppUrl', () => {
@@ -238,9 +266,21 @@ test('print sections escape every piece of text and draw fractions', () => {
   const items = eng.swDrillItems(FAKE, 9);
   assert.equal(items.length, eng.SW_DRILL_COUNT);
   assert.equal(items[0].n, 1);
-  const drill = eng.swDrillSectionHtml(META, FAKE, items, 9);
-  assert.equal((drill.match(/class="sw-dq"/g) || []).length, 20);
-  assert.match(drill, /_____ \/ 20/);
+  const pages = eng.swDrillPagesHtml(META, FAKE, items, 9, { qrSvg: '<svg id="dqr"></svg>' });
+  assert.equal(pages.length, 3, '20 questions with working space: 6 + 8 + 6 over three sheets');
+  assert.deepEqual(eng.swDrillPageSplit(items).map(p => p.length), [6, 8, 6]);
+  const drill = pages.join('');
+  assert.equal((drill.match(/class="sw-wq"/g) || []).length, 20, 'every question has its own box');
+  assert.equal((drill.match(/class="sw-work"/g) || []).length, 20, '… with working space');
+  assert.equal((drill.match(/<span>Ans:<\/span>/g) || []).length, 20, '… and an answer box');
+  assert.match(pages[0], /_____ \/ 20/);
+  assert.match(pages[0], /<svg id="dqr"><\/svg>/, 'the drill-app QR is on the first drill sheet');
+  assert.doesNotMatch(pages[1], /dqr/, 'and only there');
+  assert.match(pages[2], /sw-wspare/, 'a short last sheet fills its spare row');
+  assert.match(pages[1], /sheet 2 of 3/);
+  assert.equal(eng.swDrillSectionHtml(META, FAKE, items, 9, { qrSvg: '<svg id="dqr"></svg>' }), drill, 'the one-string form is the pages joined');
+  assert.equal(eng.swDrillAppUrl(META, 9, 'https://polymathlc.github.io/math/index.html'), `https://polymathlc.github.io/math/concept-apps/drill.html?t=${META.id}&s=9`);
+  assert.ok(fs.existsSync(path.join(repo, eng.SW_DRILL_APP)), 'the drill app exists');
   const ans = eng.swDrillAnswersHtml(META, FAKE, items, 9);
   assert.match(ans, /Drill answers/);
   assert.match(ans, new RegExp(`${META.id} · 9`));
@@ -260,6 +300,8 @@ for (const { meta, file } of present) {
       for (const it of items) {
         assert.ok(it.q.trim() && it.a.trim(), 'drill item has q and a');
         assert.doesNotMatch(it.q + it.a, /undefined|NaN|\[object|Infinity/, `drill item reads properly: ${it.q} → ${it.a}`);
+        assert.ok(it.w && it.w.trim(), `drill item has a working line for the drill app: ${it.q}`);
+        assert.doesNotMatch(it.w, /undefined|NaN|\[object|Infinity/, `working line reads properly: ${it.w}`);
       }
     }
     for (const ps of mod.problemSums) {

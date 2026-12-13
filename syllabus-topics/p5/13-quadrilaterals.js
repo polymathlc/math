@@ -19,18 +19,18 @@ const DRILL_EXTRA_LETTER = { ABCD: "E", PQRS: "T", WXYZ: "V", EFGH: "J", KLMN: "
 
 // Quick-recall facts for the first four drill items (four are chosen each time).
 const DRILL_RECALL_FACTS = [
-  { q: "How many pairs of parallel sides does a parallelogram have?", a: "2" },
-  { q: "How many pairs of parallel sides does a trapezium have?", a: "1" },
-  { q: "How many pairs of parallel sides does a rhombus have?", a: "2" },
-  { q: "A parallelogram with 4 equal sides is called a ____.", a: "rhombus" },
-  { q: "A 4-sided figure with exactly one pair of parallel sides is called a ____.", a: "trapezium" },
-  { q: "A 4-sided figure with two pairs of parallel sides is called a ____.", a: "parallelogram" },
-  { q: "True or false: Opposite angles of a parallelogram are equal.", a: "True" },
-  { q: "True or false: Opposite angles of a trapezium are always equal.", a: "False" },
-  { q: "True or false: Every rhombus is a parallelogram.", a: "True" },
-  { q: "True or false: Every parallelogram is a rhombus.", a: "False" },
-  { q: "True or false: All 4 sides of a rhombus are equal.", a: "True" },
-  { q: "In a parallelogram, two angles next to each other add up to ____°.", a: "180°" },
+  { q: "How many pairs of parallel sides does a parallelogram have?", a: "2", w: "Both pairs of opposite sides of a parallelogram are parallel." },
+  { q: "How many pairs of parallel sides does a trapezium have?", a: "1", w: "A trapezium has exactly one pair of parallel sides." },
+  { q: "How many pairs of parallel sides does a rhombus have?", a: "2", w: "A rhombus is a parallelogram, so both pairs of opposite sides are parallel." },
+  { q: "A parallelogram with 4 equal sides is called a ____.", a: "rhombus", w: "A rhombus is a parallelogram whose 4 sides are all equal." },
+  { q: "A 4-sided figure with exactly one pair of parallel sides is called a ____.", a: "trapezium", w: "Exactly one pair of parallel sides makes a trapezium." },
+  { q: "A 4-sided figure with two pairs of parallel sides is called a ____.", a: "parallelogram", w: "Two pairs of parallel sides make a parallelogram." },
+  { q: "True or false: Opposite angles of a parallelogram are equal.", a: "True", w: "In a parallelogram, opposite angles are always equal." },
+  { q: "True or false: Opposite angles of a trapezium are always equal.", a: "False", w: "A trapezium has only one pair of parallel sides, so its opposite angles need not be equal." },
+  { q: "True or false: Every rhombus is a parallelogram.", a: "True", w: "A rhombus has 2 pairs of parallel sides, so it is a parallelogram." },
+  { q: "True or false: Every parallelogram is a rhombus.", a: "False", w: "A parallelogram need not have 4 equal sides, so it need not be a rhombus." },
+  { q: "True or false: All 4 sides of a rhombus are equal.", a: "True", w: "A rhombus has 4 equal sides." },
+  { q: "In a parallelogram, two angles next to each other add up to ____°.", a: "180°", w: "Angles between a pair of parallel sides add up to 180°." },
 ];
 
 // An angle that is clearly acute or clearly obtuse (never close to 90°).
@@ -63,27 +63,27 @@ function makeDrill(seed) {
   const figureName = () => swPick(rng, DRILL_FIGURE_NAMES);
 
   // 1–4. Quick recall of the properties.
-  swShuffle(rng, DRILL_RECALL_FACTS).slice(0, 4).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a })));
+  swShuffle(rng, DRILL_RECALL_FACTS).slice(0, 4).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a, w: fact.w })));
 
   // 5. Parallelogram: the opposite angle.
   addItem(() => {
     const name = figureName();
     const angle = slantedAngle(rng, 35, 145);
-    return { q: `Parallelogram ${name}: ∠${name[0]} = ${angle}°. ∠${name[2]} = ?`, a: `${angle}°` };
+    return { q: `Parallelogram ${name}: ∠${name[0]} = ${angle}°. ∠${name[2]} = ?`, a: `${angle}°`, w: `Opposite angles of a parallelogram are equal: ∠${name[2]} = ∠${name[0]} = ${angle}°` };
   });
 
   // 6. Parallelogram: the angle next to an acute angle.
   addItem(() => {
     const name = figureName();
     const angle = slantedAngle(rng, 35, 84);
-    return { q: `Parallelogram ${name}: ∠${name[0]} = ${angle}°. ∠${name[1]} = ?`, a: `${180 - angle}°` };
+    return { q: `Parallelogram ${name}: ∠${name[0]} = ${angle}°. ∠${name[1]} = ?`, a: `${180 - angle}°`, w: `∠${name[0]} + ∠${name[1]} = 180° (parallel sides): 180° − ${angle}° = ${180 - angle}°` };
   });
 
   // 7. Parallelogram: the angle next to an obtuse angle.
   addItem(() => {
     const name = figureName();
     const angle = slantedAngle(rng, 96, 148);
-    return { q: `Parallelogram ${name}: ∠${name[1]} = ${angle}°. ∠${name[2]} = ?`, a: `${180 - angle}°` };
+    return { q: `Parallelogram ${name}: ∠${name[1]} = ${angle}°. ∠${name[2]} = ?`, a: `${180 - angle}°`, w: `∠${name[1]} + ∠${name[2]} = 180° (parallel sides): 180° − ${angle}° = ${180 - angle}°` };
   });
 
   // 8. Parallelogram: an opposite side.
@@ -94,6 +94,7 @@ function makeDrill(seed) {
     return {
       q: `Parallelogram ${name}: ${name[0]}${name[1]} = ${longSide} cm, ${name[1]}${name[2]} = ${shortSide} cm. ${name[2]}${name[3]} = ?`,
       a: `${longSide} cm`,
+      w: `Opposite sides of a parallelogram are equal: ${name[2]}${name[3]} = ${name[0]}${name[1]} = ${longSide} cm`,
     };
   });
 
@@ -105,6 +106,7 @@ function makeDrill(seed) {
     return {
       q: `Parallelogram ${name}: ${name[0]}${name[1]} = ${longSide} cm, ${name[1]}${name[2]} = ${shortSide} cm. Perimeter = ?`,
       a: `${2 * (longSide + shortSide)} cm`,
+      w: `Opposite sides are equal: 2 × (${longSide} + ${shortSide}) = 2 × ${longSide + shortSide} = ${2 * (longSide + shortSide)} cm`,
     };
   });
 
@@ -112,14 +114,14 @@ function makeDrill(seed) {
   addItem(() => {
     const name = figureName();
     const side = swInt(rng, 6, 19);
-    return { q: `Rhombus ${name}: ${name[0]}${name[1]} = ${side} cm. Perimeter = ?`, a: `${4 * side} cm` };
+    return { q: `Rhombus ${name}: ${name[0]}${name[1]} = ${side} cm. Perimeter = ?`, a: `${4 * side} cm`, w: `A rhombus has 4 equal sides: 4 × ${side} cm = ${4 * side} cm` };
   });
 
   // 11. Rhombus: one side from the perimeter.
   addItem(() => {
     const name = figureName();
     const side = swInt(rng, 7, 24);
-    return { q: `Rhombus ${name}: perimeter = ${4 * side} cm. ${name[1]}${name[2]} = ?`, a: `${side} cm` };
+    return { q: `Rhombus ${name}: perimeter = ${4 * side} cm. ${name[1]}${name[2]} = ?`, a: `${side} cm`, w: `4 equal sides: ${4 * side} cm ÷ 4 = ${side} cm` };
   });
 
   // 12. Trapezium: the two angles at the ends of the left side.
@@ -129,6 +131,7 @@ function makeDrill(seed) {
     return {
       q: `Trapezium ${name}, ${name[0]}${name[1]} is parallel to ${name[3]}${name[2]}: ∠${name[0]} = ${angle}°. ∠${name[3]} = ?`,
       a: `${180 - angle}°`,
+      w: `∠${name[0]} + ∠${name[3]} = 180° (between the parallel sides): 180° − ${angle}° = ${180 - angle}°`,
     };
   });
 
@@ -139,6 +142,7 @@ function makeDrill(seed) {
     return {
       q: `Trapezium ${name}, ${name[0]}${name[1]} is parallel to ${name[3]}${name[2]}: ∠${name[2]} = ${angle}°. ∠${name[1]} = ?`,
       a: `${180 - angle}°`,
+      w: `∠${name[1]} + ∠${name[2]} = 180° (between the parallel sides): 180° − ${angle}° = ${180 - angle}°`,
     };
   });
 
@@ -146,7 +150,7 @@ function makeDrill(seed) {
   addItem(() => {
     const name = figureName();
     const angle = slantedAngle(rng, 32, 148);
-    return { q: `Rhombus ${name}: ∠${name[0]} = ${angle}°. ∠${name[3]} = ?`, a: `${180 - angle}°` };
+    return { q: `Rhombus ${name}: ∠${name[0]} = ${angle}°. ∠${name[3]} = ?`, a: `${180 - angle}°`, w: `∠${name[0]} + ∠${name[3]} = 180° (parallel sides): 180° − ${angle}° = ${180 - angle}°` };
   });
 
   // 15. Rhombus: a diagonal makes an isosceles triangle (corners 1, 2, 3 with the apex at corner 2).
@@ -156,6 +160,7 @@ function makeDrill(seed) {
     return {
       q: `Rhombus ${name} with diagonal ${name[0]}${name[2]}: ∠${name[0]}${name[1]}${name[2]} = ${apex}°. ∠${name[1]}${name[0]}${name[2]} = ?`,
       a: `${(180 - apex) / 2}°`,
+      w: `${name[0]}${name[1]} = ${name[1]}${name[2]}, so the triangle is isosceles: (180° − ${apex}°) ÷ 2 = ${(180 - apex) / 2}°`,
     };
   });
 
@@ -166,6 +171,7 @@ function makeDrill(seed) {
     return {
       q: `Rhombus ${name} with diagonal ${name[1]}${name[3]}: ∠${name[3]}${name[0]}${name[1]} = ${apex}°. ∠${name[0]}${name[1]}${name[3]} = ?`,
       a: `${(180 - apex) / 2}°`,
+      w: `${name[0]}${name[1]} = ${name[0]}${name[3]}, so the triangle is isosceles: (180° − ${apex}°) ÷ 2 = ${(180 - apex) / 2}°`,
     };
   });
 
@@ -177,6 +183,7 @@ function makeDrill(seed) {
     return {
       q: `Parallelogram ${name}, ${name[0]}${name[1]}${extra} is a straight line: ∠${name[2]}${name[1]}${extra} = ${outside}°. ∠${name[0]}${name[3]}${name[2]} = ?`,
       a: `${180 - outside}°`,
+      w: `∠${name[0]}${name[3]}${name[2]} = ∠${name[0]}${name[1]}${name[2]} (opposite angles) = 180° − ${outside}° = ${180 - outside}°`,
     };
   });
 
@@ -188,6 +195,7 @@ function makeDrill(seed) {
     return {
       q: `Parallelogram ${name} with diagonal ${name[1]}${name[3]}: ∠${name[1]}${name[2]}${name[3]} = ${corner}°, ∠${name[0]}${name[1]}${name[3]} = ${atDiagonal}°. ∠${name[0]}${name[3]}${name[1]} = ?`,
       a: `${180 - corner - atDiagonal}°`,
+      w: `∠${name[3]}${name[0]}${name[1]} = ∠${name[1]}${name[2]}${name[3]} = ${corner}°; 180° − ${corner}° − ${atDiagonal}° = ${180 - corner - atDiagonal}°`,
     };
   });
 
@@ -200,6 +208,7 @@ function makeDrill(seed) {
     return {
       q: `Parallelogram ${name}: ∠${name[1]} is ${wording} as large as ∠${name[0]}. ∠${name[0]} = ?`,
       a: `${small}°`,
+      w: `∠${name[0]} + ∠${name[1]} = 180° = ${times + 1} units; 1 unit = 180° ÷ ${times + 1} = ${small}°`,
     };
   });
 
@@ -210,6 +219,7 @@ function makeDrill(seed) {
     return {
       q: `Parallelogram ${name}: ∠${name[0]} is ${difference}° more than ∠${name[1]}. ∠${name[0]} = ?`,
       a: `${(180 + difference) / 2}°`,
+      w: `∠${name[0]} + ∠${name[1]} = 180°: ∠${name[1]} = (180° − ${difference}°) ÷ 2 = ${(180 - difference) / 2}°; ∠${name[0]} = ${(180 - difference) / 2}° + ${difference}° = ${(180 + difference) / 2}°`,
     };
   });
 
@@ -220,12 +230,13 @@ function makeDrill(seed) {
     return {
       q: `Trapezium ${name}, ${name[0]}${name[1]} is parallel to ${name[3]}${name[2]}: ∠${name[0]} = 90°, ∠${name[2]} = ${angle}°. ∠${name[1]} = ?`,
       a: `${180 - angle}°`,
+      w: `∠${name[1]} + ∠${name[2]} = 180° (between the parallel sides): 180° − ${angle}° = ${180 - angle}°`,
     };
   });
   addItem(() => {
     const name = figureName();
     const angle = slantedAngle(rng, 35, 145);
-    return { q: `Rhombus ${name}: ∠${name[1]} = ${angle}°. ∠${name[3]} = ?`, a: `${angle}°` };
+    return { q: `Rhombus ${name}: ∠${name[1]} = ${angle}°. ∠${name[3]} = ?`, a: `${angle}°`, w: `Opposite angles of a rhombus are equal: ∠${name[3]} = ∠${name[1]} = ${angle}°` };
   });
 
   return items;
