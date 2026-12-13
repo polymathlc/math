@@ -2,6 +2,54 @@
 
 Guidance for Claude when working in this repo.
 
+## 🗺️ Syllabus Worksheets — the MOE syllabus in teaching order (v1.126.0)
+
+`syllabus-worksheets.js` (pure ES module: `SW_LEVELS`, `SW_LEVEL_ORDER`, `swTerms`, `swTopicById`, `swValidateTopic`,
+`swDrillItems`, `swDaySeed`, `swMatchBank`, `swMatchScore`, `swDefaultPick`, `swBuiltInDoc`, `swNotesSectionHtml`,
+`swDrillSectionHtml`, `swDrillAnswersHtml`, `swSumsIntroHtml`, `swPrintCss`, …), `syllabus-kit.js` (the helpers every
+topic's drill imports: `swRng`, `swInt`, `swFrac`, `swFmt`, `swMoney`, `swWords`, `swParse`, …), one module per topic in
+`syllabus-topics/<level>/<nn>-<slug>.js` (notes, a seeded drill generator, four built-in problem sums), one interactive
+concept app per topic in `concept-apps/<level>/<nn>-<slug>.html`, `syllabus-worksheets.css` (the page, `swp-*`), and in
+`index.html` the block `🗺️ SYLLABUS WORKSHEETS` … `🗺️ END SYLLABUS WORKSHEETS` (`swOnNavigate`, `swRender`, `swPrintTopic`,
+`swPrintTerm`, `swFileBuiltIns`, …), `#page-sylws` and the 🗺️ **Syllabus Worksheets** nav item (admin + employee).
+
+Zhi Kai (2026-12-13): worksheets that follow the MOE syllabus in the order it is taught, each with a NOTES section whose
+QR opens an interactive app for the concepts, a DRILL section and PROBLEM SUMS from this app's own bank. P5 first, then
+P6, then P4.
+- **The timeline** is the MOE 2021 syllabus (the same objective ids as `MOE_SYLLABUS`) ordered by the schools' 2025–26
+  schemes of work (Tampines North, Henry Park). The SYLLABUS decides a topic's level, the school calendar its position
+  (Ratio and Average stay in P5 with a note that many schools teach them in P6). Every P4–P6 objective except Speed is on
+  it exactly once (`P5.FR.2.6` twice on purpose); Speed has no topic. Topic and built-in ids are PERMANENT — append only.
+- **A level is `ready: false` until its apps and modules are built**; the page shows its timeline greyed "coming next".
+- **A topic module keeps the contract `swValidateTopic` checks** (notes.big/learn/keyIdeas/example/vocab/watchOut,
+  `drill.make(seed)` repeatable and ≥ 20 items, exactly four `problemSums` `sw27_<lv>_<nn>_qN` with 2–5 marks, bank
+  notation, objectives at the topic's level, no speed). The page imports each module lazily and a module that fails
+  to load or validate is shown as ⚠ and cannot be printed.
+- **Problem sums are BANK questions first**: `swMatchBank` scores 3 per objective of the topic the question is filed
+  under, +1 for a topic label naming it, −2 when filed at another level; MCQs, bare sums (< 25 characters) and anything
+  `syllabusHideQ` hides are never offered. `swDefaultPick` ticks 6, bank first, the built-ins top up. The sheet prints
+  the ticked ones easy → hard (fewer marks first). The teacher's ticks are the final word.
+- **The print is the ONE worksheet printer**: `wsBuildDocumentHtml` gained `opts.preSections` (whole-page sections
+  before the questions: notes, drill), `opts.postSections` (after the answer key: drill answers), `opts.extraCss`
+  (`swPrintCss`) and, on the paper path, `g.covers` (several whole-page sections in front of a group). All four are
+  absent from every other print, which is byte-for-byte unchanged. Order: Big M cover → 📘 notes (+ app QR 32 mm and its
+  short address) → ⚡ drill (20, one page, time and score boxes, drill code) → 🧠 problem sums (header + band) → 🔑 answer
+  key → 🔑 drill answers. The drill is seeded per topic per day (`swDaySeed`); ↻ New drill moves it on.
+- **🖨️ Print whole term is ONE document** through the paper path: one group per ready topic (`covers: [notes, drill]`,
+  a lead band, its sums), numbered `<topic>.<n>` so the single answer key reads unambiguously; every topic's drill
+  answers follow. A topic not ready is left out and the toast says how many.
+- **The QR points at the concept app on the site that printed the sheet** (`swAppUrl(meta, location.href)`), so
+  github.io and polymathlc.com.sg prints each open their own copy. The apps are static pages: no sign-in, no network.
+- **📥 File built-in sums into Vetting** (a topic, or every ready topic of a level) goes through `saveVettingDoc` and
+  skips any id already in the bank or Vetting (hidden lists included) — a teacher's edit is never overwritten.
+- Run `node --test tools/syllabus-worksheets-tests.mjs` and
+  `PLAYWRIGHT_MODULE=… node tools/syllabus-worksheets-browser.mjs` (the REAL page, Firebase stand-ins; computer and
+  phone). CI: `.github/workflows/syllabus-worksheets.yml`. **Previews for the owner**:
+  `PLAYWRIGHT_MODULE=… CHROMIUM_PATH=… node tools/syllabus-worksheets-preview.mjs [--out DIR] [--term P5:1] [ids…]`
+  prints each topic through the real page to PDF + HTML (+ PNG per page with pdftoppm); install `qrcode-generator` to
+  `/tmp/swqr` (or set `QRCODE_JS`) so the QR is real.
+- Bump `SW_ENGINE_MODULE` / `SW_TOPIC_VERSION` (the `?v=` on the engine and every topic import) with APP_VERSION.
+
 ## 🧪 Question Checker — every question, three checks, one table (v1.125.0)
 
 `question-checker.js` (pure ES module: `qckRules`, `qckArithmetic`, `qckEvaluate`, `qckNormaliseExpr`,
