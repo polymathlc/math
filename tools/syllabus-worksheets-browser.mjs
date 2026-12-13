@@ -81,12 +81,12 @@ const shot = async (page, name) => {
   await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: true });
 };
 
-await scenario('the timeline draws in teaching order, P5 first, P6 ready, P4 marked as coming next', async page => {
+await scenario('the timeline draws in teaching order, P5 first, then P6 and P4, every level ready', async page => {
   await boot(page, seedOf({ bank: BANK, vetting: VET }));
   assert.ok(await page.isVisible('.nav-item[data-page="sylws"]'), 'the nav item shows for the teacher');
   await openSylws(page);
   const tabs = await page.$$eval('.swp-tab', els => els.map(e => e.textContent.trim()));
-  assert.match(tabs[0], /Primary 5/); assert.match(tabs[1], /Primary 6/); assert.doesNotMatch(tabs[1], /coming next/); assert.match(tabs[2], /Primary 4.*coming next/);
+  assert.match(tabs[0], /Primary 5/); assert.match(tabs[1], /Primary 6/); assert.doesNotMatch(tabs[1], /coming next/); assert.match(tabs[2], /Primary 4/); assert.doesNotMatch(tabs[2], /coming next/);
   const terms = await page.$$eval('.swp-term h3', els => els.map(e => e.textContent));
   assert.deepEqual(terms, ['Term 1', 'Term 2', 'Term 3', 'Term 4']);
   const titles = await page.$$eval('.swp-card-title', els => els.map(e => e.textContent));
@@ -104,8 +104,11 @@ await scenario('the timeline draws in teaching order, P5 first, P6 ready, P4 mar
   await page.waitForFunction(() => !document.querySelector('.swp-st.wait'));
   assert.equal(await page.locator('.swp-card', { hasText: '✓ Ready' }).count(), p6.length, 'every P6 module loads and validates');
   await page.evaluate(() => window.swSetLevel('P4'));
-  assert.match(await page.innerText('#swTimeline'), /being built next/);
-  assert.ok(await page.$('.swp-term.soon'), 'P4 is greyed');
+  const p4 = await page.$$eval('.swp-card-title', els => els.map(e => e.textContent));
+  assert.deepEqual(p4, eng.swLevel('P4').topics.map(t => t.title), 'P4 is drawn in teaching order');
+  assert.ok(!(await page.$('.swp-term.soon')), 'P4 is ready, not greyed');
+  await page.waitForFunction(() => !document.querySelector('.swp-st.wait'));
+  assert.equal(await page.locator('.swp-card', { hasText: '✓ Ready' }).count(), p4.length, 'every P4 module loads and validates');
 });
 
 await scenario('a topic: notes, app QR, drill, bank matches + built-ins with the default pick', async page => {

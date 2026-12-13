@@ -96,7 +96,7 @@ export const SW_LEVELS = [
     ],
   },
   {
-    level: "P4", name: "Primary 4", ready: false,
+    level: "P4", name: "Primary 4", ready: true,
     blurb: "Numbers to 100 000, factors and multiples, the four operations, graphs, fractions, angles and shapes, decimals, area and perimeter, time and symmetry.",
     topics: [
       t("P4", 1, "numbers-to-100000", 1, "1–3", "Numbers to 100 000", ["P4.WN.1.1", "P4.WN.1.2", "P4.WN.1.3", "P4.WN.1.4", "P4.WN.1.5", "P4.WN.1.6"]),
