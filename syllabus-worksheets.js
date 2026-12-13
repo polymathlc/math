@@ -81,7 +81,7 @@ export const SW_LEVELS = [
     ],
   },
   {
-    level: "P6", name: "Primary 6", ready: false,
+    level: "P6", name: "Primary 6", ready: true,
     blurb: "Fraction division, ratio with changes, percentage change, geometry of composite figures, circles, volume, pie charts, nets and algebra — before the PSLE revision months.",
     topics: [
       t("P6", 1, "dividing-fractions", 1, "1–4", "Dividing Fractions", ["P6.FR.1.1", "P6.FR.1.2", "P6.FR.1.3"]),
