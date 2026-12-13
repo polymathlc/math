@@ -2,7 +2,8 @@
 //
 // Prints a topic's worksheet through the REAL page and the REAL printer
 // (index.html → 🗺️ Syllabus Worksheets → 👁️ Preview → wsBuildDocumentHtml),
-// with Firebase stood in (tools/syllabus-worksheets-harness.mjs), and saves
+// with Firebase stood in (tools/syllabus-worksheets-harness.mjs; set SW_SITE=https://polymathlc.github.io/math
+// so the QR codes point at the live site), and saves
 // what a teacher would get from the print dialog:
 //   <out>/<topic id>.pdf          A4, exactly as Chrome prints it
 //   <out>/<topic id>.html         the document the preview window held

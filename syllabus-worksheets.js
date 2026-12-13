@@ -59,7 +59,7 @@ const t = (level, n, slug, term, weeks, title, los, extra = {}) => {
 export const SW_LEVELS = [
   {
     level: "P5", name: "Primary 5", ready: true,
-    blurb: "Big numbers and the four operations, fractions as division and fraction operations, area and volume, decimals, rate, percentage, angles and shapes, ratio and average.",
+    blurb: "Big numbers and the four operations, fractions as division and fraction operations, area of triangle and volume, decimals, rate, percentage, angles and shapes. (Ratio and Average are P6 topics in the 2021 syllabus.)",
     topics: [
       t("P5", 1, "numbers-to-10-million", 1, "1", "Numbers to 10 Million", ["P5.WN.1.1"]),
       t("P5", 2, "whole-number-operations", 1, "2–5", "Four Operations of Whole Numbers", ["P5.WN.2.1", "P5.WN.2.2", "P5.WN.2.3", "P5.WN.2.4"]),
@@ -73,31 +73,27 @@ export const SW_LEVELS = [
       t("P5", 10, "percentage", 3, "3–5", "Percentage", ["P5.PCT.1.1", "P5.PCT.1.2", "P5.PCT.1.3", "P5.PCT.1.4", "P5.PCT.1.5"]),
       t("P5", 11, "angles", 3, "5–7", "Angles", ["P5.GEO.1.1", "P5.GEO.1.2", "P5.GEO.1.3", "P5.GEO.1.4"]),
       t("P5", 12, "triangles", 3, "8–10", "Properties of Triangles", ["P5.GEO.2.1", "P5.GEO.2.2", "P5.GEO.2.3"]),
-      t("P5", 13, "quadrilaterals", 4, "1–2", "Parallelogram, Rhombus and Trapezium", ["P5.GEO.3.1", "P5.GEO.3.2"]),
-      t("P5", 14, "ratio", 4, "2–4", "Ratio", ["P5.RAT.1.1", "P5.RAT.1.2", "P5.RAT.1.3", "P5.RAT.1.4", "P5.RAT.1.5", "P5.RAT.1.6", "P5.RAT.1.7"],
-        { note: "MOE places Ratio in P5; many schools teach it at the start of P6." }),
-      t("P5", 15, "average", 4, "4–5", "Average", ["P5.DA.1.1", "P5.DA.1.2"],
-        { note: "MOE places Average in P5; some schools teach it in P6 Term 2." }),
+      t("P5", 13, "quadrilaterals", 4, "2–4", "Parallelogram, Rhombus and Trapezium", ["P5.GEO.3.1", "P5.GEO.3.2"]),
     ],
   },
   {
     level: "P6", name: "Primary 6", ready: true,
-    blurb: "Fraction division, ratio with changes, percentage change, geometry of composite figures, circles, volume, pie charts, nets and algebra — before the PSLE revision months.",
+    blurb: "Fraction division, ratio, percentage change, angles in composite figures, circles, volume, average and algebra — before the PSLE revision months.",
     topics: [
       t("P6", 1, "dividing-fractions", 1, "1–4", "Dividing Fractions", ["P6.FR.1.1", "P6.FR.1.2", "P6.FR.1.3"]),
-      t("P6", 2, "ratio", 1, "4–6", "Ratio: Fractions and Changing Ratios", ["P6.RAT.1.1", "P6.RAT.1.2"]),
+      t("P6", 10, "ratio", 1, "4–6", "Ratio", ["P6.RAT.1.3", "P6.RAT.1.4", "P6.RAT.1.5", "P6.RAT.1.6", "P6.RAT.1.7", "P6.RAT.1.8", "P6.RAT.1.1", "P6.RAT.1.9"],
+        { alsoLos: ["P5.RAT.1.1", "P5.RAT.1.2", "P5.RAT.1.3", "P5.RAT.1.4", "P5.RAT.1.5", "P5.RAT.1.6", "P5.RAT.1.7", "P6.RAT.1.2"] }),
       t("P6", 3, "percentage", 1, "7–9", "Percentage: the Whole and Percentage Change", ["P6.PCT.1.1", "P6.PCT.1.2", "P6.PCT.1.3"]),
       t("P6", 4, "angles-in-figures", 1, "9–10", "Angles in Geometrical Figures", ["P6.GEO.1.1"]),
       t("P6", 5, "circles", 2, "2–5", "Circles", ["P6.AV.1.1", "P6.AV.1.2", "P6.AV.1.3"]),
       t("P6", 6, "volume", 2, "5–8", "Volume: Finding the Missing Dimension", ["P6.AV.2.1", "P6.AV.2.2", "P6.AV.2.3", "P6.AV.2.4", "P6.AV.2.5"]),
-      t("P6", 7, "pie-charts", 2, "9–10", "Pie Charts", ["P6.DRI.1.1", "P6.DRI.1.2"]),
-      t("P6", 8, "nets", 3, "1", "Nets", ["P6.GEO.2.1", "P6.GEO.2.2", "P6.GEO.2.3"]),
+      t("P6", 11, "average", 2, "9–10", "Average", ["P6.DA.1.1", "P6.DA.1.2"], { alsoLos: ["P5.DA.1.1", "P5.DA.1.2"] }),
       t("P6", 9, "algebra", 3, "1–2", "Algebra", ["P6.ALG.1.1", "P6.ALG.1.2", "P6.ALG.1.3", "P6.ALG.1.4", "P6.ALG.1.5"]),
     ],
   },
   {
     level: "P4", name: "Primary 4", ready: true,
-    blurb: "Numbers to 100 000, factors and multiples, the four operations, graphs, fractions, angles and shapes, decimals, area and perimeter, time and symmetry.",
+    blurb: "Numbers to 100 000, factors and multiples, the four operations, tables and line graphs, fractions, angles and shapes, decimals, pie charts, area and perimeter, nets and symmetry.",
     topics: [
       t("P4", 1, "numbers-to-100000", 1, "1–3", "Numbers to 100 000", ["P4.WN.1.1", "P4.WN.1.2", "P4.WN.1.3", "P4.WN.1.4", "P4.WN.1.5", "P4.WN.1.6"]),
       t("P4", 2, "factors-and-multiples", 1, "3–5", "Factors and Multiples", ["P4.WN.2.1", "P4.WN.2.2", "P4.WN.2.3", "P4.WN.2.4", "P4.WN.2.5"]),
@@ -106,16 +102,51 @@ export const SW_LEVELS = [
       t("P4", 5, "mixed-numbers", 2, "1–2", "Mixed Numbers and Improper Fractions", ["P4.FR.1.1"]),
       t("P4", 6, "fraction-of-a-set", 2, "2–3", "Fraction of a Set", ["P4.FR.2.1"]),
       t("P4", 7, "adding-subtracting-fractions", 2, "3–5", "Adding and Subtracting Fractions", ["P4.FR.3.1", "P4.FR.3.2"]),
-      t("P4", 8, "angles", 2, "6–7", "Angles", ["P4.GEO.1.1", "P4.GEO.1.2", "P4.GEO.1.3", "P4.GEO.1.4", "P4.GEO.1.5"]),
+      t("P4", 8, "angles", 2, "6–7", "Angles", ["P4.GEO.1.1", "P4.GEO.1.2", "P4.GEO.1.3"]),
       t("P4", 9, "rectangles-and-squares", 2, "7–8", "Rectangles and Squares", ["P4.GEO.2.1", "P4.GEO.2.2"]),
       t("P4", 10, "decimals", 3, "1–2", "Decimals up to 3 Decimal Places", ["P4.DEC.1.1", "P4.DEC.1.2", "P4.DEC.1.3", "P4.DEC.1.4", "P4.DEC.1.5", "P4.DEC.1.6"]),
       t("P4", 11, "decimal-operations", 3, "2–5", "Four Operations of Decimals", ["P4.DEC.2.1", "P4.DEC.3.1", "P4.DEC.3.2", "P4.DEC.3.3"]),
+      t("P4", 15, "pie-charts", 3, "6–7", "Pie Charts", ["P4.DRI.1.4", "P4.DRI.1.5"], { alsoLos: ["P6.DRI.1.1", "P6.DRI.1.2"] }),
       t("P4", 12, "area-and-perimeter", 3, "8–10", "Area and Perimeter", ["P4.AV.1.1", "P4.AV.1.2", "P4.AV.1.3"]),
-      t("P4", 13, "time", 4, "1", "Time: Seconds and the 24-hour Clock", ["P4.MEA.1.1", "P4.MEA.1.2", "P4.MEA.1.3"]),
+      t("P4", 16, "nets", 4, "1–2", "Nets", ["P4.GEO.4.1", "P4.GEO.4.2", "P4.GEO.4.3", "P4.GEO.4.4"], { alsoLos: ["P6.GEO.2.1", "P6.GEO.2.2", "P6.GEO.2.3"] }),
       t("P4", 14, "line-symmetry", 4, "2–4", "Line Symmetry", ["P4.GEO.3.1", "P4.GEO.3.2", "P4.GEO.3.3"]),
     ],
   },
 ];
+
+// Each topic's place in its level's teaching order (1, 2, 3 …). The id's
+// number is permanent and only ever appended, so after the 2021 re-levelling
+// it no longer says where a topic is taught: "p6-10-ratio" is P6's 2nd topic.
+SW_LEVELS.forEach(L => L.topics.forEach((x, i) => { x.pos = i + 1; }));
+
+// Topics taken OFF the timeline when it was checked against MOE's 2021 Primary
+// Mathematics syllabus (CPDD, Primary One to Six, updated 2023), the syllabus
+// P4–P6 are taught and examined on now. Their files stay in the repo so a QR
+// on a sheet that was already printed still opens its app; ids are never
+// reused. `now` names the topic that replaces it, when there is one.
+export const SW_RETIRED = [
+  { id: "p5-14-ratio", reason: "Ratio is a P6 topic in the 2021 syllabus", now: "p6-10-ratio" },
+  { id: "p5-15-average", reason: "Average is a P6 topic in the 2021 syllabus", now: "p6-11-average" },
+  { id: "p6-02-ratio", reason: "P6 Ratio is one topic in the 2021 syllabus (a:b, equivalent ratios, dividing in a ratio, fraction and ratio)", now: "p6-10-ratio" },
+  { id: "p6-07-pie-charts", reason: "Pie Charts is a P4 topic in the 2021 syllabus", now: "p4-15-pie-charts" },
+  { id: "p6-08-nets", reason: "Nets is a P4 topic in the 2021 syllabus", now: "p4-16-nets" },
+  { id: "p4-13-time", reason: "Seconds and the 24-hour clock are taught in P3 in the 2021 syllabus", now: "" },
+];
+
+// Objectives the app's MOE_SYLLABUS tree still lists at their OLD level, and
+// that the 2021 syllabus no longer teaches there. They are not on the
+// timeline; the value says where the content went ("" = not at P4–P6 now).
+// The ids stay valid on bank questions — a topic's `alsoLos` still matches them.
+export const SW_OLD_SYLLABUS_LOS = {
+  "P5.RAT.1.1": "P6.RAT.1.3", "P5.RAT.1.2": "P6.RAT.1.4", "P5.RAT.1.3": "P6.RAT.1.5", "P5.RAT.1.4": "P6.RAT.1.6",
+  "P5.RAT.1.5": "P6.RAT.1.7", "P5.RAT.1.6": "P6.RAT.1.8", "P5.RAT.1.7": "P6.RAT.1.9",
+  "P6.RAT.1.2": "P6.RAT.1.9",
+  "P5.DA.1.1": "P6.DA.1.1", "P5.DA.1.2": "P6.DA.1.2",
+  "P6.DRI.1.1": "P4.DRI.1.4", "P6.DRI.1.2": "P4.DRI.1.5",
+  "P6.GEO.2.1": "P4.GEO.4.1", "P6.GEO.2.2": "P4.GEO.4.3", "P6.GEO.2.3": "P4.GEO.4.4",
+  "P4.GEO.1.4": "", "P4.GEO.1.5": "",
+  "P4.MEA.1.1": "", "P4.MEA.1.2": "", "P4.MEA.1.3": "",
+};
 
 export const SW_TERM_NAMES = { 1: "Term 1", 2: "Term 2", 3: "Term 3", 4: "Term 4" };
 
@@ -142,7 +173,7 @@ export function swTerms(level) {
 }
 // "P5 · Topic 4 · Adding and Subtracting Mixed Numbers"
 export function swSheetTitle(meta) {
-  return `${meta.level} · Topic ${meta.n} · ${meta.title}`;
+  return `${meta.level} · Topic ${meta.pos || meta.n} · ${meta.title}`;
 }
 export function swWhenText(meta) {
   return `${SW_TERM_NAMES[meta.term] || "Term " + meta.term} · Week${/[–-]/.test(meta.weeks) ? "s" : ""} ${meta.weeks}`;
@@ -189,7 +220,9 @@ export function swValidateTopic(meta, mod) {
       if (JSON.stringify(again) !== JSON.stringify(items)) say(`drill.make(${seed}) is not repeatable`);
       const qs = new Set(items.slice(0, SW_DRILL_COUNT).map(it => it.q));
       if (qs.size < SW_DRILL_COUNT - 2) say(`drill.make(${seed}) repeats itself (${qs.size} different)`);
-      if (items.some(it => SW_SPEED_RE.test(it.q + " " + it.a))) say("a drill item mentions speed");
+      if (items.some(it => SW_SPEED_RE.test(it.q + " " + it.a + " " + (it.w || "")))) say("a drill item mentions speed");
+      // `w` (optional): one line of working shown by the drill app after an answer.
+      if (items.some(it => it.w != null && (typeof it.w !== "string" || !it.w.trim() || it.w.length > 140))) say(`drill.make(${seed}) has a working line (w) that is not 1–140 characters`);
     }
   }
   const ps = mod.problemSums;
@@ -218,7 +251,11 @@ export function swValidateTopic(meta, mod) {
 // The drill for a sheet: the module's own generator, cut to the count.
 export function swDrillItems(mod, seed, count = SW_DRILL_COUNT) {
   if (!mod || !mod.drill || typeof mod.drill.make !== "function") return [];
-  return mod.drill.make(Number(seed) >>> 0).slice(0, count).map((it, i) => ({ n: i + 1, q: String(it.q), a: String(it.a) }));
+  return mod.drill.make(Number(seed) >>> 0).slice(0, count).map((it, i) => {
+    const out = { n: i + 1, q: String(it.q), a: String(it.a) };
+    if (it.w != null && String(it.w).trim()) out.w = String(it.w);
+    return out;
+  });
 }
 // A sheet's seed: the same topic printed twice the same day is the same
 // sheet; ↻ New drill moves it on.
@@ -261,13 +298,18 @@ export function swMatchScore(q, meta) {
   if (!q || !meta) return 0;
   const los = Array.isArray(q.los) ? q.los : [];
   const hits = los.filter(id => meta.los.includes(id)).length;
+  // `alsoLos`: the same content filed under its OLD level's objective ids
+  // (a ratio question tagged P5.RAT before Ratio moved to P6). Such a hit
+  // counts like a real one and the level it was filed at is not held
+  // against it — the question did not move, the syllabus did.
+  const moved = Array.isArray(meta.alsoLos) ? los.filter(id => meta.alsoLos.includes(id)).length : 0;
   const label = [q.topic].concat(Array.isArray(q.topics) ? q.topics : [], q.concept || "").join(" ").toLowerCase();
   const words = swTopicWords(meta);
   const labelHit = words.length > 0 && words.every(w => label.includes(w.replace(/s$/, "")));
-  if (!hits && !labelHit) return 0;
-  let score = hits * 3 + (labelHit ? 1 : 0);
+  if (!hits && !moved && !labelHit) return 0;
+  let score = (hits + moved) * 3 + (labelHit ? 1 : 0);
   const lv = swLevelOf(q);
-  if (lv && lv !== meta.level) score -= 2;
+  if (lv && lv !== meta.level && !moved) score -= 2;
   return Math.max(score, 0);
 }
 // `opts.visible(q)` — the app's syllabus rule (Speed hidden); `opts.exclude`
@@ -468,27 +510,75 @@ export function swDrillDensity(items, drill) {
   for (let i = 0; i < SW_DRILL_SHRINK.length; i++) if (need * SW_DRILL_SHRINK[i] <= room) return i;
   return SW_DRILL_SHRINK.length - 1;
 }
-export function swDrillSectionHtml(meta, mod, items, seed) {
+// ---------------------------------------------------------------------
+// THE DRILL WITH WORKING SPACE (2021 redo). Zhi Kai: "the drills don't cramp
+// them — give them some working space". Every drill question gets its own
+// box with room to work it out and an answer box at its foot, two columns,
+// over as many sheets as it takes (6 on the first sheet under the title,
+// the drill-app QR and the time/score boxes; 8 on every sheet after). A
+// short last sheet fills its spare row with the "check it in the app" card.
+// ---------------------------------------------------------------------
+export const SW_DRILL_ROWS_FIRST = 3;
+export const SW_DRILL_ROWS = 4;
+// The drill's own app: the SAME 20 questions (topic + seed in the address),
+// typed in and marked on a phone. See concept-apps/drill.html.
+export const SW_DRILL_APP = "concept-apps/drill.html";
+export function swDrillAppUrl(meta, seed, base) {
+  const rel = `${SW_DRILL_APP}?t=${encodeURIComponent(meta.id)}&s=${encodeURIComponent(String(Number(seed) >>> 0))}`;
+  try { return new URL(rel, base).href; } catch (e) { return rel; }
+}
+// The items split into sheets: [[1..6], [7..14], [15..20]].
+export function swDrillPageSplit(items) {
+  const out = [];
+  let i = 0, first = true;
+  while (i < items.length) {
+    const take = (first ? SW_DRILL_ROWS_FIRST : SW_DRILL_ROWS) * 2;
+    out.push(items.slice(i, i + take));
+    i += take; first = false;
+  }
+  return out.length ? out : [[]];
+}
+function swDrillCellHtml(it) {
+  const long = swDrillAnswerIsLong(it.a);
+  return `<div class="sw-wq"${long ? ' data-wide="1"' : ""}>
+      <div class="sw-wq-top"><span class="sw-dn">${it.n}</span><span class="sw-dt">${swRich(it.q)}</span></div>
+      <div class="sw-work" aria-label="working space"></div>
+      <div class="sw-wans"><span>Ans:</span><span class="sw-da${long ? " sw-da-line" : ""}"></span></div>
+    </div>`;
+}
+export function swDrillPagesHtml(meta, mod, items, seed, opts = {}) {
   const d = mod.drill;
-  // A short answer (a number, a fraction, an angle) gets a box; an answer in
-  // words or a list of numbers gets a full-width line under the question, so
-  // "four million, seven hundred and ten thousand" has room to be written.
-  const cells = items.map(it => {
-    const long = swDrillAnswerIsLong(it.a);
-    return `<div class="sw-dq"${long ? ' data-wide="1"' : ""}><span class="sw-dn">${it.n}</span><span class="sw-dt">${swRich(it.q)}</span><span class="sw-da${long ? " sw-da-line" : ""}"></span></div>`;
-  }).join("");
-  const dense = swDrillDensity(items, d);
-  return `<section class="ws-page sw-drill${dense ? ` sw-d${dense}` : ""}">
-    <div class="sw-band"><span class="sw-band-tag">⚡ Drill</span><span>${swEsc(meta.level)} · ${swEsc(meta.title)}</span></div>
-    <div class="sw-drill-head"><div><h2>${swEsc(d.title)}</h2><p>${swRich(d.instructions || "Work these out quickly and neatly. Write each answer in the box.")}</p></div>
-      <div class="sw-timer"><div><span>Time taken</span><b>_____ min</b></div><div><span>Score</span><b>_____ / ${items.length}</b></div></div></div>
-    <div class="sw-dgrid">${cells}</div>
+  const pages = swDrillPageSplit(items);
+  const qr = opts.qrSvg
+    ? `<div class="sw-dqr"><div class="sw-qr">${opts.qrSvg}</div><div class="sw-qrtext"><b>📱 Drill app</b><span>Scan to type in your answers and get them marked — with a hint for each one.</span></div></div>`
+    : "";
+  const instr = d.instructions || "Work out each question in its box. Write your answer in the answer box.";
+  return pages.map((chunk, p) => {
+    const first = p === 0, last = p === pages.length - 1;
+    const rows = first ? SW_DRILL_ROWS_FIRST : SW_DRILL_ROWS;
+    const used = Math.ceil(chunk.length / 2);
+    const spare = last && used < rows
+      ? `<div class="sw-wspare" style="grid-row:span ${rows - used}"><b>✅ Finished?</b><span>${opts.qrSvg ? "Scan the drill app QR on the first drill page" : "Ask your teacher for the drill answers"} to check every answer, then write your time and score in the boxes.</span></div>`
+      : "";
+    const head = first
+      ? `<div class="sw-drill-head"><div class="sw-drill-title"><h2>${swEsc(d.title)}</h2><p>${swRich(instr)}</p>
+          <div class="sw-timer"><div><span>Time taken</span><b>_____ min</b></div><div><span>Score</span><b>_____ / ${items.length}</b></div></div></div>${qr}</div>`
+      : "";
+    return `<section class="ws-page sw-drill sw-wdrill${first ? "" : " sw-drill-more"}">
+    <div class="sw-band"><span class="sw-band-tag">⚡ Drill${first ? "" : " · continued"}</span><span>${swEsc(meta.level)} · ${swEsc(meta.title)} · sheet ${p + 1} of ${pages.length}</span></div>
+    ${head}
+    <div class="sw-wgrid" style="grid-template-rows:repeat(${rows},minmax(0,1fr))">${chunk.map(swDrillCellHtml).join("")}${spare}</div>
     <p class="sw-code">Drill code ${swEsc(meta.id)} · ${swEsc(seed)}</p>
   </section>`;
+  });
+}
+// The old one-sheet drill, kept for any caller that still asks for ONE string.
+export function swDrillSectionHtml(meta, mod, items, seed, opts = {}) {
+  return swDrillPagesHtml(meta, mod, items, seed, opts).join("");
 }
 export function swDrillAnswersHtml(meta, mod, items, seed) {
   return `<section class="ws-page sw-dans"><h2>🔑 Drill answers — ${swEsc(meta.title)}</h2><p class="ws-ak-warn">Teacher's copy · drill code ${swEsc(meta.id)} · ${swEsc(seed)}</p>
-    <div class="sw-agrid">${items.map(it => `<div><b>${it.n}.</b> ${swRich(it.a)}</div>`).join("")}</div></section>`;
+    <div class="sw-agrid${items.some(it => it.w) ? " sw-agrid-w" : ""}">${items.map(it => `<div><b>${it.n}.</b> ${swRich(it.a)}${it.w ? `<small>${swRich(it.w)}</small>` : ""}</div>`).join("")}</div></section>`;
 }
 // The intro line printed above problem sum 1 (rides in the header section).
 export function swSumsIntroHtml(meta, count) {
@@ -560,6 +650,26 @@ export function swPrintCss() {
   .sw-d1 .sw-dt{font-size:9.9pt;line-height:1.32}.sw-d1 .sw-dq{padding:1.1mm 0}.sw-d1 .sw-da{height:9.5mm}.sw-d1 .sw-dq[data-wide] .sw-da-line{height:6.5mm}
   .sw-d2 .sw-dt{font-size:9.4pt;line-height:1.28}.sw-d2 .sw-dq{padding:.8mm 0;gap:.6mm 2.2mm}.sw-d2 .sw-da{height:8.5mm;flex-basis:23mm}.sw-d2 .sw-dq[data-wide] .sw-da-line{height:6mm}.sw-d2 .sw-drill-head{margin-bottom:2mm}
   .sw-d3 .sw-dt{font-size:9pt;line-height:1.24}.sw-d3 .sw-dq{padding:.5mm 0;gap:.4mm 2mm}.sw-d3 .sw-da{height:8mm;flex-basis:22mm}.sw-d3 .sw-dn{flex-basis:6mm;height:6mm;font-size:8.5pt}.sw-d3 .sw-dq[data-wide] .sw-da-line{height:5.5mm;margin-left:8.6mm;flex-basis:calc(100% - 8.6mm)}.sw-d3 .sw-drill-head{margin-bottom:2mm}.sw-d3 h2{font-size:16pt}
+  .sw-wdrill .sw-drill-head{display:flex;gap:6mm;align-items:stretch;margin-bottom:3.5mm}
+  .sw-drill-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2.5mm}
+  .sw-drill-title .sw-timer{margin-top:auto}
+  .sw-dqr{width:58mm;flex:0 0 58mm;display:flex;gap:2.5mm;align-items:center;border:1.2pt solid #4a7c59;border-radius:4mm;padding:2.5mm;background:#F1F8E9;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sw-dqr .sw-qr{margin:0;padding:1mm}
+  .sw-dqr .sw-qr svg{width:24mm;height:24mm}
+  .sw-dqr .sw-qrtext b{font-size:11pt}
+  .sw-dqr .sw-qrtext span{font-size:8.2pt}
+  .sw-wgrid{flex:1 1 auto;display:grid;grid-template-columns:1fr 1fr;gap:3.5mm 4.5mm;min-height:0}
+  .sw-wq{display:flex;flex-direction:column;border:.9pt solid #b9c4b6;border-radius:3mm;padding:2.4mm 3mm 2.4mm;min-height:0;overflow:hidden;break-inside:avoid}
+  .sw-wq-top{display:flex;gap:2.5mm;align-items:flex-start;flex:0 0 auto}
+  .sw-wq .sw-dt{font-size:10.6pt;line-height:1.38}
+  .sw-work{flex:1 1 auto;min-height:12mm;margin:2mm 0 1.6mm;border-radius:2mm;background-image:radial-gradient(circle,#c3cbc1 .45mm,transparent .5mm);background-size:5mm 5mm;background-position:2.5mm 2.5mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sw-wans{display:flex;align-items:center;justify-content:flex-end;gap:2mm;flex:0 0 auto;font-size:9.5pt;font-weight:700;color:#2f5d3c}
+  .sw-wans .sw-da{flex:0 0 30mm;height:9.5mm}
+  .sw-wq[data-wide] .sw-wans .sw-da-line{flex:1 1 auto;margin:0;height:8mm;border:0;border-bottom:1pt solid #7d8a7d;border-radius:0}
+  .sw-wspare{grid-column:1 / -1;border:1.1pt dashed #4a7c59;border-radius:4mm;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2mm;text-align:center;padding:4mm;color:#2c2a27;font-size:10.5pt}
+  .sw-wspare b{font-size:13pt;color:#2f5d3c}
+  .sw-agrid-w{grid-template-columns:1fr 1fr;font-size:10.5pt}
+  .sw-agrid small{display:block;font-size:8.6pt;color:#5d655f;line-height:1.35}
   .sw-code{margin:2.5mm 0 0;font-size:7.5pt;color:#8d887f;text-align:right;flex:0 0 auto}
   .sw-agrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2.5mm 6mm;font-size:11pt;line-height:1.5;margin-top:4mm}
   .sw-dans h2{font-size:16pt;margin:0 0 1mm}

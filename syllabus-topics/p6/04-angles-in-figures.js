@@ -54,77 +54,85 @@ function evenAvoiding(rng, lo, hi, avoid) {
 function makeDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (q, a) => items.push({ q, a });
+  const add = (q, a, w) => items.push({ q, a, w });
 
   // ---------- 1–2. Recall: the properties themselves ----------
   const recallPool = swShuffle(rng, [
-    ["What do the three angles of a triangle add up to?", "180°"],
-    ["What is the size of each angle of an equilateral triangle?", "60°"],
-    ["What is the size of each angle of a square or a rectangle?", "90°"],
-    ["In a parallelogram, what is true about the opposite angles?", "They are equal"],
-    ["Two angles lie between a pair of parallel sides of a trapezium, at the two ends of a slanted side. What do they add up to?", "180°"],
-    ["How many equal sides does a rhombus have?", "4"],
-    ["A diagonal is drawn in a rhombus. What type of triangles does it make?", "Isosceles triangles"],
-    ["How many pairs of parallel sides does a trapezium have?", "1"],
+    ["What do the three angles of a triangle add up to?", "180°", "The angles of any triangle fill a straight line: they add up to 180°."],
+    ["What is the size of each angle of an equilateral triangle?", "60°", "The 3 angles are equal: 180° ÷ 3 = 60°"],
+    ["What is the size of each angle of a square or a rectangle?", "90°", "Every corner is a right angle, and a right angle = 90°"],
+    ["In a parallelogram, what is true about the opposite angles?", "They are equal", "Opposite angles of a parallelogram are equal, e.g. ∠A = ∠C and ∠B = ∠D."],
+    ["Two angles lie between a pair of parallel sides of a trapezium, at the two ends of a slanted side. What do they add up to?", "180°", "Angles between a pair of parallel lines on the same side add up to 180°."],
+    ["How many equal sides does a rhombus have?", "4", "A rhombus is a parallelogram with ALL its sides equal: 4 equal sides."],
+    ["A diagonal is drawn in a rhombus. What type of triangles does it make?", "Isosceles triangles", "Each triangle has two sides of the rhombus, which are equal, so it is isosceles."],
+    ["How many pairs of parallel sides does a trapezium have?", "1", "A trapezium has exactly one pair of parallel sides."],
   ]);
-  add(recallPool[0][0], recallPool[0][1]);
-  add(recallPool[1][0], recallPool[1][1]);
+  add(recallPool[0][0], recallPool[0][1], recallPool[0][2]);
+  add(recallPool[1][0], recallPool[1][1], recallPool[1][2]);
 
   // ---------- 3. Angle sum of a triangle ----------
   const triangleFirst = angleAvoiding(rng, 38, 74, [60]);
   const triangleSecond = angleAvoiding(rng, 41, 79, [60, triangleFirst, 90 - triangleFirst]);
   add(
     `In triangle ABC, ∠ABC = ${degrees(triangleFirst)} and ∠ACB = ${degrees(triangleSecond)}. Find ∠BAC.`,
-    degrees(180 - triangleFirst - triangleSecond)
+    degrees(180 - triangleFirst - triangleSecond),
+    `Angles of a triangle add up to 180°: 180° − ${degrees(triangleFirst)} − ${degrees(triangleSecond)} = ${degrees(180 - triangleFirst - triangleSecond)}`
   );
 
   // ---------- 4. Isosceles triangle: the angle between the equal sides is given ----------
   const isoscelesApex = evenAvoiding(rng, 24, 136, [60, 90]);
   add(
     `In triangle PQR, PQ = PR and ∠QPR = ${degrees(isoscelesApex)}. Find ∠PQR.`,
-    degrees((180 - isoscelesApex) / 2)
+    degrees((180 - isoscelesApex) / 2),
+    `∠PQR = ∠PRQ (isosceles): (180° − ${degrees(isoscelesApex)}) ÷ 2 = ${degrees((180 - isoscelesApex) / 2)}`
   );
 
   // ---------- 5. Isosceles triangle: one of the equal angles is given ----------
   const isoscelesBase = angleAvoiding(rng, 28, 77, [45, 60, (180 - isoscelesApex) / 2]);
   add(
     `In triangle XYZ, XY = XZ and ∠XYZ = ${degrees(isoscelesBase)}. Find ∠YXZ.`,
-    degrees(180 - 2 * isoscelesBase)
+    degrees(180 - 2 * isoscelesBase),
+    `∠XZY = ∠XYZ = ${degrees(isoscelesBase)} (isosceles): 180° − 2 × ${degrees(isoscelesBase)} = ${degrees(180 - 2 * isoscelesBase)}`
   );
 
   // ---------- 6. Parallelogram: the opposite angle ----------
   const parallelogramOpposite = angleAvoiding(rng, 52, 128, [90]);
   add(
     `ABCD is a parallelogram. ∠ABC = ${degrees(parallelogramOpposite)}. Find ∠ADC.`,
-    degrees(parallelogramOpposite)
+    degrees(parallelogramOpposite),
+    `Opposite angles of a parallelogram are equal: ∠ADC = ∠ABC = ${degrees(parallelogramOpposite)}`
   );
 
   // ---------- 7. Parallelogram: the angle next to it ----------
   const parallelogramNext = angleAvoiding(rng, 47, 133, [90, parallelogramOpposite, 180 - parallelogramOpposite]);
   add(
     `PQRS is a parallelogram. ∠PQR = ${degrees(parallelogramNext)}. Find ∠QRS.`,
-    degrees(180 - parallelogramNext)
+    degrees(180 - parallelogramNext),
+    `Angles between parallel sides PQ and SR add up to 180°: 180° − ${degrees(parallelogramNext)} = ${degrees(180 - parallelogramNext)}`
   );
 
   // ---------- 8. Rhombus: the angle next to it ----------
   const rhombusAngle = angleAvoiding(rng, 44, 136, [90, parallelogramNext, 180 - parallelogramNext]);
   add(
     `WXYZ is a rhombus. ∠XWZ = ${degrees(rhombusAngle)}. Find ∠WXY.`,
-    degrees(180 - rhombusAngle)
+    degrees(180 - rhombusAngle),
+    `WZ is parallel to XY, so ∠XWZ + ∠WXY = 180°: 180° − ${degrees(rhombusAngle)} = ${degrees(180 - rhombusAngle)}`
   );
 
   // ---------- 9. Trapezium: the two angles on one slanted side ----------
   const trapeziumAngle = angleAvoiding(rng, 96, 138, [parallelogramNext, parallelogramOpposite]);
   add(
     `ABCD is a trapezium in which AB is parallel to DC. ∠DAB = ${degrees(trapeziumAngle)}. Find ∠ADC.`,
-    degrees(180 - trapeziumAngle)
+    degrees(180 - trapeziumAngle),
+    `AB is parallel to DC, so ∠DAB + ∠ADC = 180°: 180° − ${degrees(trapeziumAngle)} = ${degrees(180 - trapeziumAngle)}`
   );
 
   // ---------- 10. Rectangle cut by a diagonal ----------
   const rectanglePart = angleAvoiding(rng, 24, 66, [45]);
   add(
     `ABCD is a rectangle and AC is a diagonal. ∠BAC = ${degrees(rectanglePart)}. Find ∠CAD.`,
-    degrees(90 - rectanglePart)
+    degrees(90 - rectanglePart),
+    `∠BAD = 90° in a rectangle: 90° − ${degrees(rectanglePart)} = ${degrees(90 - rectanglePart)}`
   );
 
   // ---------- 11. Triangle with one side extended ----------
@@ -132,37 +140,41 @@ function makeDrill(seed) {
   const outsideSecond = angleAvoiding(rng, 46, 68, [60, outsideFirst, 90 - outsideFirst]);
   add(
     `In triangle ABC, ∠BAC = ${degrees(outsideFirst)} and ∠ABC = ${degrees(outsideSecond)}. BC is extended to D so that BCD is a straight line. Find ∠ACD.`,
-    degrees(outsideFirst + outsideSecond)
+    degrees(outsideFirst + outsideSecond),
+    `∠ACB = 180° − ${degrees(outsideFirst)} − ${degrees(outsideSecond)} = ${degrees(180 - outsideFirst - outsideSecond)}; ∠ACD = 180° − ${degrees(180 - outsideFirst - outsideSecond)} = ${degrees(outsideFirst + outsideSecond)}`
   );
 
   // ---------- 12. Rhombus and its diagonal (isosceles triangle hidden inside) ----------
   const rhombusCorner = evenAvoiding(rng, 44, 136, [60, 90, 120]);
   add(
     `ABCD is a rhombus and AC is a diagonal. ∠ABC = ${degrees(rhombusCorner)}. Find ∠BAC.`,
-    degrees((180 - rhombusCorner) / 2)
+    degrees((180 - rhombusCorner) / 2),
+    `AB = BC, so ∠BAC = ∠BCA: (180° − ${degrees(rhombusCorner)}) ÷ 2 = ${degrees((180 - rhombusCorner) / 2)}`
   );
 
   // ---------- 13. Square and equilateral triangle sharing a side ----------
   const squareTriangle = swPick(rng, [
-    ["ABCD is a square. BCE is an equilateral triangle drawn outside the square on side BC. Find ∠ABE.", "150°"],
-    ["ABCD is a square. E is a point inside the square such that BCE is an equilateral triangle. Find ∠ABE.", "30°"],
-    ["ABCD is a square. BCE is an equilateral triangle drawn outside the square on side BC. Find ∠DCE.", "150°"],
-    ["ABCD is a square. E is a point inside the square such that BCE is an equilateral triangle. Find ∠DCE.", "30°"],
+    ["ABCD is a square. BCE is an equilateral triangle drawn outside the square on side BC. Find ∠ABE.", "150°", "∠ABC = 90° and ∠CBE = 60°: 90° + 60° = 150°"],
+    ["ABCD is a square. E is a point inside the square such that BCE is an equilateral triangle. Find ∠ABE.", "30°", "∠ABC = 90° and ∠CBE = 60°: 90° − 60° = 30°"],
+    ["ABCD is a square. BCE is an equilateral triangle drawn outside the square on side BC. Find ∠DCE.", "150°", "∠DCB = 90° and ∠BCE = 60°: 90° + 60° = 150°"],
+    ["ABCD is a square. E is a point inside the square such that BCE is an equilateral triangle. Find ∠DCE.", "30°", "∠DCB = 90° and ∠BCE = 60°: 90° − 60° = 30°"],
   ]);
-  add(squareTriangle[0], squareTriangle[1]);
+  add(squareTriangle[0], squareTriangle[1], squareTriangle[2]);
 
   // ---------- 14. Isosceles triangle with the base extended ----------
   const baseExtended = angleAvoiding(rng, 34, 76, [45, 60, isoscelesBase]);
   add(
     `In triangle ABC, AB = AC and ∠ABC = ${degrees(baseExtended)}. BC is extended to D so that BCD is a straight line. Find ∠ACD.`,
-    degrees(180 - baseExtended)
+    degrees(180 - baseExtended),
+    `∠ACB = ∠ABC = ${degrees(baseExtended)} (isosceles); angles on a straight line: 180° − ${degrees(baseExtended)} = ${degrees(180 - baseExtended)}`
   );
 
   // ---------- 15. Angles at a point where shapes meet ----------
   const meetingGiven = angleAvoiding(rng, 62, 138, [90, 105, 120]);
   add(
     `Four angles meet at a point and fill all the way round it: a corner of a rectangle, an angle of an equilateral triangle, an angle of ${degrees(meetingGiven)} and one more angle. Find the fourth angle.`,
-    degrees(360 - 90 - 60 - meetingGiven)
+    degrees(360 - 90 - 60 - meetingGiven),
+    `Angles at a point add up to 360°: 360° − 90° − 60° − ${degrees(meetingGiven)} = ${degrees(360 - 90 - 60 - meetingGiven)}`
   );
 
   // ---------- 16. Parallelogram cut by a diagonal: two steps ----------
@@ -170,7 +182,8 @@ function makeDrill(seed) {
   const cutPart = angleAvoiding(rng, 18, 180 - cutCorner - 14, [(180 - cutCorner) / 2]);
   add(
     `ABCD is a parallelogram and BD is a diagonal. ∠BAD = ${degrees(cutCorner)} and ∠ABD = ${degrees(cutPart)}. Find ∠DBC.`,
-    degrees(180 - cutCorner - cutPart)
+    degrees(180 - cutCorner - cutPart),
+    `∠DBC = ∠ADB (AD ∥ BC). In triangle ABD: 180° − ${degrees(cutCorner)} − ${degrees(cutPart)} = ${degrees(180 - cutCorner - cutPart)}`
   );
 
   // ---------- 17. Parallelogram with units ----------
@@ -179,28 +192,33 @@ function makeDrill(seed) {
   const askSmaller = swPick(rng, [true, false]);
   add(
     `In a parallelogram, one angle is ${timesWords[timesFactor]} as large as another angle. Find the ${askSmaller ? "smaller" : "larger"} angle.`,
-    degrees(askSmaller ? 180 / (timesFactor + 1) : 180 - 180 / (timesFactor + 1))
+    degrees(askSmaller ? 180 / (timesFactor + 1) : 180 - 180 / (timesFactor + 1)),
+    `Angles next to each other add up to 180°: ${timesFactor + 1} units = 180°, 1 unit = ${degrees(180 / (timesFactor + 1))}` +
+      (askSmaller ? "" : `, ${timesFactor} units = ${degrees(180 - 180 / (timesFactor + 1))}`)
   );
 
   // ---------- 18. Rhombus and its diagonal, working backwards ----------
   const rhombusHalf = angleAvoiding(rng, 23, 67, [30, 45, 60, (180 - rhombusCorner) / 2]);
   add(
     `PQRS is a rhombus and QS is a diagonal. ∠PQS = ${degrees(rhombusHalf)}. Find ∠QPS.`,
-    degrees(180 - 2 * rhombusHalf)
+    degrees(180 - 2 * rhombusHalf),
+    `PQ = PS, so ∠PSQ = ∠PQS = ${degrees(rhombusHalf)}: 180° − 2 × ${degrees(rhombusHalf)} = ${degrees(180 - 2 * rhombusHalf)}`
   );
 
   // ---------- 19. Parallelogram with an isosceles triangle cut off ----------
   const cutOffAngle = angleAvoiding(rng, 52, 78, [60, baseExtended, isoscelesBase]);
   add(
     `ABCD is a parallelogram. E is a point on the side DC such that BE = BC. ∠BAD = ${degrees(cutOffAngle)}. Find ∠CBE.`,
-    degrees(180 - 2 * cutOffAngle)
+    degrees(180 - 2 * cutOffAngle),
+    `∠BCE = ∠BAD = ${degrees(cutOffAngle)} and ∠BEC = ∠BCE (BE = BC): 180° − 2 × ${degrees(cutOffAngle)} = ${degrees(180 - 2 * cutOffAngle)}`
   );
 
   // ---------- 20. Square with an isosceles triangle on one side ----------
   const swingAngle = evenAvoiding(rng, 22, 78, [60]);
   add(
     `ABCD is a square. Triangle BCE is drawn outside the square on side BC, with BE = BC and ∠CBE = ${degrees(swingAngle)}. The line AE is drawn. Find ∠AEB.`,
-    degrees((90 - swingAngle) / 2)
+    degrees((90 - swingAngle) / 2),
+    `BE = BC = BA and ∠ABE = 90° + ${degrees(swingAngle)} = ${degrees(90 + swingAngle)}: (180° − ${degrees(90 + swingAngle)}) ÷ 2 = ${degrees((90 - swingAngle) / 2)}`
   );
 
   return items;

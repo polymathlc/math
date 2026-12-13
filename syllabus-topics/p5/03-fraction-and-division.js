@@ -47,6 +47,43 @@ function roundedDecimal(numerator, denominator, places) {
   return `${whole}.${fraction}`;
 }
 
+// ---------------------------------------------------------------------
+// One-line working for the drill app (no rng here).
+// ---------------------------------------------------------------------
+// a/b → a fraction over 10, 100 or 1000 (b has only 2s and 5s as factors).
+function overPowerOfTen(numerator, denominator) {
+  let power = 10;
+  while (power % denominator !== 0) power *= 10;
+  const k = power / denominator;
+  return { k, top: numerator * k, power };
+}
+function decimalWork(numerator, denominator, lead) {
+  const { k, top, power } = overPowerOfTen(numerator, denominator);
+  const start = lead || `${numerator}/${denominator}`;
+  return k === 1
+    ? `${start} = ${top}/${power} = ${exactDecimal(numerator, denominator)}`
+    : `× ${k} top and bottom: ${start} = ${top}/${power} = ${exactDecimal(numerator, denominator)}`;
+}
+function simplifyWork(numerator, denominator) {
+  const g = swGcd(numerator, denominator);
+  return `${numerator} ÷ ${denominator} = ${numerator}/${denominator}. Divide both by ${g}: ${numerator}/${denominator} = ${swFrac(numerator, denominator)}`;
+}
+function mixedWork(numerator, denominator) {
+  const whole = Math.floor(numerator / denominator), rest = numerator % denominator;
+  const g = swGcd(rest, denominator);
+  return g > 1
+    ? `${numerator} ÷ ${denominator} = ${whole} remainder ${rest} → ${whole} ${rest}/${denominator}; ÷ ${g} top and bottom = ${swFrac(numerator, denominator)}`
+    : `${numerator} ÷ ${denominator} = ${whole} remainder ${rest}, so ${numerator} ÷ ${denominator} = ${swFrac(numerator, denominator)}`;
+}
+// Divide to one more place than asked, then round.
+function roundWork(numerator, denominator, places) {
+  const scale = 10 ** (places + 1);
+  const scaled = Math.floor(numerator * scale / denominator);
+  const shown = `${Math.floor(scaled / scale)}.${String(scaled % scale).padStart(places + 1, "0")}`;
+  const next = scaled % 10;
+  return `Divide to ${places + 1} places: ${numerator} ÷ ${denominator} → ${shown}…; the next digit is ${next}, so round ${next >= 5 ? "up" : "down"} = ${roundedDecimal(numerator, denominator, places)}`;
+}
+
 // A pair { a, b } with a < b that is already in simplest form.
 function properCoprimePair(rng, smallestDenominator, largestDenominator) {
   for (let attempt = 0; attempt < 200; attempt++) {
@@ -106,37 +143,38 @@ function makeDrill(seed) {
   const usedQuestions = new Set();
 
   // Add an item only if its question has not been used; report success.
-  function add(question, answer) {
+  function add(question, answer, working) {
     if (usedQuestions.has(question)) return false;
     usedQuestions.add(question);
-    items.push({ q: question, a: String(answer) });
+    items.push({ q: question, a: String(answer), w: working });
     return true;
   }
   // Keep asking a builder for an item until a fresh one is added.
   function addFresh(builder) {
     for (let attempt = 0; attempt < 60; attempt++) {
       const made = builder();
-      if (made && add(made.q, made.a)) return;
+      if (made && add(made.q, made.a, made.w)) return;
     }
     // A builder that somehow ran dry still must not shorten the sheet.
-    add(`Write ${items.length + 2} ÷ ${items.length + 31} as a fraction in its simplest form.`, swFrac(items.length + 2, items.length + 31));
+    add(`Write ${items.length + 2} ÷ ${items.length + 31} as a fraction in its simplest form.`, swFrac(items.length + 2, items.length + 31),
+      swGcd(items.length + 2, items.length + 31) > 1 ? simplifyWork(items.length + 2, items.length + 31) : `${items.length + 2} ÷ ${items.length + 31} = ${swFrac(items.length + 2, items.length + 31)}`);
   }
 
   // --- 1–2: a ÷ b = a/b, already in simplest form ---------------------
   addFresh(() => {
     const { a, b } = properCoprimePair(rng, 3, 9);
-    return { q: `Write ${a} ÷ ${b} as a fraction.`, a: swFrac(a, b) };
+    return { q: `Write ${a} ÷ ${b} as a fraction.`, a: swFrac(a, b), w: `${a} things shared among ${b}: each gets ${a}/${b}, so ${a} ÷ ${b} = ${a}/${b}` };
   });
   addFresh(() => {
     const { a, b } = properCoprimePair(rng, 7, 15);
-    return { q: `Write ${a} ÷ ${b} as a fraction.`, a: swFrac(a, b) };
+    return { q: `Write ${a} ÷ ${b} as a fraction.`, a: swFrac(a, b), w: `The dividend goes on top, the divisor below: ${a} ÷ ${b} = ${a}/${b}` };
   });
 
   // --- 3–4: a ÷ b where the fraction must be simplified ----------------
   for (let count = 0; count < 2; count++) {
     addFresh(() => {
       const { a, b } = properReduciblePair(rng);
-      return { q: `Write ${a} ÷ ${b} as a fraction in its simplest form.`, a: swFrac(a, b) };
+      return { q: `Write ${a} ÷ ${b} as a fraction in its simplest form.`, a: swFrac(a, b), w: simplifyWork(a, b) };
     });
   }
 
@@ -144,7 +182,7 @@ function makeDrill(seed) {
   for (let count = 0; count < 2; count++) {
     addFresh(() => {
       const { a, b } = improperCoprimePair(rng);
-      return { q: `Write ${a} ÷ ${b} as a mixed number.`, a: swFrac(a, b) };
+      return { q: `Write ${a} ÷ ${b} as a mixed number.`, a: swFrac(a, b), w: mixedWork(a, b) };
     });
   }
 
@@ -152,14 +190,14 @@ function makeDrill(seed) {
   for (let count = 0; count < 2; count++) {
     addFresh(() => {
       const { a, b } = improperReduciblePair(rng);
-      return { q: `Write ${a} ÷ ${b} as a mixed number in its simplest form.`, a: swFrac(a, b) };
+      return { q: `Write ${a} ÷ ${b} as a mixed number in its simplest form.`, a: swFrac(a, b), w: mixedWork(a, b) };
     });
   }
 
   // --- 9: a fraction written back as a division ------------------------
   addFresh(() => {
     const { a, b } = properCoprimePair(rng, 5, 12);
-    return { q: `Fill in the blanks: ${a}/${b} = ___ ÷ ___`, a: `${a} ÷ ${b}` };
+    return { q: `Fill in the blanks: ${a}/${b} = ___ ÷ ___`, a: `${a} ÷ ${b}`, w: `A fraction is the top divided by the bottom: ${a}/${b} = ${a} ÷ ${b}` };
   });
 
   // --- 10: the missing dividend of a mixed-number quotient -------------
@@ -169,14 +207,14 @@ function makeDrill(seed) {
     const rest = swInt(rng, 1, b - 1);
     if (swGcd(rest, b) !== 1) return null;
     const a = whole * b + rest;
-    return { q: `Find the missing number: ___ ÷ ${b} = ${whole} ${rest}/${b}`, a: String(a) };
+    return { q: `Find the missing number: ___ ÷ ${b} = ${whole} ${rest}/${b}`, a: String(a), w: `${whole} wholes of ${b} parts, plus ${rest} more: ${whole} × ${b} + ${rest} = ${a}` };
   });
 
   // --- 11: tenths (denominator 2 or 5) ---------------------------------
   addFresh(() => {
     const b = swPick(rng, [2, 5, 5, 5]);
     const a = b === 2 ? 1 : swInt(rng, 1, 4);
-    return { q: `Write ${a}/${b} as a decimal.`, a: exactDecimal(a, b) };
+    return { q: `Write ${a}/${b} as a decimal.`, a: exactDecimal(a, b), w: decimalWork(a, b) };
   });
 
   // --- 12–13: hundredths (denominator 4, 20, 25 or 50) ------------------
@@ -186,7 +224,7 @@ function makeDrill(seed) {
     addFresh(() => {
       const a = swInt(rng, 1, b - 1);
       if (swGcd(a, b) !== 1) return null;
-      return { q: `Write ${a}/${b} as a decimal.`, a: exactDecimal(a, b) };
+      return { q: `Write ${a}/${b} as a decimal.`, a: exactDecimal(a, b), w: decimalWork(a, b) };
     });
   }
 
@@ -197,7 +235,7 @@ function makeDrill(seed) {
     if (swGcd(a, b) !== 1) return null;
     // Keep only the fractions that truly need thousandths.
     if ((a * 100) % b === 0) return null;
-    return { q: `Write ${a}/${b} as a decimal.`, a: exactDecimal(a, b) };
+    return { q: `Write ${a}/${b} as a decimal.`, a: exactDecimal(a, b), w: decimalWork(a, b) };
   });
 
   // --- 15–16: a ÷ b with the answer as a decimal -------------------------
@@ -205,13 +243,13 @@ function makeDrill(seed) {
     const b = swPick(rng, [4, 5, 20, 25]);
     const a = swInt(rng, b + 1, b * 4);
     if (a % b === 0) return null;
-    return { q: `Find ${a} ÷ ${b}. Give your answer as a decimal.`, a: exactDecimal(a, b) };
+    return { q: `Find ${a} ÷ ${b}. Give your answer as a decimal.`, a: exactDecimal(a, b), w: decimalWork(a, b, `${a} ÷ ${b} = ${a}/${b}`) };
   });
   addFresh(() => {
     const b = 8;
     const a = swInt(rng, 9, 47);
     if (a % 2 === 0) return null;
-    return { q: `Find ${a} ÷ ${b}. Give your answer as a decimal.`, a: exactDecimal(a, b) };
+    return { q: `Find ${a} ÷ ${b}. Give your answer as a decimal.`, a: exactDecimal(a, b), w: decimalWork(a, b, `${a} ÷ ${b} = ${a}/${b}`) };
   });
 
   // --- 17: a mixed number as a decimal ----------------------------------
@@ -220,7 +258,7 @@ function makeDrill(seed) {
     const whole = swInt(rng, 2, 9);
     const rest = swInt(rng, 1, b - 1);
     if (swGcd(rest, b) !== 1) return null;
-    return { q: `Write ${whole} ${rest}/${b} as a decimal.`, a: exactDecimal(whole * b + rest, b) };
+    return { q: `Write ${whole} ${rest}/${b} as a decimal.`, a: exactDecimal(whole * b + rest, b), w: `${rest}/${b} = ${overPowerOfTen(rest, b).top}/${overPowerOfTen(rest, b).power} = ${exactDecimal(rest, b)}, so ${whole} ${rest}/${b} = ${exactDecimal(whole * b + rest, b)}` };
   });
 
   // --- 18: a fraction correct to 2 decimal places ------------------------
@@ -230,7 +268,7 @@ function makeDrill(seed) {
     const a = swInt(rng, 1, b - 1);
     if (swGcd(a, b) !== 1) return null;
     fractionRoundedTo2Places = `${a}/${b}`;
-    return { q: `Write ${a}/${b} as a decimal, correct to 2 decimal places.`, a: roundedDecimal(a, b, 2) };
+    return { q: `Write ${a}/${b} as a decimal, correct to 2 decimal places.`, a: roundedDecimal(a, b, 2), w: roundWork(a, b, 2) };
   });
 
   // --- 19: a ÷ b (more than 1) correct to 2 decimal places ----------------
@@ -238,7 +276,7 @@ function makeDrill(seed) {
     const b = swPick(rng, [3, 6, 7, 9]);
     const a = swInt(rng, b + 1, b * 5);
     if (swGcd(a, b) !== 1) return null;
-    return { q: `Find ${a} ÷ ${b}, correct to 2 decimal places.`, a: roundedDecimal(a, b, 2) };
+    return { q: `Find ${a} ÷ ${b}, correct to 2 decimal places.`, a: roundedDecimal(a, b, 2), w: roundWork(a, b, 2) };
   });
 
   // --- 20: a fraction correct to 3 decimal places ------------------------
@@ -247,7 +285,7 @@ function makeDrill(seed) {
     const a = swInt(rng, 2, b - 1);
     if (swGcd(a, b) !== 1) return null;
     if (`${a}/${b}` === fractionRoundedTo2Places) return null;   // not the same fraction as item 18
-    return { q: `Write ${a}/${b} as a decimal, correct to 3 decimal places.`, a: roundedDecimal(a, b, 3) };
+    return { q: `Write ${a}/${b} as a decimal, correct to 3 decimal places.`, a: roundedDecimal(a, b, 3), w: roundWork(a, b, 3) };
   });
 
   return items;

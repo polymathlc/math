@@ -29,18 +29,18 @@ const DRILL_EXTRA_LETTER = { ABCD: "E", PQRS: "T", WXYZ: "V", EFGH: "J", KLMN: "
 
 // Quick-recall facts for the first four drill items (four are chosen each time).
 const DRILL_RECALL_FACTS = [
-  { q: "How many right angles does a rectangle have?", a: "4" },
-  { q: "How many equal sides does a square have?", a: "4" },
-  { q: "Each angle of a rectangle is ____°.", a: "90°" },
-  { q: "Each angle of a square is ____°.", a: "90°" },
-  { q: "True or false: Every square is a rectangle.", a: "True" },
-  { q: "True or false: Every rectangle is a square.", a: "False" },
-  { q: "True or false: Opposite sides of a rectangle are equal.", a: "True" },
-  { q: "True or false: Opposite sides of a rectangle are parallel.", a: "True" },
-  { q: "A rectangle with all 4 sides equal is called a ____.", a: "square" },
-  { q: "How many pairs of parallel sides does a square have?", a: "2" },
-  { q: "True or false: Two sides of a rectangle that meet at a corner are perpendicular.", a: "True" },
-  { q: "True or false: A square turned so that it stands on one corner is still a square.", a: "True" },
+  { q: "How many right angles does a rectangle have?", a: "4", w: "A rectangle has 4 corners and every corner is a right angle." },
+  { q: "How many equal sides does a square have?", a: "4", w: "A square has 4 sides and all of them are equal." },
+  { q: "Each angle of a rectangle is ____°.", a: "90°", w: "Every angle of a rectangle is a right angle = 90°" },
+  { q: "Each angle of a square is ____°.", a: "90°", w: "A square is a rectangle, so each angle is a right angle = 90°" },
+  { q: "True or false: Every square is a rectangle.", a: "True", w: "A square has 4 right angles and equal opposite sides, so it is a rectangle." },
+  { q: "True or false: Every rectangle is a square.", a: "False", w: "A rectangle 6 cm by 3 cm does not have 4 equal sides, so it is not a square." },
+  { q: "True or false: Opposite sides of a rectangle are equal.", a: "True", w: "In rectangle ABCD, AB and DC are equal, and BC and AD are equal." },
+  { q: "True or false: Opposite sides of a rectangle are parallel.", a: "True", w: "In rectangle ABCD, AB is parallel to DC and BC is parallel to AD." },
+  { q: "A rectangle with all 4 sides equal is called a ____.", a: "square", w: "A square is a special rectangle: 4 right angles and 4 equal sides." },
+  { q: "How many pairs of parallel sides does a square have?", a: "2", w: "In square ABCD, AB is parallel to DC, and BC is parallel to AD: 2 pairs." },
+  { q: "True or false: Two sides of a rectangle that meet at a corner are perpendicular.", a: "True", w: "They meet at a right angle (90°), so they are perpendicular." },
+  { q: "True or false: A square turned so that it stands on one corner is still a square.", a: "True", w: "Turning a shape does not change its sides or its angles." },
 ];
 
 // "1 square", "3 squares" — the right word for a count of grid squares.
@@ -86,7 +86,7 @@ function makeDrill(seed) {
   };
 
   // 1–4. Quick recall of the properties.
-  swShuffle(rng, DRILL_RECALL_FACTS).slice(0, 4).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a })));
+  swShuffle(rng, DRILL_RECALL_FACTS).slice(0, 4).forEach((fact) => addItem(() => ({ q: fact.q, a: fact.a, w: fact.w })));
 
   // 5. Rectangle: the side opposite a given side.
   addItem(() => {
@@ -95,6 +95,7 @@ function makeDrill(seed) {
     return {
       q: `Rectangle ${name}: ${name[0]}${name[1]} = ${length} cm, ${name[1]}${name[2]} = ${breadth} cm. ${name[2]}${name[3]} = ?`,
       a: `${length} cm`,
+      w: `Opposite sides are equal: ${name[2]}${name[3]} = ${name[0]}${name[1]} = ${length} cm`,
     };
   });
 
@@ -105,6 +106,7 @@ function makeDrill(seed) {
     return {
       q: `Rectangle ${name}: ${name[0]}${name[1]} = ${length} cm, ${name[1]}${name[2]} = ${breadth} cm. ${name[3]}${name[0]} = ?`,
       a: `${breadth} cm`,
+      w: `Opposite sides are equal: ${name[3]}${name[0]} = ${name[1]}${name[2]} = ${breadth} cm`,
     };
   });
 
@@ -112,20 +114,20 @@ function makeDrill(seed) {
   addItem(() => {
     const name = figureName();
     const side = swInt(rng, 4, 25);
-    return { q: `Square ${name}: ${name[0]}${name[1]} = ${side} cm. ${name[2]}${name[3]} = ?`, a: `${side} cm` };
+    return { q: `Square ${name}: ${name[0]}${name[1]} = ${side} cm. ${name[2]}${name[3]} = ?`, a: `${side} cm`, w: `All 4 sides of a square are equal: ${name[2]}${name[3]} = ${name[0]}${name[1]} = ${side} cm` };
   });
 
   // 8. Square: perimeter from one side.
   addItem(() => {
     const name = figureName();
     const side = swInt(rng, 5, 24);
-    return { q: `Square ${name} has sides of ${side} cm. Perimeter = ?`, a: `${4 * side} cm` };
+    return { q: `Square ${name} has sides of ${side} cm. Perimeter = ?`, a: `${4 * side} cm`, w: `4 equal sides: 4 × ${side} = ${4 * side} cm` };
   });
 
   // 9. Rectangle: perimeter from the length and the breadth.
   addItem(() => {
     const { length, breadth } = rectangleSides(3, 21);
-    return { q: `A rectangle is ${length} cm long and ${breadth} cm wide. Perimeter = ?`, a: `${2 * (length + breadth)} cm` };
+    return { q: `A rectangle is ${length} cm long and ${breadth} cm wide. Perimeter = ?`, a: `${2 * (length + breadth)} cm`, w: `2 × (${length} + ${breadth}) = 2 × ${length + breadth} = ${2 * (length + breadth)} cm` };
   });
 
   // 10. Rectangle: a line from corner 1 to a point on the opposite-ish side splits the right angle.
@@ -136,6 +138,7 @@ function makeDrill(seed) {
     return {
       q: `Rectangle ${name}, ${extra} is on ${name[3]}${name[2]}: ∠${name[3]}${name[0]}${extra} = ${given}°. ∠${extra}${name[0]}${name[1]} = ?`,
       a: `${90 - given}°`,
+      w: `∠${name[3]}${name[0]}${name[1]} is a right angle: 90° − ${given}° = ${90 - given}°`,
     };
   });
 
@@ -152,6 +155,7 @@ function makeDrill(seed) {
     return {
       q: `Square ${name}, ${extra} is on ${side}: ∠${name[0]}${name[1]}${extra} = ${given}°. ∠${extra}${name[1]}${name[2]} = ?`,
       a: `${90 - given}°`,
+      w: `∠${name[0]}${name[1]}${name[2]} is a right angle: 90° − ${given}° = ${90 - given}°`,
     };
   });
 
@@ -163,6 +167,7 @@ function makeDrill(seed) {
     return {
       q: `Two straight lines from corner ${name[1]} split ∠${name[0]}${name[1]}${name[2]} of rectangle ${name} into 3 angles. Two of them are ${first}° and ${second}°. The third angle = ?`,
       a: `${90 - first - second}°`,
+      w: `The corner is a right angle: 90° − ${first}° − ${second}° = ${90 - first - second}°`,
     };
   });
 
@@ -172,6 +177,7 @@ function makeDrill(seed) {
     return {
       q: `On 1 cm square grid paper, a rectangle is drawn ${length} squares long and ${breadth} squares wide. How many grid squares are inside it?`,
       a: `${length * breadth}`,
+      w: `${breadth} rows of ${length} squares: ${length} × ${breadth} = ${length * breadth}`,
     };
   });
 
@@ -182,6 +188,7 @@ function makeDrill(seed) {
     return {
       q: `On a square grid, side AB of square ABCD is drawn ${side} squares to the ${direction}. Side BC goes straight up. How many squares long is BC?`,
       a: `${side} squares`,
+      w: `All sides of a square are equal: BC = AB = ${side} squares`,
     };
   });
 
@@ -191,6 +198,7 @@ function makeDrill(seed) {
     return {
       q: `On a square grid, side AB of rectangle ABCD goes ${length} squares right and side BC goes ${breadth} squares up. To draw side CD, from C you go ____.`,
       a: `${length} squares left`,
+      w: `CD is opposite AB: the same length, the other way = ${length} squares left`,
     };
   });
 
@@ -200,6 +208,7 @@ function makeDrill(seed) {
     return {
       q: `On a square grid, side AB of rectangle ABCD goes ${length} squares right and side BC goes ${breadth} squares up. To find corner D, from A you go ____.`,
       a: `${breadth} squares up`,
+      w: `AD is opposite BC: the same length, the same way = ${breadth} squares up`,
     };
   });
 
@@ -211,6 +220,7 @@ function makeDrill(seed) {
     return {
       q: `On a square grid, side AB of square ABCD goes ${squaresWord(across)} right and ${squaresWord(up)} up. Side BC goes ${squaresWord(up)} left and ____ squares up.`,
       a: `${across}`,
+      w: `Turning AB through a right angle swaps the two moves: ${up} left and ${across} up, so ____ = ${across}`,
     };
   });
 
@@ -222,6 +232,7 @@ function makeDrill(seed) {
     return {
       q: `On a square grid, side AB of square ABCD goes ${squaresWord(across)} right and ${squaresWord(up)} up. To draw side CD, from C you go ____.`,
       a: `${squaresWord(across)} left and ${squaresWord(up)} down`,
+      w: `CD is opposite AB: the same moves the other way = ${squaresWord(across)} left and ${squaresWord(up)} down`,
     };
   });
 
@@ -234,6 +245,7 @@ function makeDrill(seed) {
     return {
       q: `The biggest square possible is cut from a rectangle ${length} cm by ${breadth} cm. The piece left is a rectangle ____ cm by ____ cm (longer side first).`,
       a: longerSideFirst(breadth, leftOver),
+      w: `The square is ${breadth} cm by ${breadth} cm. ${length} − ${breadth} = ${leftOver}, so the piece = ${longerSideFirst(breadth, leftOver)}`,
     };
   });
 
@@ -243,6 +255,7 @@ function makeDrill(seed) {
     return {
       q: `Two squares, each with sides of ${side} cm, are joined side by side to make a rectangle. Perimeter of the rectangle = ?`,
       a: `${6 * side} cm`,
+      w: `The rectangle is ${2 * side} cm by ${side} cm: 2 × (${2 * side} + ${side}) = ${6 * side} cm`,
     };
   });
 
@@ -253,6 +266,7 @@ function makeDrill(seed) {
     return {
       q: `A square of side ${side} cm and a rectangle ${side} cm by ${extraLength} cm are joined along a side of ${side} cm to make one big rectangle. Length of the big rectangle = ?`,
       a: `${side + extraLength} cm`,
+      w: `Put the lengths together: ${side} + ${extraLength} = ${side + extraLength} cm`,
     };
   });
   addItem(() => {
@@ -261,6 +275,7 @@ function makeDrill(seed) {
     return {
       q: `Rectangle ${name}: ${name[0]}${name[1]} = ${length} cm and ${name[1]}${name[2]} is ${length - breadth} cm shorter than ${name[0]}${name[1]}. ${name[3]}${name[0]} = ?`,
       a: `${breadth} cm`,
+      w: `${name[3]}${name[0]} = ${name[1]}${name[2]} = ${length} − ${length - breadth} = ${breadth} cm`,
     };
   });
 

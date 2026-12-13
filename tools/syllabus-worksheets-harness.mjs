@@ -19,7 +19,11 @@ import { createRequire } from 'node:module';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const ORIGIN = 'http://polymath.test';
+// SW_SITE (e.g. https://polymathlc.github.io/math) serves the repo AT the real
+// site's address, so a preview's QR codes point where pupils will scan them.
+const SITE = String(process.env.SW_SITE || 'http://polymath.test').replace(/\/+$/, '');
+export const ORIGIN = new URL(SITE).origin;
+const SITE_BASE = new URL(SITE).pathname.replace(/\/+$/, '');
 
 export async function loadChromium() {
   const moduleName = process.env.PLAYWRIGHT_MODULE || 'playwright';
@@ -123,7 +127,9 @@ export async function routeAll(target, opts = {}) {
     if (stub) return route.fulfill({ status: 200, contentType: 'text/javascript', body: stubs[stub] });
     if (url.hostname === 'cdn.jsdelivr.net' && /qrcode-generator/.test(url.pathname)) return route.fulfill({ status: 200, contentType: 'text/javascript', body: QR_MODULE });
     if (url.origin !== ORIGIN) return route.abort();
-    const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+    if (SITE_BASE && !url.pathname.startsWith(SITE_BASE + '/')) return route.fulfill({ status: 404, body: '' });
+    const own = SITE_BASE ? url.pathname.slice(SITE_BASE.length) : url.pathname;
+    const rel = decodeURIComponent(own === '/' ? '/index.html' : own);
     const file = path.join(repo, rel);
     if (file.startsWith(repo) && fs.existsSync(file) && !fs.statSync(file).isDirectory())
       return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
@@ -144,17 +150,17 @@ export function seedOf({ bank = [], vetting = [] } = {}) {
   return SEED;
 }
 export async function boot(page, seed, user = TEACHER) {
-  await page.addInitScript(([u, s]) => {
+  await page.addInitScript(([u, s, ORIGIN_IN_PAGE]) => {
     try { sessionStorage.getItem('x'); } catch (_) { return; }   // a sandboxed frame: not the app
-    if (!/polymath\.test/.test(location.host)) return;
+    if (location.origin !== ORIGIN_IN_PAGE) return;
     window.__fx = { db: new Map(Object.entries(s)), calls: [], claims: {}, user: null, authCb: null };
     if (u) window.__fx.user = Object.assign({}, u, {
       providerData: [{ providerId: 'google.com' }], isAnonymous: false, emailVerified: true,
       getIdTokenResult: async () => ({ claims: Object.assign(u.uid === 'teacher' ? { admin: true } : {}, window.__fx.claims) }),
       getIdToken: async () => 'token'
     });
-  }, [user, seed]);
-  await page.goto(ORIGIN + '/index.html');
+  }, [user, seed, ORIGIN]);
+  await page.goto(SITE + '/index.html');
   await page.waitForFunction(() => document.getElementById('appShell')?.classList.contains('show'), null, { timeout: 30000 });
   await page.waitForTimeout(400);
 }

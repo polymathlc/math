@@ -66,26 +66,30 @@ function makeDrillItems(seed) {
     questionsUsed.add(item.q);
     items.push(item);
   }
-  const sum = (question, answerThousandths) => ({ q: `${question} =`, a: formatThousandths(answerThousandths) });
+  const sum = (question, answerThousandths, working) => ({ q: `${question} =`, a: formatThousandths(answerThousandths), w: working });
+  const F = formatThousandths;
+  const MOVE = { 10: "1 place", 100: "2 places", 1000: "3 places" };
+  const timesW = (start, by) => `× ${swFmt(by)}: move each digit ${MOVE[by]} to the left. ${F(start)} × ${swFmt(by)} = ${F(start * by)}`;
+  const divideW = (start, by) => `÷ ${swFmt(by)}: move each digit ${MOVE[by]} to the right. ${F(start)} ÷ ${swFmt(by)} = ${F(start / by)}`;
 
   // ---------- P5.DEC.1.1 — × 10, 100, 1000 ----------
   // 1. a decimal with 1 or 2 places × 10
   addItem(() => {
     const places = swPick(rng, [1, 2]);
     const start = decimalWithPlaces(rng, places, 12, places === 1 ? 199 : 999);
-    return sum(`${formatThousandths(start)} × 10`, start * 10);
+    return sum(`${formatThousandths(start)} × 10`, start * 10, timesW(start, 10));
   });
   // 2. a decimal with 1, 2 or 3 places × 100
   addItem(() => {
     const places = swPick(rng, [1, 2, 3]);
     const start = decimalWithPlaces(rng, places, 12, places === 3 ? 4999 : 999);
-    return sum(`${formatThousandths(start)} × 100`, start * 100);
+    return sum(`${formatThousandths(start)} × 100`, start * 100, timesW(start, 100));
   });
   // 3. a decimal × 1000 (place-holder zeros appear when there are fewer than 3 places)
   addItem(() => {
     const places = swPick(rng, [1, 2, 3]);
     const start = decimalWithPlaces(rng, places, 3, places === 3 ? 2999 : 99);
-    return sum(`${formatThousandths(start)} × 1000`, start * 1000);
+    return sum(`${formatThousandths(start)} × 1000`, start * 1000, timesW(start, 1000));
   });
 
   // ---------- P5.DEC.1.1 — ÷ 10, 100, 1000 ----------
@@ -93,18 +97,18 @@ function makeDrillItems(seed) {
   addItem(() => {
     const places = swPick(rng, [0, 1, 2]);
     const start = decimalWithPlaces(rng, places, 12, 999);
-    return sum(`${formatThousandths(start)} ÷ 10`, start / 10);
+    return sum(`${formatThousandths(start)} ÷ 10`, start / 10, divideW(start, 10));
   });
   // 5. a whole number or a 1-place decimal ÷ 100
   addItem(() => {
     const places = swPick(rng, [0, 1]);
     const start = decimalWithPlaces(rng, places, 3, 999);
-    return sum(`${formatThousandths(start)} ÷ 100`, start / 100);
+    return sum(`${formatThousandths(start)} ÷ 100`, start / 100, divideW(start, 100));
   });
   // 6. a whole number ÷ 1000 (often needs place-holder zeros: 45 ÷ 1000 = 0.045)
   addItem(() => {
     const start = decimalWithPlaces(rng, 0, 3, swPick(rng, [99, 999, 4999]));
-    return sum(`${swFmt(start / 1000)} ÷ 1000`, start / 1000);
+    return sum(`${swFmt(start / 1000)} ÷ 1000`, start / 1000, divideW(start, 1000));
   });
 
   // ---------- P5.DEC.1.1 — × multiples of 10, 100, 1000 ----------
@@ -112,20 +116,20 @@ function makeDrillItems(seed) {
   addItem(() => {
     const start = decimalWithPlaces(rng, 1, 2, 49);
     const multiple = swInt(rng, 2, 9) * 10;
-    return sum(`${formatThousandths(start)} × ${multiple}`, start * multiple);
+    return sum(`${formatThousandths(start)} × ${multiple}`, start * multiple, `${F(start)} × ${multiple / 10} = ${F(start * multiple / 10)}, then × 10: ${F(start * multiple / 10)} × 10 = ${F(start * multiple)}`);
   });
   // 8. hundredths × a multiple of 100   (2.45 × 300)
   addItem(() => {
     const start = decimalWithPlaces(rng, 2, 11, 499);
     const multiple = swInt(rng, 2, 9) * 100;
-    return sum(`${formatThousandths(start)} × ${multiple}`, start * multiple);
+    return sum(`${formatThousandths(start)} × ${multiple}`, start * multiple, `${F(start)} × ${multiple / 100} = ${F(start * multiple / 100)}, then × 100: ${F(start * multiple / 100)} × 100 = ${F(start * multiple)}`);
   });
   // 9. a small decimal × a multiple of 1000   (0.07 × 4000, 0.012 × 3000)
   addItem(() => {
     const places = swPick(rng, [2, 3]);
     const start = decimalWithPlaces(rng, places, 2, places === 2 ? 39 : 29);
     const multiple = swInt(rng, 2, 9) * 1000;
-    return sum(`${formatThousandths(start)} × ${swFmt(multiple)}`, start * multiple);
+    return sum(`${formatThousandths(start)} × ${swFmt(multiple)}`, start * multiple, `${F(start)} × ${multiple / 1000} = ${F(start * multiple / 1000)}, then × 1000: ${F(start * multiple / 1000)} × 1000 = ${F(start * multiple)}`);
   });
 
   // ---------- P5.DEC.1.1 — ÷ multiples of 10, 100, 1000 ----------
@@ -135,27 +139,28 @@ function makeDrillItems(seed) {
     const digit = swInt(rng, 2, 9);
     const answer = decimalWithPlaces(rng, swPick(rng, [2, 2, 3]), 2, 29);
     const start = answer * digit * 10;
-    return sum(`${formatThousandths(start)} ÷ ${digit * 10}`, answer);
+    return sum(`${formatThousandths(start)} ÷ ${digit * 10}`, answer, `${F(start)} ÷ ${digit} = ${F(start / digit)}, then ÷ 10: ${F(start / digit)} ÷ 10 = ${F(answer)}`);
   });
   // 11. ÷ a multiple of 100   (63 ÷ 700 = 0.09, 12.6 ÷ 200 = 0.063)
   addItem(() => {
     const digit = swInt(rng, 2, 9);
     const answer = decimalWithPlaces(rng, swPick(rng, [2, 3]), 2, 29);
     const start = answer * digit * 100;
-    return sum(`${formatThousandths(start)} ÷ ${digit * 100}`, answer);
+    return sum(`${formatThousandths(start)} ÷ ${digit * 100}`, answer, `${F(start)} ÷ ${digit} = ${F(start / digit)}, then ÷ 100: ${F(start / digit)} ÷ 100 = ${F(answer)}`);
   });
   // 12. ÷ a multiple of 1000   (84 ÷ 4000 = 0.021)
   addItem(() => {
     const digit = swInt(rng, 2, 9);
     const answer = decimalWithPlaces(rng, 3, 2, 29);
     const start = answer * digit * 1000;
-    return sum(`${formatThousandths(start)} ÷ ${swFmt(digit * 1000)}`, answer);
+    return sum(`${formatThousandths(start)} ÷ ${swFmt(digit * 1000)}`, answer, `${F(start)} ÷ ${digit} = ${F(start / digit)}, then ÷ 1000: ${F(start / digit)} ÷ 1000 = ${F(answer)}`);
   });
 
   // ---------- P5.DEC.1.2 — a bigger unit to a smaller unit (multiply) ----------
   const toSmaller = (pair, smallUnits) => ({
     q: `${formatThousandths(bigUnitThousandths(smallUnits, pair))} ${pair.big} = ? ${pair.small}`,
     a: `${swFmt(smallUnits)} ${pair.small}`,
+    w: `1 ${pair.big} = ${swFmt(pair.factor)} ${pair.small}, so multiply by ${swFmt(pair.factor)}: ${F(bigUnitThousandths(smallUnits, pair))} × ${swFmt(pair.factor)} = ${swFmt(smallUnits)}`,
   });
   // 13. km → m
   addItem(() => toSmaller(UNIT_PAIRS.distance, swInt(rng, 1, 9) * 1000 + swPick(rng, [50, 200, 250, 400, 600, 750, 800])));
@@ -168,6 +173,7 @@ function makeDrillItems(seed) {
   const toBigger = (pair, smallUnits) => ({
     q: `${swFmt(smallUnits)} ${pair.small} = ? ${pair.big}`,
     a: `${formatThousandths(bigUnitThousandths(smallUnits, pair))} ${pair.big}`,
+    w: `1 ${pair.big} = ${swFmt(pair.factor)} ${pair.small}, so divide by ${swFmt(pair.factor)}: ${swFmt(smallUnits)} ÷ ${swFmt(pair.factor)} = ${F(bigUnitThousandths(smallUnits, pair))}`,
   });
   // 16. g → kg or ml → ℓ
   addItem(() => toBigger(swPick(rng, [UNIT_PAIRS.mass, UNIT_PAIRS.volume]), swPick(rng, [swInt(rng, 1, 9) * 1000 + swPick(rng, [40, 250, 375, 600, 805]), swPick(rng, [35, 80, 250, 480, 705, 960])])));
@@ -185,6 +191,7 @@ function makeDrillItems(seed) {
     return {
       q: `${bigCount} ${pair.big} ${smallCount} ${pair.small} = ? ${pair.big}`,
       a: `${formatThousandths(bigUnitThousandths(bigCount * pair.factor + smallCount, pair))} ${pair.big}`,
+      w: `${smallCount} ${pair.small} ÷ ${swFmt(pair.factor)} = ${F(bigUnitThousandths(smallCount, pair))} ${pair.big}, so ${bigCount} + ${F(bigUnitThousandths(smallCount, pair))} = ${F(bigUnitThousandths(bigCount * pair.factor + smallCount, pair))}`,
     };
   });
   // 19. one decimal → two units   (2.045 kg = 2 kg 45 g)
@@ -195,6 +202,7 @@ function makeDrillItems(seed) {
     return {
       q: `${formatThousandths(bigUnitThousandths(bigCount * pair.factor + smallCount, pair))} ${pair.big} = ? ${pair.big} ? ${pair.small}`,
       a: `${bigCount} ${pair.big} ${smallCount} ${pair.small}`,
+      w: `Keep the whole ${bigCount} ${pair.big}; the decimal part ${F(bigUnitThousandths(smallCount, pair))} ${pair.big} × ${swFmt(pair.factor)} = ${smallCount} ${pair.small}`,
     };
   });
 
@@ -205,10 +213,10 @@ function makeDrillItems(seed) {
     if (swInt(rng, 0, 1) === 0) {
       const priceCents = swPick(rng, [35, 45, 65, 85, 120, 135, 145, 165]);
       const howMany = swInt(rng, 2, 9) * 10;
-      return { q: `${thing === "eraser" ? "An" : "A"} ${thing} costs ${swMoney(priceCents / 100)}. Find the cost of ${howMany} ${thing}s.`, a: swMoney(priceCents * howMany / 100) };
+      return { q: `${thing === "eraser" ? "An" : "A"} ${thing} costs ${swMoney(priceCents / 100)}. Find the cost of ${howMany} ${thing}s.`, a: swMoney(priceCents * howMany / 100), w: `${swMoney(priceCents / 100)} × ${howMany / 10} = ${swMoney(priceCents * howMany / 1000)}, then × 10 = ${swMoney(priceCents * howMany / 100)}` };
     }
     const priceCents = swPick(rng, [15, 25, 35, 45, 60, 85, 95]);
-    return { q: `100 ${thing}s cost ${swMoney(priceCents)}. Find the cost of 1 ${thing}.`, a: swMoney(priceCents / 100) };
+    return { q: `100 ${thing}s cost ${swMoney(priceCents)}. Find the cost of 1 ${thing}.`, a: swMoney(priceCents / 100), w: `÷ 100: move each digit 2 places to the right. ${swMoney(priceCents)} ÷ 100 = ${swMoney(priceCents / 100)}` };
   });
 
   return items;

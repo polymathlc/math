@@ -34,6 +34,18 @@ function triangleTypeFromAngles(angles) {
   return "scalene triangle";
 }
 
+// The one line of working shown for a "what type of triangle" item.
+function triangleTypeWorking(angles) {
+  const type = triangleTypeFromAngles(angles);
+  const sorted = angles.slice().sort((x, y) => x - y);
+  const equal = sorted[0] === sorted[1] ? sorted[0] : sorted[2];
+  if (type === "equilateral triangle") return "All 3 angles are 60°, so all 3 sides are equal: it is equilateral.";
+  if (type === "right-angled isosceles triangle") return `One angle is 90° and two angles are equal (${equal}°): it is right-angled and isosceles.`;
+  if (type === "right-angled triangle") return "One angle is 90° and no two angles are equal: it is right-angled.";
+  if (type === "isosceles triangle") return `Two angles are equal (${equal}°), so two sides are equal: it is isosceles.`;
+  return "No two angles are equal, so no two sides are equal.";
+}
+
 // ---------- the drill ----------
 
 function makeDrill(seed) {
@@ -42,10 +54,10 @@ function makeDrill(seed) {
   const seenQuestions = new Set();
 
   // Adds an item unless the same question is already on the sheet.
-  function add(question, answer) {
+  function add(question, answer, working) {
     if (seenQuestions.has(question)) return false;
     seenQuestions.add(question);
-    items.push({ q: question, a: answer });
+    items.push({ q: question, a: answer, w: working });
     return true;
   }
 
@@ -61,17 +73,17 @@ function makeDrill(seed) {
   const oddSide = equalSide + swPick(rng, [-3, -2, 2, 3]);
   const allSide = swInt(rng, 4, 15);
   const factPool = swShuffle(rng, [
-    ["How many equal sides does an isosceles triangle have?", "2"],
-    ["How many equal angles does an isosceles triangle have?", "2"],
-    ["How many equal sides does an equilateral triangle have?", "3"],
-    ["What is the size of each angle of an equilateral triangle?", degrees(60)],
-    ["What do the three angles of any triangle add up to?", degrees(180)],
-    ["What is the size of the largest angle of a right-angled triangle?", degrees(90)],
-    ["In a right-angled triangle, what do the two smaller angles add up to?", degrees(90)],
-    [`A triangle has sides of ${equalSide} cm, ${equalSide} cm and ${oddSide} cm. What type of triangle is it?`, "isosceles triangle"],
-    [`A triangle has sides of ${allSide} cm, ${allSide} cm and ${allSide} cm. What type of triangle is it?`, "equilateral triangle"],
+    ["How many equal sides does an isosceles triangle have?", "2", "An isosceles triangle has 2 equal sides."],
+    ["How many equal angles does an isosceles triangle have?", "2", "An isosceles triangle has 2 equal angles, opposite its 2 equal sides."],
+    ["How many equal sides does an equilateral triangle have?", "3", "In an equilateral triangle all 3 sides are equal."],
+    ["What is the size of each angle of an equilateral triangle?", degrees(60), "3 equal angles share 180°: 180° ÷ 3 = 60°"],
+    ["What do the three angles of any triangle add up to?", degrees(180), "The angle sum of every triangle is 180°."],
+    ["What is the size of the largest angle of a right-angled triangle?", degrees(90), "A right-angled triangle has a right angle, which is 90°."],
+    ["In a right-angled triangle, what do the two smaller angles add up to?", degrees(90), "The 3 angles add up to 180°: 180° − 90° = 90°"],
+    [`A triangle has sides of ${equalSide} cm, ${equalSide} cm and ${oddSide} cm. What type of triangle is it?`, "isosceles triangle", `Two sides are equal (${equalSide} cm), so it is isosceles.`],
+    [`A triangle has sides of ${allSide} cm, ${allSide} cm and ${allSide} cm. What type of triangle is it?`, "equilateral triangle", `All 3 sides are ${allSide} cm, so it is equilateral.`],
   ]);
-  for (let index = 0; index < 4; index++) add(factPool[index][0], factPool[index][1]);
+  for (let index = 0; index < 4; index++) add(factPool[index][0], factPool[index][1], factPool[index][2]);
 
   // --- B. The third angle of a triangle (items 5–8) ---
   for (let index = 0; index < 4; index++) {
@@ -81,7 +93,8 @@ function makeDrill(seed) {
       const second = multipleBetween(rng, 25, 85, step);
       const third = 180 - first - second;
       if (third < 15 || first === second) return false;
-      return add(`Two angles of a triangle are ${degrees(first)} and ${degrees(second)}. Find the third angle.`, degrees(third));
+      return add(`Two angles of a triangle are ${degrees(first)} and ${degrees(second)}. Find the third angle.`, degrees(third),
+        `180° − ${first}° − ${second}° = ${third}°`);
     });
   }
 
@@ -90,7 +103,8 @@ function makeDrill(seed) {
     addOne(() => {
       const known = swInt(rng, 12, 78);
       if (known === 45) return false;
-      return add(`One angle of a right-angled triangle is ${degrees(known)}. Find the other angle that is not the right angle.`, degrees(90 - known));
+      return add(`One angle of a right-angled triangle is ${degrees(known)}. Find the other angle that is not the right angle.`, degrees(90 - known),
+        `The two smaller angles add up to 90°: 90° − ${known}° = ${90 - known}°`);
     });
   }
 
@@ -98,16 +112,19 @@ function makeDrill(seed) {
   addOne(() => {
     const apex = multipleBetween(rng, 20, 88, 2);
     if (apex === 60) return false;
-    return add(`In an isosceles triangle, the angle between the two equal sides is ${degrees(apex)}. Find each of the other two angles.`, degrees((180 - apex) / 2));
+    return add(`In an isosceles triangle, the angle between the two equal sides is ${degrees(apex)}. Find each of the other two angles.`, degrees((180 - apex) / 2),
+      `180° − ${apex}° = ${180 - apex}° for the 2 equal angles; ${180 - apex}° ÷ 2 = ${(180 - apex) / 2}°`);
   });
   addOne(() => {
     const base = swInt(rng, 25, 84);
     if (base === 60 || base === 45) return false;
-    return add(`Each of the two equal angles of an isosceles triangle is ${degrees(base)}. Find the third angle.`, degrees(180 - 2 * base));
+    return add(`Each of the two equal angles of an isosceles triangle is ${degrees(base)}. Find the third angle.`, degrees(180 - 2 * base),
+      `180° − ${base}° − ${base}° = ${180 - 2 * base}°`);
   });
   addOne(() => {
     const obtuse = multipleBetween(rng, 96, 150, 2);
-    return add(`An isosceles triangle has one angle of ${degrees(obtuse)}. Find each of the other two angles.`, degrees((180 - obtuse) / 2));
+    return add(`An isosceles triangle has one angle of ${degrees(obtuse)}. Find each of the other two angles.`, degrees((180 - obtuse) / 2),
+      `${obtuse}° is obtuse, so it is the odd angle: (180° − ${obtuse}°) ÷ 2 = ${(180 - obtuse) / 2}°`);
   });
 
   // --- E. Name the triangle, and "can these be the angles of a triangle?" (items 14–16) ---
@@ -121,7 +138,7 @@ function makeDrill(seed) {
   ]);
   for (let index = 0; index < 2; index++) {
     const angles = namePool[index];
-    add(`A triangle has angles of ${degrees(angles[0])}, ${degrees(angles[1])} and ${degrees(angles[2])}. What type of triangle is it?`, triangleTypeFromAngles(angles));
+    add(`A triangle has angles of ${degrees(angles[0])}, ${degrees(angles[1])} and ${degrees(angles[2])}. What type of triangle is it?`, triangleTypeFromAngles(angles), triangleTypeWorking(angles));
   }
   addOne(() => {
     const total = swPick(rng, [170, 175, 180, 180, 185, 190]);
@@ -130,7 +147,8 @@ function makeDrill(seed) {
     const third = total - first - second;
     if (third < 20 || third > 100) return false;
     const answer = total === 180 ? "Yes (they add up to 180°)" : `No (they add up to ${degrees(total)}, not 180°)`;
-    return add(`Can ${degrees(first)}, ${degrees(second)} and ${degrees(third)} be the three angles of a triangle?`, answer);
+    return add(`Can ${degrees(first)}, ${degrees(second)} and ${degrees(third)} be the three angles of a triangle?`, answer,
+      `${first}° + ${second}° + ${third}° = ${total}°, ${total === 180 ? "so Yes" : "not 180°, so No"}`);
   });
 
   // --- F. A triangle on a straight line (items 17–18) ---
@@ -141,7 +159,8 @@ function makeDrill(seed) {
       if (angleA + angleB > 150 || angleA === angleB) return false;
       return add(
         `In triangle ABC, ∠BAC = ${degrees(angleA)} and ∠ABC = ${degrees(angleB)}. BC is extended to D so that BCD is a straight line. Find ∠ACD.`,
-        degrees(angleA + angleB)
+        degrees(angleA + angleB),
+        `∠ACB = 180° − ${angleA}° − ${angleB}° = ${180 - angleA - angleB}°; ∠ACD = 180° − ${180 - angleA - angleB}° = ${angleA + angleB}°`
       );
     });
   }
@@ -153,7 +172,8 @@ function makeDrill(seed) {
     const base = 180 - outside;
     return add(
       `In triangle PQR, PQ = PR. QR is extended to S so that QRS is a straight line. ∠PRS = ${degrees(outside)}. Find ∠QPR.`,
-      degrees(180 - 2 * base)
+      degrees(180 - 2 * base),
+      `∠PRQ = 180° − ${outside}° = ${base}° = ∠PQR (PQ = PR); ∠QPR = 180° − ${base}° − ${base}° = ${180 - 2 * base}°`
     );
   });
   addOne(() => {
@@ -162,14 +182,17 @@ function makeDrill(seed) {
     const base = (180 - apex) / 2;
     return add(
       `In triangle XYZ, XY = XZ and ∠YXZ = ${degrees(apex)}. YZ is extended to W so that YZW is a straight line. Find ∠XZW.`,
-      degrees(180 - base)
+      degrees(180 - base),
+      `∠XZY = (180° − ${apex}°) ÷ 2 = ${base}° (XY = XZ); ∠XZW = 180° − ${base}° = ${180 - base}°`
     );
   });
 
   // --- Spare items (21–22), used only if a longer drill is ever printed ---
   const perimeterSide = swInt(rng, 6, 25);
-  add(`An equilateral triangle has a perimeter of ${perimeterSide * 3} cm. Find the length of one side.`, `${perimeterSide} cm`);
-  add("ABC is an equilateral triangle. BC is extended to D so that BCD is a straight line. Find ∠ACD.", degrees(120));
+  add(`An equilateral triangle has a perimeter of ${perimeterSide * 3} cm. Find the length of one side.`, `${perimeterSide} cm`,
+    `3 equal sides: ${perimeterSide * 3} cm ÷ 3 = ${perimeterSide} cm`);
+  add("ABC is an equilateral triangle. BC is extended to D so that BCD is a straight line. Find ∠ACD.", degrees(120),
+    "Each angle of an equilateral triangle is 60°: ∠ACD = 180° − 60° = 120°");
 
   return items;
 }

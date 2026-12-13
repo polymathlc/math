@@ -102,3 +102,4 @@
   .swp-termprint { margin-left: 0; }
   .swp-hero h2 { font-size: 1.6rem; }
 }
+.swp-drill-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 6px; }

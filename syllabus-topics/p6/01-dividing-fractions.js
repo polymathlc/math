@@ -168,13 +168,19 @@ const LEFTOVER_THINGS = ["ribbon", "string", "wire", "tape", "rope"];
 function makeDividingFractionsDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (question, answer) => items.push({ q: question, a: String(answer) });
+  const add = (question, answer, working) => items.push({ q: question, a: String(answer), w: working });
+  // "a × b = p/q = answer": the multiplication by the reciprocal, then the simplest form.
+  const timesLine = (first, second, num, den, answer) => {
+    const raw = den === 1 ? String(num) : `${num}/${den}`;
+    return `${first} × ${second} = ${raw}${raw === String(answer) ? "" : ` = ${answer}`}`;
+  };
 
   // ---- 1. A unit fraction shared into equal parts ----------------------
   {
     const denominator = swInt(rng, 2, 6);
     const wholeNumber = swInt(rng, 2, 5);
-    add(`1/${denominator} ÷ ${wholeNumber} =`, fractionDividedByWhole({ numerator: 1, denominator }, wholeNumber));
+    add(`1/${denominator} ÷ ${wholeNumber} =`, fractionDividedByWhole({ numerator: 1, denominator }, wholeNumber),
+      timesLine(`1/${denominator}`, `1/${wholeNumber}`, 1, denominator * wholeNumber, fractionDividedByWhole({ numerator: 1, denominator }, wholeNumber)));
   }
 
   // ---- 2. The numerator can be shared exactly: 6/7 ÷ 3 = 2/7 ------------
@@ -189,7 +195,8 @@ function makeDividingFractionsDrill(seed) {
       answerNumerator = 1; denominator = 7;
     }
     const fraction = { numerator: answerNumerator * wholeNumber, denominator };
-    add(`${written(fraction)} ÷ ${wholeNumber} =`, fractionDividedByWhole(fraction, wholeNumber));
+    add(`${written(fraction)} ÷ ${wholeNumber} =`, fractionDividedByWhole(fraction, wholeNumber),
+      timesLine(written(fraction), `1/${wholeNumber}`, fraction.numerator, fraction.denominator * wholeNumber, fractionDividedByWhole(fraction, wholeNumber)));
   }
 
   // ---- 3. Nothing to simplify: 3/4 ÷ 2 = 3/8 ----------------------------
@@ -200,27 +207,31 @@ function makeDividingFractionsDrill(seed) {
       const candidateWhole = swInt(rng, 2, 6);
       if (swGcd(candidate.numerator, candidateWhole) === 1) { fraction = candidate; wholeNumber = candidateWhole; break; }
     }
-    add(`${written(fraction)} ÷ ${wholeNumber} =`, fractionDividedByWhole(fraction, wholeNumber));
+    add(`${written(fraction)} ÷ ${wholeNumber} =`, fractionDividedByWhole(fraction, wholeNumber),
+      timesLine(written(fraction), `1/${wholeNumber}`, fraction.numerator, fraction.denominator * wholeNumber, fractionDividedByWhole(fraction, wholeNumber)));
   }
 
   // ---- 4. Simplify after sharing: 4/9 ÷ 6 = 2/27 ------------------------
   {
     const set = swPick(rng, SIMPLIFY_AFTER_SHARING);
-    add(`${set.numerator}/${set.denominator} ÷ ${set.wholeNumber} =`, fractionDividedByWhole(set, set.wholeNumber));
+    add(`${set.numerator}/${set.denominator} ÷ ${set.wholeNumber} =`, fractionDividedByWhole(set, set.wholeNumber),
+      timesLine(written(set), `1/${set.wholeNumber}`, set.numerator, set.denominator * set.wholeNumber, fractionDividedByWhole(set, set.wholeNumber)));
   }
 
   // ---- 5. The rule itself: ÷ 3 is the same as × 1/3 ---------------------
   {
     const fraction = properFractionInSimplestForm(rng, [5, 6, 7, 8, 9, 10], 2);
     const wholeNumber = swInt(rng, 3, 9);
-    add(`Find the missing fraction: ${written(fraction)} ÷ ${wholeNumber} = ${written(fraction)} × ?`, `1/${wholeNumber}`);
+    add(`Find the missing fraction: ${written(fraction)} ÷ ${wholeNumber} = ${written(fraction)} × ?`, `1/${wholeNumber}`,
+      `Sharing into ${wholeNumber} equal parts is taking 1/${wholeNumber} of it, so ÷ ${wholeNumber} = × 1/${wholeNumber}`);
   }
 
   // ---- 6. A whole number ÷ a unit fraction ------------------------------
   {
     const wholeNumber = swInt(rng, 2, 9);
     const denominator = swInt(rng, 2, 8);
-    add(`${wholeNumber} ÷ 1/${denominator} =`, wholeDividedByFraction(wholeNumber, { numerator: 1, denominator }));
+    add(`${wholeNumber} ÷ 1/${denominator} =`, wholeDividedByFraction(wholeNumber, { numerator: 1, denominator }),
+      `1 whole = ${denominator} × 1/${denominator}, so ${wholeNumber} × ${denominator} = ${wholeDividedByFraction(wholeNumber, { numerator: 1, denominator })}`);
   }
 
   // ---- 7. The same idea in words: how many fit? --------------------------
@@ -228,7 +239,8 @@ function makeDividingFractionsDrill(seed) {
     const wholeNumber = swInt(rng, 3, 12);
     const denominator = swPick(rng, [3, 4, 5, 6, 8, 10]);
     const fractionWords = { 3: "thirds", 4: "quarters", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths" }[denominator];
-    add(`How many ${fractionWords} (1/${denominator}) are there in ${wholeNumber} wholes?`, swFmt(wholeNumber * denominator));
+    add(`How many ${fractionWords} (1/${denominator}) are there in ${wholeNumber} wholes?`, swFmt(wholeNumber * denominator),
+      `Each whole has ${denominator} ${fractionWords}: ${wholeNumber} × ${denominator} = ${swFmt(wholeNumber * denominator)}`);
   }
 
   // ---- 8. A whole number ÷ a proper fraction, whole-number answer -------
@@ -236,7 +248,8 @@ function makeDividingFractionsDrill(seed) {
     const fraction = properFractionInSimplestForm(rng, [3, 4, 5, 7, 8], 2);
     const groups = swInt(rng, 2, 5);
     const wholeNumber = fraction.numerator * groups;      // so the answer is groups × denominator
-    add(`${wholeNumber} ÷ ${written(fraction)} =`, wholeDividedByFraction(wholeNumber, fraction));
+    add(`${wholeNumber} ÷ ${written(fraction)} =`, wholeDividedByFraction(wholeNumber, fraction),
+      timesLine(String(wholeNumber), `${fraction.denominator}/${fraction.numerator}`, wholeNumber * fraction.denominator, fraction.numerator, wholeDividedByFraction(wholeNumber, fraction)));
   }
 
   // ---- 9. A whole number ÷ a proper fraction, mixed-number answer -------
@@ -250,14 +263,16 @@ function makeDividingFractionsDrill(seed) {
       const staysSmall = product / candidate.numerator < 16;               // a quick drill, not a long division
       if (leavesAFraction && staysSmall) { fraction = candidate; wholeNumber = candidateWhole; break; }
     }
-    add(`${wholeNumber} ÷ ${written(fraction)} =`, wholeDividedByFraction(wholeNumber, fraction));
+    add(`${wholeNumber} ÷ ${written(fraction)} =`, wholeDividedByFraction(wholeNumber, fraction),
+      timesLine(String(wholeNumber), `${fraction.denominator}/${fraction.numerator}`, wholeNumber * fraction.denominator, fraction.numerator, wholeDividedByFraction(wholeNumber, fraction)));
   }
 
   // ---- 10. The rule itself: ÷ 2/5 is the same as × 5/2 ------------------
   {
     const fraction = properFractionInSimplestForm(rng, [3, 5, 7, 8, 9, 11], 2);
     const wholeNumber = swInt(rng, 3, 12);
-    add(`Find the missing fraction: ${wholeNumber} ÷ ${written(fraction)} = ${wholeNumber} × ?`, swImproper(fraction.denominator, fraction.numerator));
+    add(`Find the missing fraction: ${wholeNumber} ÷ ${written(fraction)} = ${wholeNumber} × ?`, swImproper(fraction.denominator, fraction.numerator),
+      `Keep, change ÷ to ×, flip the divisor: the reciprocal of ${written(fraction)} = ${swImproper(fraction.denominator, fraction.numerator)}`);
   }
 
   // ---- 11. A unit fraction ÷ a smaller unit fraction --------------------
@@ -266,7 +281,8 @@ function makeDividingFractionsDrill(seed) {
     const times = swInt(rng, 2, 4);
     const dividend = { numerator: 1, denominator: bigDenominator };
     const divisor = { numerator: 1, denominator: bigDenominator * times };
-    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor));
+    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor),
+      timesLine(written(dividend), `${divisor.denominator}/${divisor.numerator}`, dividend.numerator * divisor.denominator, dividend.denominator * divisor.numerator, fractionDividedByFraction(dividend, divisor)));
   }
 
   // ---- 12. The same denominator: 6/7 ÷ 3/7 = 6 ÷ 3 ----------------------
@@ -282,7 +298,8 @@ function makeDividingFractionsDrill(seed) {
         break;
       }
     }
-    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor));
+    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor),
+      timesLine(written(dividend), `${divisor.denominator}/${divisor.numerator}`, dividend.numerator * divisor.denominator, dividend.denominator * divisor.numerator, fractionDividedByFraction(dividend, divisor)));
   }
 
   // ---- 13. Fraction ÷ fraction with a whole-number answer ---------------
@@ -300,7 +317,8 @@ function makeDividingFractionsDrill(seed) {
       divisor = candidateDivisor;
       break;
     }
-    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor));
+    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor),
+      timesLine(written(dividend), `${divisor.denominator}/${divisor.numerator}`, dividend.numerator * divisor.denominator, dividend.denominator * divisor.numerator, fractionDividedByFraction(dividend, divisor)));
   }
 
   // ---- 14. The answer is LESS than 1: 1/4 ÷ 1/2 = 1/2 -------------------
@@ -313,7 +331,8 @@ function makeDividingFractionsDrill(seed) {
       const isLessThanOne = quotient.numerator < quotient.denominator;
       if (isLessThanOne && first.denominator !== second.denominator && quotient.denominator <= 20) { dividend = first; divisor = second; break; }
     }
-    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor));
+    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor),
+      timesLine(written(dividend), `${divisor.denominator}/${divisor.numerator}`, dividend.numerator * divisor.denominator, dividend.denominator * divisor.numerator, fractionDividedByFraction(dividend, divisor)));
   }
 
   // ---- 15. The answer is a mixed number: 5/6 ÷ 2/3 = 1 1/4 --------------
@@ -326,13 +345,15 @@ function makeDividingFractionsDrill(seed) {
       const isMixedNumber = quotient.numerator > quotient.denominator && quotient.denominator > 1;
       if (isMixedNumber && first.denominator !== second.denominator && quotient.denominator <= 12) { dividend = first; divisor = second; break; }
     }
-    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor));
+    add(`${written(dividend)} ÷ ${written(divisor)} =`, fractionDividedByFraction(dividend, divisor),
+      timesLine(written(dividend), `${divisor.denominator}/${divisor.numerator}`, dividend.numerator * divisor.denominator, dividend.denominator * divisor.numerator, fractionDividedByFraction(dividend, divisor)));
   }
 
   // ---- 16. Simplify twice before multiplying ----------------------------
   {
     const set = swPick(rng, SIMPLIFY_TWICE);
-    add(`${written(set.dividend)} ÷ ${written(set.divisor)} =`, fractionDividedByFraction(set.dividend, set.divisor));
+    add(`${written(set.dividend)} ÷ ${written(set.divisor)} =`, fractionDividedByFraction(set.dividend, set.divisor),
+      timesLine(written(set.dividend), `${set.divisor.denominator}/${set.divisor.numerator}`, set.dividend.numerator * set.divisor.denominator, set.dividend.denominator * set.divisor.numerator, fractionDividedByFraction(set.dividend, set.divisor)));
   }
 
   // ---- 17. Word problem: sharing a fraction (fraction ÷ whole number) ---
@@ -345,7 +366,8 @@ function makeDividingFractionsDrill(seed) {
       if (candidate.denominator * candidateGroups <= 60) { fraction = candidate; groups = candidateGroups; break; }
     }
     add(`${story.opening(written(fraction))} ${groups} ${story.groups}. ${story.ask}`,
-      `${fractionDividedByWhole(fraction, groups)} ${story.unit}`);
+      `${fractionDividedByWhole(fraction, groups)} ${story.unit}`,
+      timesLine(written(fraction), `1/${groups}`, fraction.numerator, fraction.denominator * groups, fractionDividedByWhole(fraction, groups)) + ` ${story.unit}`);
   }
 
   // ---- 18. Word problem: how many pieces? (whole number ÷ fraction) -----
@@ -356,7 +378,8 @@ function makeDividingFractionsDrill(seed) {
     const total = fraction.numerator * groups;            // the answer is groups × denominator, a whole number
     const pieces = groups * fraction.denominator;
     add(`${story.opening(total)} ${written(fraction)} ${story.unit}${story.unit === "m" ? " long" : ""}. ${story.ask}`,
-      countOf(pieces, story.singular, story.plural));
+      countOf(pieces, story.singular, story.plural),
+      `${total} ÷ ${written(fraction)} = ` + timesLine(String(total), `${fraction.denominator}/${fraction.numerator}`, total * fraction.denominator, fraction.numerator, swFmt(pieces)));
   }
 
   // ---- 19. Word problem: how many packets? (fraction ÷ fraction) --------
@@ -376,7 +399,8 @@ function makeDividingFractionsDrill(seed) {
       break;
     }
     add(`${written(total)} ${story.unit} of ${story.item} is packed into ${story.container} of ${written(packet)} ${story.unit} each. How many ${story.container} are there?`,
-      countOf(count, story.singular, story.container));
+      countOf(count, story.singular, story.container),
+      `${written(total)} ÷ ${written(packet)} = ` + timesLine(written(total), `${packet.denominator}/${packet.numerator}`, total.numerator * packet.denominator, total.denominator * packet.numerator, swFmt(count)));
   }
 
   // ---- 20. Word problem with a leftover ---------------------------------
@@ -387,7 +411,8 @@ function makeDividingFractionsDrill(seed) {
     // leftover = W − fullPieces × n/d = (W × d − fullPieces × n)/d
     const leftover = swFrac(set.wholeNumber * set.denominator - fullPieces * set.numerator, set.denominator);
     add(`A ${thing} ${set.wholeNumber} m long is cut into as many pieces of ${set.numerator}/${set.denominator} m as possible. How many pieces are cut, and what length of ${thing} is left over?`,
-      `${countOf(fullPieces, "piece", "pieces")}, ${leftover} m left over`);
+      `${countOf(fullPieces, "piece", "pieces")}, ${leftover} m left over`,
+      `${set.wholeNumber} ÷ ${written(set)} = ${swFrac(set.wholeNumber * set.denominator, set.numerator)}, so ${fullPieces} pieces. Left: ${set.wholeNumber} − ${fullPieces} × ${written(set)} = ${leftover} m`);
   }
 
   return items;

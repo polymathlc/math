@@ -46,61 +46,72 @@ function fiveAvoiding(rng, lo, hi, avoid) {
 function makeDrill(seed) {
   const rng = swRng(seed);
   const items = [];
-  const add = (q, a) => items.push({ q, a });
+  const add = (q, a, w) => items.push({ q, a, w });
 
   // ---------- 1. One recall item: the fact itself ----------
   const recall = swPick(rng, [
-    ["Angles on a straight line add up to how many degrees?", "180°"],
-    ["Angles at a point add up to how many degrees?", "360°"],
-    ["Two straight lines cross. What is true about the vertically opposite angles?", "They are equal"],
-    ["How many right angles make a straight line?", "2"],
-    ["How many right angles make a complete turn?", "4"],
+    ["Angles on a straight line add up to how many degrees?", "180°", "A straight line is 2 right angles: 2 × 90° = 180°"],
+    ["Angles at a point add up to how many degrees?", "360°", "A complete turn is 4 right angles: 4 × 90° = 360°"],
+    ["Two straight lines cross. What is true about the vertically opposite angles?", "They are equal", "Vertically opposite angles are always equal, whatever their size."],
+    ["How many right angles make a straight line?", "2", "A straight line is 180°: 180° ÷ 90° = 2"],
+    ["How many right angles make a complete turn?", "4", "A complete turn is 360°: 360° ÷ 90° = 4"],
   ]);
-  add(recall[0], recall[1]);
+  add(recall[0], recall[1],
+      recall[2]);
 
   // ---------- 2–3. Two angles on a straight line ----------
   const lineA = fiveAvoiding(rng, 20, 160, [90]);
-  add(`Two angles are on a straight line. One is ${degrees(lineA)}. Find the other.`, degrees(180 - lineA));
+  add(`Two angles are on a straight line. One is ${degrees(lineA)}. Find the other.`, degrees(180 - lineA),
+      `Angles on a straight line add up to 180°: 180° − ${lineA}° = ${180 - lineA}°`);
   const lineB = angleAvoiding(rng, 21, 159, [90, lineA, 180 - lineA]);
-  add(`Two angles are on a straight line. One is ${degrees(lineB)}. Find the other.`, degrees(180 - lineB));
+  add(`Two angles are on a straight line. One is ${degrees(lineB)}. Find the other.`, degrees(180 - lineB),
+      `Angles on a straight line add up to 180°: 180° − ${lineB}° = ${180 - lineB}°`);
 
   // ---------- 4. Vertically opposite: equal ----------
   const crossA = angleAvoiding(rng, 25, 155, [90, lineA, lineB]);
-  add(`Two straight lines cross. One angle is ${degrees(crossA)}. Find the vertically opposite angle.`, degrees(crossA));
+  add(`Two straight lines cross. One angle is ${degrees(crossA)}. Find the vertically opposite angle.`, degrees(crossA),
+      `Vertically opposite angles are equal, so the angle is also ${crossA}°`);
 
   // ---------- 5–6. Three angles at a point ----------
   // (the third angle is always less than 180°)
   const pointA1 = fiveAvoiding(rng, 100, 160, []);
   let pointA2 = fiveAvoiding(rng, 80, 140, [pointA1]);
   while (pointA1 + pointA2 <= 180) pointA2 = fiveAvoiding(rng, 80, 140, [pointA1]);
-  add(`Three angles meet at a point. Two of them are ${degrees(pointA1)} and ${degrees(pointA2)}. Find the third.`, degrees(360 - pointA1 - pointA2));
+  add(`Three angles meet at a point. Two of them are ${degrees(pointA1)} and ${degrees(pointA2)}. Find the third.`, degrees(360 - pointA1 - pointA2),
+      `Angles at a point add up to 360°: 360° − ${pointA1}° − ${pointA2}° = ${360 - pointA1 - pointA2}°`);
   const pointB1 = angleAvoiding(rng, 96, 164, [pointA1, pointA2]);
   let pointB2 = angleAvoiding(rng, 72, 138, [pointA1, pointA2, pointB1]);
   while (pointB1 + pointB2 <= 180) pointB2 = angleAvoiding(rng, 72, 138, [pointA1, pointA2, pointB1]);
-  add(`Three angles meet at a point. Two of them are ${degrees(pointB1)} and ${degrees(pointB2)}. Find the third.`, degrees(360 - pointB1 - pointB2));
+  add(`Three angles meet at a point. Two of them are ${degrees(pointB1)} and ${degrees(pointB2)}. Find the third.`, degrees(360 - pointB1 - pointB2),
+      `Angles at a point add up to 360°: 360° − ${pointB1}° − ${pointB2}° = ${360 - pointB1 - pointB2}°`);
 
   // ---------- 7. Three angles on a straight line ----------
   const line3A = fiveAvoiding(rng, 25, 70, []);
   const line3B = fiveAvoiding(rng, 30, 75, [line3A]);
-  add(`Three angles are on a straight line. Two of them are ${degrees(line3A)} and ${degrees(line3B)}. Find the third.`, degrees(180 - line3A - line3B));
+  add(`Three angles are on a straight line. Two of them are ${degrees(line3A)} and ${degrees(line3B)}. Find the third.`, degrees(180 - line3A - line3B),
+      `Angles on a straight line add up to 180°: 180° − ${line3A}° − ${line3B}° = ${180 - line3A - line3B}°`);
 
   // ---------- 8. Crossing lines: the angle next door ----------
   const crossB = angleAvoiding(rng, 25, 155, [90, crossA, 180 - crossA]);
-  add(`Two straight lines cross. One angle is ${degrees(crossB)}. Find the angle next to it.`, degrees(180 - crossB));
+  add(`Two straight lines cross. One angle is ${degrees(crossB)}. Find the angle next to it.`, degrees(180 - crossB),
+      `The angle next to it is on the same straight line: 180° − ${crossB}° = ${180 - crossB}°`);
 
   // ---------- 9. A right angle on the line ----------
   const withRight = angleAvoiding(rng, 18, 72, [45]);
-  add(`A right angle, an angle of ${degrees(withRight)} and one more angle are on a straight line. Find the third angle.`, degrees(90 - withRight));
+  add(`A right angle, an angle of ${degrees(withRight)} and one more angle are on a straight line. Find the third angle.`, degrees(90 - withRight),
+      `A right angle is 90°: 180° − 90° − ${withRight}° = ${90 - withRight}°`);
 
   // ---------- 10. Four angles at a point ----------
   const four1 = fiveAvoiding(rng, 60, 110, [90]);
   const four2 = angleAvoiding(rng, 62, 108, [90, four1]);
-  add(`Four angles meet at a point. Three of them are 90°, ${degrees(four1)} and ${degrees(four2)}. Find the fourth.`, degrees(270 - four1 - four2));
+  add(`Four angles meet at a point. Three of them are 90°, ${degrees(four1)} and ${degrees(four2)}. Find the fourth.`, degrees(270 - four1 - four2),
+      `Angles at a point add up to 360°: 360° − 90° − ${four1}° − ${four2}° = ${270 - four1 - four2}°`);
 
   // ---------- 11. Three angles on a straight line, awkward numbers ----------
   const line3C = angleAvoiding(rng, 23, 68, [line3A, line3B]);
   const line3D = angleAvoiding(rng, 31, 77, [line3A, line3B, line3C]);
-  add(`Three angles are on a straight line. Two of them are ${degrees(line3C)} and ${degrees(line3D)}. Find the third.`, degrees(180 - line3C - line3D));
+  add(`Three angles are on a straight line. Two of them are ${degrees(line3C)} and ${degrees(line3D)}. Find the third.`, degrees(180 - line3C - line3D),
+      `Angles on a straight line add up to 180°: 180° − ${line3C}° − ${line3D}° = ${180 - line3C - line3D}°`);
 
   // ---------- 12. Is it a straight line? ----------
   const testFirst = angleAvoiding(rng, 44, 136, [90]);
@@ -110,26 +121,31 @@ function makeDrill(seed) {
     `∠AOC = ${degrees(testFirst)} and ∠COB = ${degrees(testSecond)}. Is AOB a straight line? (Yes or No)`,
     testTotal === 180
       ? `Yes (${degrees(testFirst)} + ${degrees(testSecond)} = 180°)`
-      : `No (${degrees(testFirst)} + ${degrees(testSecond)} = ${degrees(testTotal)})`
+      : `No (${degrees(testFirst)} + ${degrees(testSecond)} = ${degrees(testTotal)})`,
+    `A straight line needs 180°: ${testFirst}° + ${testSecond}° = ${testTotal}°, so ${testTotal === 180 ? "Yes" : "No"}`
   );
 
   // ---------- 13. All four angles where two lines cross ----------
   const crossC = angleAvoiding(rng, 28, 82, [crossA, crossB, 180 - crossA, 180 - crossB]);
-  add(`Two straight lines cross. One angle is ${degrees(crossC)}. Write the other three angles.`, `${degrees(crossC)}, ${degrees(180 - crossC)}, ${degrees(180 - crossC)}`);
+  add(`Two straight lines cross. One angle is ${degrees(crossC)}. Write the other three angles.`, `${degrees(crossC)}, ${degrees(180 - crossC)}, ${degrees(180 - crossC)}`,
+      `Opposite angle: ${crossC}°; the angle next to it: 180° − ${crossC}° = ${180 - crossC}°, and its opposite is the same`);
 
   // ---------- 14. Two equal angles on a straight line ----------
   const lineEqualGiven = 2 * swInt(rng, 12, 58);          // even, 24° to 116°, so each equal angle is whole
-  add(`An angle of ${degrees(lineEqualGiven)} and two equal angles are on a straight line. Find each of the equal angles.`, degrees((180 - lineEqualGiven) / 2));
+  add(`An angle of ${degrees(lineEqualGiven)} and two equal angles are on a straight line. Find each of the equal angles.`, degrees((180 - lineEqualGiven) / 2),
+      `180° − ${lineEqualGiven}° = ${180 - lineEqualGiven}° for the 2 equal angles; ${180 - lineEqualGiven}° ÷ 2 = ${(180 - lineEqualGiven) / 2}°`);
 
   // ---------- 15. Equal angles at a point ----------
   const equalCount = swPick(rng, [3, 5, 6, 8, 9, 10, 12]);
-  add(`${equalCount} equal angles meet at a point. Find each angle.`, degrees(360 / equalCount));
+  add(`${equalCount} equal angles meet at a point. Find each angle.`, degrees(360 / equalCount),
+      `Angles at a point add up to 360°: 360° ÷ ${equalCount} = ${360 / equalCount}°`);
 
   // ---------- 16. Right angle + given + two equal angles at a point ----------
   const pointEqualGiven = 2 * swInt(rng, 35, 80);         // even, 70° to 160°
   add(
     `Four angles meet at a point: a right angle, ${degrees(pointEqualGiven)} and two equal angles. Find each of the equal angles.`,
-    degrees((270 - pointEqualGiven) / 2)
+    degrees((270 - pointEqualGiven) / 2),
+    `360° − 90° − ${pointEqualGiven}° = ${270 - pointEqualGiven}°; ${270 - pointEqualGiven}° ÷ 2 = ${(270 - pointEqualGiven) / 2}°`
   );
 
   // ---------- 17–18. "… times as big" on a straight line (units) ----------
@@ -137,8 +153,10 @@ function makeDrill(seed) {
   const timesChoices = swShuffle(rng, [2, 3, 4, 5, 8, 9]);
   const timesSmall = timesChoices[0];
   const timesLarge = timesChoices[1];
-  add(`Two angles are on a straight line. One is ${timesWords[timesSmall]} as big as the other. Find the smaller angle.`, degrees(180 / (timesSmall + 1)));
-  add(`Two angles are on a straight line. One is ${timesWords[timesLarge]} as big as the other. Find the larger angle.`, degrees(180 - 180 / (timesLarge + 1)));
+  add(`Two angles are on a straight line. One is ${timesWords[timesSmall]} as big as the other. Find the smaller angle.`, degrees(180 / (timesSmall + 1)),
+      `Smaller = 1 unit, larger = ${timesSmall} units: ${timesSmall + 1} units = 180°, 1 unit = 180° ÷ ${timesSmall + 1} = ${180 / (timesSmall + 1)}°`);
+  add(`Two angles are on a straight line. One is ${timesWords[timesLarge]} as big as the other. Find the larger angle.`, degrees(180 - 180 / (timesLarge + 1)),
+      `${timesLarge + 1} units = 180°, 1 unit = 180° ÷ ${timesLarge + 1} = ${180 / (timesLarge + 1)}°; larger = ${timesLarge} × ${180 / (timesLarge + 1)}° = ${180 - 180 / (timesLarge + 1)}°`);
 
   // ---------- 19. Units at a point ----------
   // Every angle in the item is less than 180°: the given angle is 105° to 175°,
@@ -149,7 +167,8 @@ function makeDrill(seed) {
   const unitGiven = 360 - unitSmall * (unitTimes + 1);
   add(
     `Three angles meet at a point. One is ${degrees(unitGiven)}. Of the other two, one is ${timesWords[unitTimes]} as big as the other. Find the smaller of these two angles.`,
-    degrees(unitSmall)
+    degrees(unitSmall),
+    `360° − ${unitGiven}° = ${360 - unitGiven}° = ${unitTimes + 1} units; 1 unit = ${360 - unitGiven}° ÷ ${unitTimes + 1} = ${unitSmall}°`
   );
 
   // ---------- 20. Two facts: vertically opposite, then subtract ----------
@@ -157,7 +176,8 @@ function makeDrill(seed) {
   const twoStepBOE = angleAvoiding(rng, 26, twoStepAOC - 30, []);
   add(
     `Straight lines AB and CD cross at O. ∠AOC = ${degrees(twoStepAOC)}. Ray OE lies inside ∠BOD and ∠BOE = ${degrees(twoStepBOE)}. Find ∠DOE.`,
-    degrees(twoStepAOC - twoStepBOE)
+    degrees(twoStepAOC - twoStepBOE),
+    `∠BOD = ∠AOC = ${twoStepAOC}° (vertically opposite); ∠DOE = ${twoStepAOC}° − ${twoStepBOE}° = ${twoStepAOC - twoStepBOE}°`
   );
 
   return items;

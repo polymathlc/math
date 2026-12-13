@@ -67,18 +67,23 @@ const DRILL_TWO_BASE_TRIANGLES = [
 
 // Quick-recall items: the words and ideas of the topic.
 const DRILL_RECALL_ITEMS = [
-  { q: "Complete the formula: Area of triangle = 1/2 × ______ × ______", a: "base × height" },
-  { q: "The height of a triangle is always ______ to its base.", a: "perpendicular" },
-  { q: "True or false? Any side of a triangle can be chosen as its base.", a: "True" },
-  { q: "True or false? The height of a triangle is always inside the triangle.", a: "False (it can lie outside)" },
-  { q: "A triangle is what fraction of the rectangle with the same base and height?", a: "1/2" },
-  { q: "In a right-angled triangle, which two sides are a base and its height?", a: "The two sides that make the right angle" },
-  { q: "Two triangles have the same base and the same height. What can you say about their areas?", a: "They are equal" },
+  { q: "Complete the formula: Area of triangle = 1/2 × ______ × ______", a: "base × height", w: "A triangle is half of a rectangle with the same base and height: 1/2 × base × height." },
+  { q: "The height of a triangle is always ______ to its base.", a: "perpendicular", w: "The height meets the base (or the base extended) at a right angle, so it is perpendicular." },
+  { q: "True or false? Any side of a triangle can be chosen as its base.", a: "True", w: "Every side can be the base; each base has its own height drawn to it." },
+  { q: "True or false? The height of a triangle is always inside the triangle.", a: "False (it can lie outside)", w: "In an obtuse-angled triangle, the height can meet the base extended, outside the triangle." },
+  { q: "A triangle is what fraction of the rectangle with the same base and height?", a: "1/2", w: "Two copies of the triangle fill the rectangle, so the triangle is half of it." },
+  { q: "In a right-angled triangle, which two sides are a base and its height?", a: "The two sides that make the right angle", w: "Those two sides are perpendicular to each other, so one is the height of the other." },
+  { q: "Two triangles have the same base and the same height. What can you say about their areas?", a: "They are equal", w: "Both areas are 1/2 × base × height with the same numbers, so they are equal." },
 ];
 
 // Area of a triangle as text: 1/2 × base × height, e.g. "20" or "17.5".
 function triangleAreaText(base, height) {
   return swDec(base * height / 2);
+}
+
+// One line of working: 1/2 × base × height = area <unit>².
+function areaWork(base, height, unit) {
+  return `Area = 1/2 × ${base} × ${height} = ${triangleAreaText(base, height)} ${unit}²`;
 }
 
 // A (base, height) pair that has not been used on this sheet yet.
@@ -104,7 +109,7 @@ function makeDrillItems(seed) {
 
   // ---- 1–2: recall the big ideas (P5.AV.1.1, P5.AV.1.2) ----------------
   const recallItems = swShuffle(rng, DRILL_RECALL_ITEMS).slice(0, 2);
-  recallItems.forEach(item => items.push({ q: item.q, a: item.a }));
+  recallItems.forEach(item => items.push({ q: item.q, a: item.a, w: item.w }));
 
   // ---- 3–5: area from base and height, small whole numbers --------------
   for (let count = 0; count < 3; count++) {
@@ -112,6 +117,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `Triangle: base ${base} cm, height ${height} cm. Area = ?`,
       a: `${triangleAreaText(base, height)} cm²`,
+      w: areaWork(base, height, "cm"),
     });
   }
 
@@ -122,6 +128,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A rectangle is ${length} cm by ${breadth} cm. A triangle has the same base and the same height as the rectangle. Find the area of the triangle.`,
       a: `${swDec(length * breadth / 2)} cm²`,
+      w: `Half of the rectangle: 1/2 × ${length} × ${breadth} = ${swDec(length * breadth / 2)} cm²`,
     });
   }
 
@@ -131,6 +138,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `Triangle: base ${base} cm, height ${height} cm. Area = ?`,
       a: `${triangleAreaText(base, height)} cm²`,
+      w: areaWork(base, height, "cm"),
     });
   }
 
@@ -140,6 +148,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A right-angled triangle has sides ${shorter} cm, ${other} cm and ${longest} cm. Area = ?`,
       a: `${triangleAreaText(shorter, other)} cm²`,
+      w: `The sides at the right angle are the base and height: 1/2 × ${shorter} × ${other} = ${triangleAreaText(shorter, other)} cm²`,
     });
   });
 
@@ -150,6 +159,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A triangle has sides ${first} cm, ${second} cm and ${third} cm. The height to the ${triangle.base} cm side is ${triangle.height} cm. Area = ?`,
       a: `${triangleAreaText(triangle.base, triangle.height)} cm²`,
+      w: `Use only the base and its own height: 1/2 × ${triangle.base} × ${triangle.height} = ${triangleAreaText(triangle.base, triangle.height)} cm²`,
     });
   }
 
@@ -159,6 +169,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A triangle has a base of ${triangle.base} cm. Its height is ${triangle.height} cm and lies outside the triangle. Area = ?`,
       a: `${triangleAreaText(triangle.base, triangle.height)} cm²`,
+      w: `The formula still works: 1/2 × ${triangle.base} × ${triangle.height} = ${triangleAreaText(triangle.base, triangle.height)} cm²`,
     });
   }
 
@@ -168,6 +179,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `Triangle: base ${base} m, height ${height} m. Area = ?`,
       a: `${triangleAreaText(base, height)} m²`,
+      w: areaWork(base, height, "m"),
     });
   }
 
@@ -177,6 +189,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A triangle has an area of ${triangleAreaText(base, height)} cm² and a base of ${base} cm. Height = ?`,
       a: `${height} cm`,
+      w: `1/2 × ${base} × height = ${triangleAreaText(base, height)}, so height = 2 × ${triangleAreaText(base, height)} ÷ ${base} = ${height} cm`,
     });
   }
 
@@ -186,6 +199,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A triangle has an area of ${triangleAreaText(base, height)} m² and a height of ${height} m. Base = ?`,
       a: `${base} m`,
+      w: `1/2 × base × ${height} = ${triangleAreaText(base, height)}, so base = 2 × ${triangleAreaText(base, height)} ÷ ${height} = ${base} m`,
     });
   }
 
@@ -198,6 +212,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A rectangle ${length} cm by ${breadth} cm is joined to a triangle with base ${length} cm and height ${triangleHeight} cm. Total area = ?`,
       a: `${swDec(total)} cm²`,
+      w: `${length} × ${breadth} = ${length * breadth}; 1/2 × ${length} × ${triangleHeight} = ${swDec(length * triangleHeight / 2)}; ${length * breadth} + ${swDec(length * triangleHeight / 2)} = ${swDec(total)} cm²`,
     });
   }
 
@@ -210,6 +225,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A square of side ${side} cm is joined to a right-angled triangle. The two sides that make its right angle are ${side} cm and ${otherSide} cm. Total area = ?`,
       a: `${swDec(total)} cm²`,
+      w: `${side} × ${side} = ${side * side}; 1/2 × ${side} × ${otherSide} = ${swDec(side * otherSide / 2)}; ${side * side} + ${swDec(side * otherSide / 2)} = ${swDec(total)} cm²`,
     });
   }
 
@@ -222,6 +238,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `A triangle with base ${cutBase} cm and height ${cutHeight} cm is cut out of a square of side ${side} cm. Area left = ?`,
       a: `${swDec(left)} cm²`,
+      w: `${side} × ${side} = ${side * side}; 1/2 × ${cutBase} × ${cutHeight} = ${swDec(cutBase * cutHeight / 2)}; ${side * side} − ${swDec(cutBase * cutHeight / 2)} = ${swDec(left)} cm²`,
     });
   }
 
@@ -231,6 +248,7 @@ function makeDrillItems(seed) {
     items.push({
       q: `In a triangle, the height to ${[8, 11, 18].includes(triangle.firstBase) ? "an" : "a"} ${triangle.firstBase} cm side is ${triangle.firstHeight} cm. Another side is ${triangle.secondBase} cm long. Height to the ${triangle.secondBase} cm side = ?`,
       a: `${swDec(triangle.secondHeight)} cm`,
+      w: `Area = 1/2 × ${triangle.firstBase} × ${triangle.firstHeight} = ${swDec(triangle.firstBase * triangle.firstHeight / 2)}; height = 2 × ${swDec(triangle.firstBase * triangle.firstHeight / 2)} ÷ ${triangle.secondBase} = ${swDec(triangle.secondHeight)} cm`,
     });
   }
 

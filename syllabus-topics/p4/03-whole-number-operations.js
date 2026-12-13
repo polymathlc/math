@@ -38,6 +38,31 @@ const PEOPLE = [
   ["Ahmad", "He"], ["Hui Min", "She"], ["Kumar", "He"], ["Aisha", "She"], ["Wei Ming", "He"],
 ];
 
+// One line of working for a × b: split the number by place, or the 2-digit multiplier into tens and ones.
+function multiplyWorking(number, multiplier) {
+  if (multiplier < 10) {
+    const place = number >= 100 ? 100 : 10;
+    const big = number - number % place, rest = number % place;
+    if (!rest) return `${swFmt(number)} × ${multiplier} = ${swFmt(number * multiplier)}`;
+    return `${swFmt(number)} × ${multiplier} = ${swFmt(big)} × ${multiplier} + ${rest} × ${multiplier} = ${swFmt(big * multiplier)} + ${swFmt(rest * multiplier)} = ${swFmt(number * multiplier)}`;
+  }
+  if (multiplier % 10 === 0) {
+    return `${swFmt(number)} × ${multiplier} = ${swFmt(number)} × ${multiplier / 10} × 10 = ${swFmt(number * multiplier / 10)} × 10 = ${swFmt(number * multiplier)}`;
+  }
+  const tens = multiplier - multiplier % 10, ones = multiplier % 10;
+  return `${swFmt(number)} × ${tens} + ${swFmt(number)} × ${ones} = ${swFmt(number * tens)} + ${swFmt(number * ones)} = ${swFmt(number * multiplier)}`;
+}
+
+// One line of working for a ÷ d: split the number into two easy parts.
+function divideWorking(dividend, divisor) {
+  const quotient = Math.floor(dividend / divisor);
+  const place = 10 ** (String(quotient).length - 1);
+  const big = quotient - quotient % place;
+  const first = big * divisor, rest = dividend - first;
+  const restText = rest < divisor ? `${rest} left over` : `${swFmt(rest)} ÷ ${divisor} = ${quotientText(rest, divisor)}`;
+  return `${swFmt(dividend)} = ${swFmt(first)} + ${swFmt(rest)}: ${swFmt(first)} ÷ ${divisor} = ${swFmt(big)}, ${restText}. Answer = ${quotientText(dividend, divisor)}`;
+}
+
 function makeDrillItems(seed) {
   const rng = swRng(seed);
   const items = [];
@@ -50,33 +75,33 @@ function makeDrillItems(seed) {
     questionsUsed.add(item.q);
     items.push(item);
   }
-  const sum = (question, answer) => ({ q: `${question} =`, a: typeof answer === "number" ? swFmt(answer) : answer });
+  const sum = (question, answer, working) => ({ q: `${question} =`, a: typeof answer === "number" ? swFmt(answer) : answer, w: working });
 
   // ---------- P4.WN.3.1 — multiplication by a 1-digit number ----------
   // 1. 3-digit × 1-digit
   addItem(() => {
     const number = numberNotEndingInZero(rng, 112, 489);
     const multiplier = swInt(rng, 3, 6);
-    return sum(`${number} × ${multiplier}`, number * multiplier);
+    return sum(`${number} × ${multiplier}`, number * multiplier, multiplyWorking(number, multiplier));
   });
   // 2. 4-digit × 1-digit (smaller multiplier)
   addItem(() => {
     const number = numberNotEndingInZero(rng, 1023, 2468);
     const multiplier = swInt(rng, 3, 4);
-    return sum(`${swFmt(number)} × ${multiplier}`, number * multiplier);
+    return sum(`${swFmt(number)} × ${multiplier}`, number * multiplier, multiplyWorking(number, multiplier));
   });
   // 3. 4-digit × 1-digit with a zero inside the number (carry into a 0)
   addItem(() => {
     const thousands = swInt(rng, 1, 4), tens = swInt(rng, 1, 9), ones = swInt(rng, 2, 9);
     const number = thousands * 1000 + tens * 10 + ones;          // e.g. 2047
     const multiplier = swInt(rng, 5, 9);
-    return sum(`${swFmt(number)} × ${multiplier}`, number * multiplier);
+    return sum(`${swFmt(number)} × ${multiplier}`, number * multiplier, multiplyWorking(number, multiplier));
   });
   // 4. 4-digit × 1-digit (bigger multiplier, answer past 10 000)
   addItem(() => {
     const number = numberNotEndingInZero(rng, 1256, 3897);
     const multiplier = swInt(rng, 6, 9);
-    return sum(`${swFmt(number)} × ${multiplier}`, number * multiplier);
+    return sum(`${swFmt(number)} × ${multiplier}`, number * multiplier, multiplyWorking(number, multiplier));
   });
 
   // ---------- P4.WN.3.1 — multiplication by a 2-digit number ----------
@@ -84,25 +109,25 @@ function makeDrillItems(seed) {
   addItem(() => {
     const number = numberNotEndingInZero(rng, 114, 389);
     const multiplier = swInt(rng, 2, 8) * 10;
-    return sum(`${number} × ${multiplier}`, number * multiplier);
+    return sum(`${number} × ${multiplier}`, number * multiplier, multiplyWorking(number, multiplier));
   });
   // 6. 2-digit × 2-digit
   addItem(() => {
     const first = numberNotEndingInZero(rng, 23, 89);
     const second = numberNotEndingInZero(rng, 13, 49);
-    return sum(`${first} × ${second}`, first * second);
+    return sum(`${first} × ${second}`, first * second, multiplyWorking(first, second));
   });
   // 7. 3-digit × 2-digit
   addItem(() => {
     const first = numberNotEndingInZero(rng, 124, 468);
     const second = numberNotEndingInZero(rng, 12, 29);
-    return sum(`${first} × ${second}`, first * second);
+    return sum(`${first} × ${second}`, first * second, multiplyWorking(first, second));
   });
   // 8. 3-digit × 2-digit (bigger)
   addItem(() => {
     const first = numberNotEndingInZero(rng, 236, 798);
     const second = numberNotEndingInZero(rng, 31, 89);
-    return sum(`${first} × ${second}`, first * second);
+    return sum(`${first} × ${second}`, first * second, multiplyWorking(first, second));
   });
 
   // ---------- P4.WN.3.2 — division by a 1-digit number ----------
@@ -110,20 +135,20 @@ function makeDrillItems(seed) {
   addItem(() => {
     const divisor = swInt(rng, 3, 7);
     const quotient = numberNotEndingInZero(rng, 34, 189);
-    return sum(`${divisor * quotient} ÷ ${divisor}`, quotient);
+    return sum(`${divisor * quotient} ÷ ${divisor}`, quotient, divideWorking(divisor * quotient, divisor));
   });
   // 10. 4-digit ÷ 1-digit, exact (the first digit is smaller than the divisor)
   addItem(() => {
     const divisor = swInt(rng, 4, 9);
     let quotient = numberNotEndingInZero(rng, 213, 998);
     while (divisor * quotient < 1000) quotient = numberNotEndingInZero(rng, 213, 998);
-    return sum(`${swFmt(divisor * quotient)} ÷ ${divisor}`, quotient);
+    return sum(`${swFmt(divisor * quotient)} ÷ ${divisor}`, quotient, divideWorking(divisor * quotient, divisor));
   });
   // 11. 4-digit ÷ 1-digit, exact, a 4-digit answer
   addItem(() => {
     const divisor = swInt(rng, 2, 4);
     const quotient = numberNotEndingInZero(rng, 1024, 2488);
-    return sum(`${swFmt(divisor * quotient)} ÷ ${divisor}`, quotient);
+    return sum(`${swFmt(divisor * quotient)} ÷ ${divisor}`, quotient, divideWorking(divisor * quotient, divisor));
   });
   // 12. 3-digit ÷ 1-digit with a remainder
   addItem(() => {
@@ -131,7 +156,7 @@ function makeDrillItems(seed) {
     const quotient = swInt(rng, 41, 124);
     const remainder = swInt(rng, 1, divisor - 1);
     const dividend = divisor * quotient + remainder;
-    return sum(`${dividend} ÷ ${divisor}`, quotientText(dividend, divisor));
+    return sum(`${dividend} ÷ ${divisor}`, quotientText(dividend, divisor), divideWorking(dividend, divisor));
   });
   // 13. 4-digit ÷ 1-digit with a remainder
   addItem(() => {
@@ -140,7 +165,7 @@ function makeDrillItems(seed) {
     while (divisor * quotient < 1000) quotient = swInt(rng, 236, 1099);
     const remainder = swInt(rng, 1, divisor - 1);   // 9 × 1099 + 8 = 9899: still 4 digits
     const dividend = divisor * quotient + remainder;
-    return sum(`${swFmt(dividend)} ÷ ${divisor}`, quotientText(dividend, divisor));
+    return sum(`${swFmt(dividend)} ÷ ${divisor}`, quotientText(dividend, divisor), divideWorking(dividend, divisor));
   });
   // 14. a zero in the quotient
   addItem(() => {
@@ -149,7 +174,7 @@ function makeDrillItems(seed) {
     const quotient = hundreds * 100 + ones;                          // e.g. 207
     const remainder = swInt(rng, 0, 1) ? swInt(rng, 1, divisor - 1) : 0;
     const dividend = divisor * quotient + remainder;
-    return sum(`${swFmt(dividend)} ÷ ${divisor}`, quotientText(dividend, divisor));
+    return sum(`${swFmt(dividend)} ÷ ${divisor}`, quotientText(dividend, divisor), divideWorking(dividend, divisor));
   });
 
   // ---------- missing numbers (× and ÷ undo each other) ----------
@@ -157,8 +182,10 @@ function makeDrillItems(seed) {
   addItem(() => {
     const divisor = swInt(rng, 3, 9);
     const quotient = numberNotEndingInZero(rng, 126, 987);
-    if (swInt(rng, 0, 1) === 0) return { q: `Find the missing number: ? ÷ ${divisor} = ${quotient}`, a: swFmt(divisor * quotient) };
-    return { q: `Find the missing number: ? × ${divisor} = ${swFmt(divisor * quotient)}`, a: swFmt(quotient) };
+    if (swInt(rng, 0, 1) === 0) return { q: `Find the missing number: ? ÷ ${divisor} = ${quotient}`, a: swFmt(divisor * quotient),
+      w: `Multiply to undo ÷: ${quotient} × ${divisor} = ${swFmt(divisor * quotient)}` };
+    return { q: `Find the missing number: ? × ${divisor} = ${swFmt(divisor * quotient)}`, a: swFmt(quotient),
+      w: `Divide to undo ×: ${swFmt(divisor * quotient)} ÷ ${divisor} = ${swFmt(quotient)}` };
   });
 
   // ---------- P4.WN.3.3 — word problems in one line ----------
@@ -167,7 +194,8 @@ function makeDrillItems(seed) {
     const [thing, container, containers] = swPick(rng, [["pencils", "box", "boxes"], ["marbles", "bag", "bags"], ["stamps", "album", "albums"], ["eggs", "tray", "trays"], ["buttons", "packet", "packets"]]);
     const each = swInt(rng, 12, 48);
     const count = swInt(rng, 104, 368);
-    return { q: `There are ${each} ${thing} in each ${container}. How many ${thing} are there in ${count} ${containers}?`, a: `${swFmt(each * count)} ${thing}` };
+    return { q: `There are ${each} ${thing} in each ${container}. How many ${thing} are there in ${count} ${containers}?`, a: `${swFmt(each * count)} ${thing}`,
+      w: multiplyWorking(count, each) };
   });
   // 17. one step: divide with a remainder — what does it mean?
   addItem(() => {
@@ -176,9 +204,11 @@ function makeDrillItems(seed) {
     const remainder = swInt(rng, 1, perBox - 1);
     const cakes = perBox * fullBoxes + remainder;
     if (swInt(rng, 0, 1) === 0) {
-      return { q: `${swFmt(cakes)} cupcakes are packed in boxes of ${perBox}. How many boxes are needed to pack all of them?`, a: `${fullBoxes + 1} boxes` };
+      return { q: `${swFmt(cakes)} cupcakes are packed in boxes of ${perBox}. How many boxes are needed to pack all of them?`, a: `${fullBoxes + 1} boxes`,
+        w: `${swFmt(cakes)} ÷ ${perBox} = ${fullBoxes} R ${remainder}. The ${remainder} left need 1 more box: ${fullBoxes} + 1 = ${fullBoxes + 1}` };
     }
-    return { q: `${swFmt(cakes)} cupcakes are packed in boxes of ${perBox}. How many boxes can be filled completely?`, a: `${fullBoxes} boxes` };
+    return { q: `${swFmt(cakes)} cupcakes are packed in boxes of ${perBox}. How many boxes can be filled completely?`, a: `${fullBoxes} boxes`,
+      w: `${swFmt(cakes)} ÷ ${perBox} = ${fullBoxes} R ${remainder}. Only full boxes count, so boxes = ${fullBoxes}` };
   });
   // 18. two steps: buy several things, find the change (whole dollars)
   addItem(() => {
@@ -186,7 +216,8 @@ function makeDrillItems(seed) {
     const price = swInt(rng, 13, 48);
     const howMany = swInt(rng, 3, 8);
     const note = price * howMany < 100 ? 100 : 500;
-    return { q: `${name} buys ${howMany} books at ${swMoney(price)} each. ${pronoun} pays with ${swMoney(note)}. How much change does ${pronoun.toLowerCase()} get?`, a: swMoney(note - price * howMany) };
+    return { q: `${name} buys ${howMany} books at ${swMoney(price)} each. ${pronoun} pays with ${swMoney(note)}. How much change does ${pronoun.toLowerCase()} get?`, a: swMoney(note - price * howMany),
+      w: `Cost: ${swMoney(price)} × ${howMany} = ${swMoney(price * howMany)}. Change: ${swMoney(note)} − ${swMoney(price * howMany)} = ${swMoney(note - price * howMany)}` };
   });
   // 19. two steps: put together, then share equally
   addItem(() => {
@@ -196,7 +227,8 @@ function makeDrillItems(seed) {
     const total = children * eachGets;
     const first = swInt(rng, Math.floor(total * 0.35), Math.floor(total * 0.6));
     const second = total - first;
-    return { q: `${name} has ${swFmt(first)} red beads and ${swFmt(second)} blue beads. ${name} shares all the beads equally among ${children} friends. How many beads does each friend get?`, a: `${swFmt(eachGets)} beads` };
+    return { q: `${name} has ${swFmt(first)} red beads and ${swFmt(second)} blue beads. ${name} shares all the beads equally among ${children} friends. How many beads does each friend get?`, a: `${swFmt(eachGets)} beads`,
+      w: `Total: ${swFmt(first)} + ${swFmt(second)} = ${swFmt(total)}. Each: ${swFmt(total)} ÷ ${children} = ${swFmt(eachGets)}` };
   });
   // 20. three steps: rows of chairs, some taken away, the rest shared
   addItem(() => {
@@ -209,6 +241,7 @@ function makeDrillItems(seed) {
     return {
       q: `A hall has ${rows} rows of ${chairsInRow} chairs. ${taken} chairs are broken and thrown away. The rest are shared equally among ${classrooms} classrooms. How many chairs does each classroom get?`,
       a: `${swFmt(rest / classrooms)} chairs`,
+      w: `${rows} × ${chairsInRow} = ${swFmt(rows * chairsInRow)}, ${swFmt(rows * chairsInRow)} − ${taken} = ${swFmt(rest)}, ${swFmt(rest)} ÷ ${classrooms} = ${swFmt(rest / classrooms)}`,
     };
   });
 

@@ -40,34 +40,34 @@ function makeDrillItems(seed) {
     questionsUsed.add(item.q);
     items.push(item);
   }
-  const sum = (question, answer) => ({ q: `${question} =`, a: swFmt(answer) });
+  const sum = (question, answer, working) => ({ q: `${question} =`, a: swFmt(answer), w: working || `${question} = ${swFmt(answer)}` });
 
   // ---------- P5.WN.2.1 — × and ÷ by 10, 100, 1000 ----------
   // 1. a 2- or 3-digit number × 10
   addItem(() => {
     const number = wholeNumberNotEndingInZero(rng, 12, 999);
-    return sum(`${swFmt(number)} × 10`, number * 10);
+    return sum(`${swFmt(number)} × 10`, number * 10, `× 10: each digit moves 1 place to the left, add one 0: ${swFmt(number)} × 10 = ${swFmt(number * 10)}`);
   });
   // 2. a 2- or 3-digit number × 100
   addItem(() => {
     const number = wholeNumberNotEndingInZero(rng, 12, 999);
-    return sum(`${swFmt(number)} × 100`, number * 100);
+    return sum(`${swFmt(number)} × 100`, number * 100, `× 100: each digit moves 2 places to the left, add two 0s: ${swFmt(number)} × 100 = ${swFmt(number * 100)}`);
   });
   // 3. a number × 1000
   addItem(() => {
     const number = wholeNumberNotEndingInZero(rng, 6, 480);
-    return sum(`${swFmt(number)} × 1000`, number * 1000);
+    return sum(`${swFmt(number)} × 1000`, number * 1000, `× 1000: each digit moves 3 places left, add three 0s: ${swFmt(number)} × 1000 = ${swFmt(number * 1000)}`);
   });
   // 4. ÷ 10 or ÷ 100 (the answer may itself end in a zero)
   addItem(() => {
     const divisor = swPick(rng, [10, 100]);
     const answer = wholeNumberNotEndingInZero(rng, 12, 999) * swPick(rng, [1, 1, 10]);
-    return sum(`${swFmt(answer * divisor)} ÷ ${divisor}`, answer);
+    return sum(`${swFmt(answer * divisor)} ÷ ${divisor}`, answer, `÷ ${divisor}: each digit moves ${divisor === 10 ? "1 place" : "2 places"} to the right: ${swFmt(answer * divisor)} ÷ ${divisor} = ${swFmt(answer)}`);
   });
   // 5. ÷ 1000
   addItem(() => {
     const answer = wholeNumberNotEndingInZero(rng, 12, 870) * swPick(rng, [1, 1, 10]);
-    return sum(`${swFmt(answer * 1000)} ÷ 1000`, answer);
+    return sum(`${swFmt(answer * 1000)} ÷ 1000`, answer, `÷ 1000: each digit moves 3 places to the right: ${swFmt(answer * 1000)} ÷ 1000 = ${swFmt(answer)}`);
   });
 
   // ---------- P5.WN.2.1 — multiples of 10, 100, 1000 ----------
@@ -75,31 +75,42 @@ function makeDrillItems(seed) {
   addItem(() => {
     const number = wholeNumberNotEndingInZero(rng, 12, 45);
     const multiple = swInt(rng, 2, 9) * 10;
-    return sum(`${number} × ${multiple}`, number * multiple);
+    return sum(`${number} × ${multiple}`, number * multiple, `${number} × ${multiple / 10} = ${number * multiple / 10}, then × 10: ${number * multiple / 10} × 10 = ${swFmt(number * multiple)}`);
   });
   // 7. a number × a multiple of 100 or 1000
   addItem(() => {
     const number = wholeNumberNotEndingInZero(rng, 7, 32);
-    const multiple = swInt(rng, 2, 9) * swPick(rng, [100, 1000]);
-    return sum(`${number} × ${swFmt(multiple)}`, number * multiple);
+    const digit = swInt(rng, 2, 9);
+    const place = swPick(rng, [100, 1000]);
+    const multiple = digit * place;
+    return sum(`${number} × ${swFmt(multiple)}`, number * multiple, `${number} × ${multiple / place} = ${number * multiple / place}, then × ${swFmt(place)}: ${number * multiple / place} × ${swFmt(place)} = ${swFmt(number * multiple)}`);
   });
   // 8. a multiple × a multiple (the basic fact may end in 0 — count the zeros with care)
   addItem(() => {
-    const first = swInt(rng, 2, 9) * swPick(rng, [10, 100]);
-    const second = swInt(rng, 2, 9) * swPick(rng, [10, 100, 1000]);
-    return sum(`${swFmt(first)} × ${swFmt(second)}`, first * second);
+    const firstDigit = swInt(rng, 2, 9);
+    const firstPlace = swPick(rng, [10, 100]);
+    const secondDigit = swInt(rng, 2, 9);
+    const secondPlace = swPick(rng, [10, 100, 1000]);
+    const first = firstDigit * firstPlace;
+    const second = secondDigit * secondPlace;
+    return sum(`${swFmt(first)} × ${swFmt(second)}`, first * second,
+      `${firstDigit} × ${secondDigit} = ${firstDigit * secondDigit}, then × ${swFmt(firstPlace * secondPlace)}: ${firstDigit * secondDigit} × ${swFmt(firstPlace * secondPlace)} = ${swFmt(first * second)}`);
   });
   // 9. ÷ a multiple of 10
   addItem(() => {
     const divisor = swInt(rng, 2, 9) * 10;
     const answer = swInt(rng, 12, 48);
-    return sum(`${swFmt(answer * divisor)} ÷ ${divisor}`, answer);
+    return sum(`${swFmt(answer * divisor)} ÷ ${divisor}`, answer,
+      `÷ 10 first, then ÷ ${divisor / 10}: ${swFmt(answer * divisor)} ÷ 10 = ${swFmt(answer * divisor / 10)}, ${swFmt(answer * divisor / 10)} ÷ ${divisor / 10} = ${answer}`);
   });
   // 10. ÷ a multiple of 100 or 1000
   addItem(() => {
-    const divisor = swInt(rng, 2, 9) * swPick(rng, [100, 1000]);
+    const divisorDigit = swInt(rng, 2, 9);
+    const divisorPlace = swPick(rng, [100, 1000]);
+    const divisor = divisorDigit * divisorPlace;
     const answer = swPick(rng, [swInt(rng, 6, 12), swInt(rng, 13, 36), swInt(rng, 2, 9) * 10]);
-    return sum(`${swFmt(answer * divisor)} ÷ ${swFmt(divisor)}`, answer);
+    return sum(`${swFmt(answer * divisor)} ÷ ${swFmt(divisor)}`, answer,
+      `÷ ${swFmt(divisorPlace)} first: ${swFmt(answer * divisor)} ÷ ${swFmt(divisorPlace)} = ${swFmt(answer * divisorDigit)}, then ${swFmt(answer * divisorDigit)} ÷ ${divisorDigit} = ${answer}`);
   });
 
   // ---------- P5.WN.2.2 — order of operations (no brackets) ----------
@@ -107,7 +118,7 @@ function makeDrillItems(seed) {
   addItem(() => {
     let a, b, c;
     do { a = swInt(rng, 12, 60); b = swInt(rng, 3, 9); c = swInt(rng, 4, 9); } while (!allDifferent([a, b, c]));
-    return sum(`${a} + ${b} × ${c}`, a + b * c);
+    return sum(`${a} + ${b} × ${c}`, a + b * c, `× before +: ${b} × ${c} = ${b * c}, then ${a} + ${b * c} = ${a + b * c}`);
   });
   // 12. a − b ÷ c
   addItem(() => {
@@ -115,18 +126,18 @@ function makeDrillItems(seed) {
     do {
       c = swInt(rng, 3, 9); quotient = swInt(rng, 3, 12); b = c * quotient; a = quotient + swInt(rng, 16, 60);
     } while (!allDifferent([a, b, c]) || a <= b);
-    return sum(`${a} − ${b} ÷ ${c}`, a - quotient);
+    return sum(`${a} − ${b} ÷ ${c}`, a - quotient, `÷ before −: ${b} ÷ ${c} = ${quotient}, then ${a} − ${quotient} = ${a - quotient}`);
   });
   // 13. same-level operations: left to right
   addItem(() => {
     if (swInt(rng, 0, 1) === 0) {
       let a, b, c;
       do { b = swInt(rng, 12, 30); a = b + swInt(rng, 8, 30); c = swInt(rng, 5, 25); } while (!allDifferent([a, b, c]));
-      return sum(`${a} − ${b} + ${c}`, a - b + c);
+      return sum(`${a} − ${b} + ${c}`, a - b + c, `Left to right: ${a} − ${b} = ${a - b}, then ${a - b} + ${c} = ${a - b + c}`);
     }
     let a, b, c, quotient;
     do { b = swInt(rng, 3, 9); quotient = swInt(rng, 3, 9); a = b * quotient; c = swInt(rng, 3, 9); } while (!allDifferent([a, b, c]));
-    return sum(`${a} ÷ ${b} × ${c}`, quotient * c);
+    return sum(`${a} ÷ ${b} × ${c}`, quotient * c, `Left to right: ${a} ÷ ${b} = ${quotient}, then ${quotient} × ${c} = ${quotient * c}`);
   });
   // 14. two × or ÷ parts joined by + or −
   addItem(() => {
@@ -135,8 +146,8 @@ function makeDrillItems(seed) {
       a = swInt(rng, 4, 9); b = swInt(rng, 6, 12); d = swInt(rng, 3, 9); quotient = swInt(rng, 2, 9); c = d * quotient;
     } while (!allDifferent([a, b, c, d]) || a * b <= quotient);
     return swInt(rng, 0, 1) === 0
-      ? sum(`${a} × ${b} − ${c} ÷ ${d}`, a * b - quotient)
-      : sum(`${a} × ${b} + ${c} ÷ ${d}`, a * b + quotient);
+      ? sum(`${a} × ${b} − ${c} ÷ ${d}`, a * b - quotient, `${a} × ${b} = ${a * b} and ${c} ÷ ${d} = ${quotient}, then ${a * b} − ${quotient} = ${a * b - quotient}`)
+      : sum(`${a} × ${b} + ${c} ÷ ${d}`, a * b + quotient, `${a} × ${b} = ${a * b} and ${c} ÷ ${d} = ${quotient}, then ${a * b} + ${quotient} = ${a * b + quotient}`);
   });
 
   // ---------- P5.WN.2.3 — brackets ----------
@@ -145,8 +156,8 @@ function makeDrillItems(seed) {
     let a, b, c;
     do { a = swInt(rng, 16, 40); b = swInt(rng, 5, 14); c = swInt(rng, 3, 9); } while (!allDifferent([a, b, c]));
     return swInt(rng, 0, 1) === 0
-      ? sum(`(${a} + ${b}) × ${c}`, (a + b) * c)
-      : sum(`(${a} − ${b}) × ${c}`, (a - b) * c);
+      ? sum(`(${a} + ${b}) × ${c}`, (a + b) * c, `Brackets first: ${a} + ${b} = ${a + b}, then ${a + b} × ${c} = ${(a + b) * c}`)
+      : sum(`(${a} − ${b}) × ${c}`, (a - b) * c, `Brackets first: ${a} − ${b} = ${a - b}, then ${a - b} × ${c} = ${(a - b) * c}`);
   });
   // 16. a ÷ (b − c)  or  a − (b + c)
   addItem(() => {
@@ -155,11 +166,11 @@ function makeDrillItems(seed) {
       do {
         divisor = swInt(rng, 3, 9); quotient = swInt(rng, 4, 12); a = divisor * quotient; c = swInt(rng, 2, 9); b = divisor + c;
       } while (!allDifferent([a, b, c]));
-      return sum(`${a} ÷ (${b} − ${c})`, quotient);
+      return sum(`${a} ÷ (${b} − ${c})`, quotient, `Brackets first: ${b} − ${c} = ${divisor}, then ${a} ÷ ${divisor} = ${quotient}`);
     }
     let a, b, c;
     do { b = swInt(rng, 8, 30); c = swInt(rng, 8, 30); a = b + c + swInt(rng, 5, 40); } while (!allDifferent([a, b, c]));
-    return sum(`${a} − (${b} + ${c})`, a - (b + c));
+    return sum(`${a} − (${b} + ${c})`, a - (b + c), `Brackets first: ${b} + ${c} = ${b + c}, then ${a} − ${b + c} = ${a - (b + c)}`);
   });
   // 17. a + (b − c) × d
   addItem(() => {
@@ -167,7 +178,7 @@ function makeDrillItems(seed) {
     do {
       a = swInt(rng, 10, 50); c = swInt(rng, 3, 12); difference = swInt(rng, 2, 9); b = c + difference; d = swInt(rng, 3, 9);
     } while (!allDifferent([a, b, c, d]));
-    return sum(`${a} + (${b} − ${c}) × ${d}`, a + difference * d);
+    return sum(`${a} + (${b} − ${c}) × ${d}`, a + difference * d, `(${b} − ${c}) = ${difference}, ${difference} × ${d} = ${difference * d}, then ${a} + ${difference * d} = ${a + difference * d}`);
   });
   // 18. (a + b) × (c − d)  or  a × (b + c) − d
   addItem(() => {
@@ -176,11 +187,11 @@ function makeDrillItems(seed) {
       do {
         a = swInt(rng, 3, 9); b = swInt(rng, 3, 9); d = swInt(rng, 2, 9); difference = swInt(rng, 2, 9); c = d + difference;
       } while (!allDifferent([a, b, c, d]));
-      return sum(`(${a} + ${b}) × (${c} − ${d})`, (a + b) * difference);
+      return sum(`(${a} + ${b}) × (${c} − ${d})`, (a + b) * difference, `Brackets first: ${a} + ${b} = ${a + b} and ${c} − ${d} = ${difference}, then ${a + b} × ${difference} = ${(a + b) * difference}`);
     }
     let a, b, c, d;
     do { a = swInt(rng, 3, 9); b = swInt(rng, 4, 12); c = swInt(rng, 3, 9); d = swInt(rng, 5, 20); } while (!allDifferent([a, b, c, d]));
-    return sum(`${a} × (${b} + ${c}) − ${d}`, a * (b + c) - d);
+    return sum(`${a} × (${b} + ${c}) − ${d}`, a * (b + c) - d, `${b} + ${c} = ${b + c}, ${a} × ${b + c} = ${a * (b + c)}, then ${a * (b + c)} − ${d} = ${a * (b + c) - d}`);
   });
 
   // ---------- P5.WN.2.4 — word problems in one line ----------
@@ -190,11 +201,11 @@ function makeDrillItems(seed) {
     if (swInt(rng, 0, 1) === 0) {
       const inEachBox = swInt(rng, 2, 9) * 10;
       const boxes = swInt(rng, 2, 9) * 100;
-      return { q: `A box has ${inEachBox} ${thing}. How many ${thing} are in ${boxes} boxes?`, a: `${swFmt(inEachBox * boxes)} ${thing}` };
+      return { q: `A box has ${inEachBox} ${thing}. How many ${thing} are in ${boxes} boxes?`, a: `${swFmt(inEachBox * boxes)} ${thing}`, w: `${inEachBox} × ${boxes}: ${inEachBox / 10} × ${boxes / 100} = ${inEachBox * boxes / 1000}, then × 1000 = ${swFmt(inEachBox * boxes)}` };
     }
     const inEachBox = swInt(rng, 2, 9) * 10;
     const boxes = swPick(rng, [swInt(rng, 12, 36), swInt(rng, 2, 9) * 10]);
-    return { q: `${swFmt(inEachBox * boxes)} ${thing} are packed equally into boxes of ${inEachBox}. How many boxes are there?`, a: `${boxes} boxes` };
+    return { q: `${swFmt(inEachBox * boxes)} ${thing} are packed equally into boxes of ${inEachBox}. How many boxes are there?`, a: `${boxes} boxes`, w: `${swFmt(inEachBox * boxes)} ÷ ${inEachBox} = ${boxes}` };
   });
   // 20. two steps: multiply first, then subtract (or add)
   addItem(() => {
@@ -204,10 +215,10 @@ function makeDrillItems(seed) {
     if (swInt(rng, 0, 1) === 0) {
       const leftOver = swInt(rng, 4, 28);
       const moneyAtFirst = price * howMany + leftOver;
-      return { q: `${name} has ${swMoney(moneyAtFirst)}. ${pronoun} buys ${howMany} books at ${swMoney(price)} each. How much is left?`, a: swMoney(leftOver) };
+      return { q: `${name} has ${swMoney(moneyAtFirst)}. ${pronoun} buys ${howMany} books at ${swMoney(price)} each. How much is left?`, a: swMoney(leftOver), w: `Books: ${howMany} × ${swMoney(price)} = ${swMoney(price * howMany)}. Left: ${swMoney(moneyAtFirst)} − ${swMoney(price * howMany)} = ${swMoney(leftOver)}` };
     }
     const bagPrice = swInt(rng, 15, 45);
-    return { q: `${name} buys ${howMany} books at ${swMoney(price)} each and a bag at ${swMoney(bagPrice)}. How much does ${pronoun.toLowerCase()} spend altogether?`, a: swMoney(price * howMany + bagPrice) };
+    return { q: `${name} buys ${howMany} books at ${swMoney(price)} each and a bag at ${swMoney(bagPrice)}. How much does ${pronoun.toLowerCase()} spend altogether?`, a: swMoney(price * howMany + bagPrice), w: `Books: ${howMany} × ${swMoney(price)} = ${swMoney(price * howMany)}. Total: ${swMoney(price * howMany)} + ${swMoney(bagPrice)} = ${swMoney(price * howMany + bagPrice)}` };
   });
 
   return items;

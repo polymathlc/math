@@ -52,6 +52,28 @@ function notEndingInZero(rng, lowest, highest) {
 
 const PLACE_NAMES = { 0: "the nearest whole number", 1: "1 decimal place", 2: "2 decimal places" };
 
+// "Line up the points: 4.60 + 2.38 = 6.98" — both written to 2 places when one has 2.
+function lineUpWorking(first, sign, second, answer) {
+  const places = first % 10 || second % 10 ? 2 : 1;
+  const show = (value) => fixedPlaces(places === 2 ? value : value / 10, places);
+  return `Line up the decimal points: ${show(first)} ${sign} ${show(second)} = ${formatHundredths(answer)}`;
+}
+
+// "12.45 × 3 = 12 × 3 + 0.45 × 3 = 36 + 1.35 = 37.35" — wholes and the decimal part.
+function multiplyWorking(decimal, multiplier) {
+  const whole = Math.floor(decimal / 100), part = decimal % 100;
+  return `${formatHundredths(decimal)} × ${multiplier} = ${whole} × ${multiplier} + ${formatHundredths(part)} × ${multiplier} = ${swFmt(whole * multiplier)} + ${formatHundredths(part * multiplier)} = ${formatHundredths(decimal * multiplier)}`;
+}
+
+// A quotient worked to one more place than asked, then rounded.
+function roundingWorking(dividend, divisor, places) {
+  const scale = 10 ** (places + 1);
+  const worked = Math.floor(dividend * scale / (100 * divisor));
+  const exact = (dividend * scale) % (100 * divisor) === 0;
+  const digit = worked % 10;
+  return `${formatHundredths(dividend)} ÷ ${divisor} = ${fixedPlaces(worked, places + 1)}${exact ? "" : "…"} Next digit ${digit}: ${digit >= 5 ? "round up" : "round down"}. Rounded = ${fixedPlaces(roundedQuotient(dividend * 10 ** places, divisor * 100), places)}`;
+}
+
 function makeDrillItems(seed) {
   const rng = swRng(seed);
   const items = [];
@@ -64,7 +86,7 @@ function makeDrillItems(seed) {
     questionsUsed.add(item.q);
     items.push(item);
   }
-  const sum = (question, answerHundredths) => ({ q: `${question} =`, a: formatHundredths(answerHundredths) });
+  const sum = (question, answerHundredths, working) => ({ q: `${question} =`, a: formatHundredths(answerHundredths), w: working });
 
   // ---------- P4.DEC.2.1 — addition (line up the decimal points) ----------
   // 1. tenths + tenths, renaming 10 tenths as 1 one   (3.7 + 2.5 = 6.2)
@@ -72,33 +94,35 @@ function makeDrillItems(seed) {
     let first = notEndingInZero(rng, 11, 89);
     let second = notEndingInZero(rng, 11, 69);
     while ((first % 10) + (second % 10) < 10) { first = notEndingInZero(rng, 11, 89); second = notEndingInZero(rng, 11, 69); }
-    return sum(`${formatHundredths(first * 10)} + ${formatHundredths(second * 10)}`, (first + second) * 10);
+    return sum(`${formatHundredths(first * 10)} + ${formatHundredths(second * 10)}`, (first + second) * 10,
+      `${first % 10} tenths + ${second % 10} tenths = ${(first % 10) + (second % 10)} tenths, so rename 10 tenths as 1 one: answer = ${formatHundredths((first + second) * 10)}`);
   });
   // 2. hundredths + hundredths, renaming 10 hundredths as 1 tenth   (4.68 + 2.57)
   addItem(() => {
     let first = notEndingInZero(rng, 105, 795);
     let second = notEndingInZero(rng, 105, 595);
     while ((first % 10) + (second % 10) < 10) { first = notEndingInZero(rng, 105, 795); second = notEndingInZero(rng, 105, 595); }
-    return sum(`${formatHundredths(first)} + ${formatHundredths(second)}`, first + second);
+    return sum(`${formatHundredths(first)} + ${formatHundredths(second)}`, first + second,
+      `${first % 10} hundredths + ${second % 10} hundredths = ${(first % 10) + (second % 10)} hundredths, so rename 10 hundredths as 1 tenth: answer = ${formatHundredths(first + second)}`);
   });
   // 3. a 1-place decimal + a 2-place decimal   (4.6 + 2.38: write 4.60)
   addItem(() => {
     const tenths = notEndingInZero(rng, 12, 98) * 10;
     const hundredths = notEndingInZero(rng, 105, 895);
     return swInt(rng, 0, 1) === 0
-      ? sum(`${formatHundredths(tenths)} + ${formatHundredths(hundredths)}`, tenths + hundredths)
-      : sum(`${formatHundredths(hundredths)} + ${formatHundredths(tenths)}`, tenths + hundredths);
+      ? sum(`${formatHundredths(tenths)} + ${formatHundredths(hundredths)}`, tenths + hundredths, `Write ${formatHundredths(tenths)} as ${fixedPlaces(tenths, 2)}. ${lineUpWorking(tenths, "+", hundredths, tenths + hundredths)}`)
+      : sum(`${formatHundredths(hundredths)} + ${formatHundredths(tenths)}`, tenths + hundredths, `Write ${formatHundredths(tenths)} as ${fixedPlaces(tenths, 2)}. ${lineUpWorking(hundredths, "+", tenths, tenths + hundredths)}`);
   });
   // 4. two decimals that make a whole number, or a whole number + a decimal
   addItem(() => {
     if (swInt(rng, 0, 1) === 0) {
       const target = swInt(rng, 3, 12) * 100;
       const first = notEndingInZero(rng, 105, target - 105);
-      return sum(`${formatHundredths(first)} + ${formatHundredths(target - first)}`, target);
+      return sum(`${formatHundredths(first)} + ${formatHundredths(target - first)}`, target, lineUpWorking(first, "+", target - first, target));
     }
     const whole = swInt(rng, 2, 19) * 100;
     const decimal = notEndingInZero(rng, 105, 995);
-    return sum(`${formatHundredths(whole)} + ${formatHundredths(decimal)}`, whole + decimal);
+    return sum(`${formatHundredths(whole)} + ${formatHundredths(decimal)}`, whole + decimal, `Write ${formatHundredths(whole)} as ${fixedPlaces(whole, 2)}: ${fixedPlaces(whole, 2)} + ${formatHundredths(decimal)} = ${formatHundredths(whole + decimal)}`);
   });
 
   // ---------- P4.DEC.2.1 — subtraction (rename when there are not enough) ----------
@@ -108,7 +132,8 @@ function makeDrillItems(seed) {
     let second = notEndingInZero(rng, 11, first - 11);
     let guard = 0;
     while ((first % 10) >= (second % 10) && guard++ < 50) { first = notEndingInZero(rng, 31, 99); second = notEndingInZero(rng, 11, first - 11); }
-    return sum(`${formatHundredths(first * 10)} − ${formatHundredths(second * 10)}`, (first - second) * 10);
+    return sum(`${formatHundredths(first * 10)} − ${formatHundredths(second * 10)}`, (first - second) * 10,
+      (first % 10) < (second % 10) ? `${first % 10} tenth${first % 10 === 1 ? "" : "s"} is not enough to take ${second % 10}, so rename 1 one as 10 tenths: answer = ${formatHundredths((first - second) * 10)}` : lineUpWorking(first * 10, "−", second * 10, (first - second) * 10));
   });
   // 6. hundredths − hundredths with renaming   (8.42 − 3.67)
   addItem(() => {
@@ -116,19 +141,20 @@ function makeDrillItems(seed) {
     let second = notEndingInZero(rng, 105, first - 105);
     let guard = 0;
     while ((first % 10) >= (second % 10) && guard++ < 50) { first = notEndingInZero(rng, 405, 995); second = notEndingInZero(rng, 105, first - 105); }
-    return sum(`${formatHundredths(first)} − ${formatHundredths(second)}`, first - second);
+    return sum(`${formatHundredths(first)} − ${formatHundredths(second)}`, first - second,
+      (first % 10) < (second % 10) ? `${first % 10} hundredth${first % 10 === 1 ? "" : "s"} is not enough to take ${second % 10}, so rename 1 tenth as 10 hundredths: answer = ${formatHundredths(first - second)}` : lineUpWorking(first, "−", second, first - second));
   });
   // 7. a whole number − a 2-place decimal   (5 − 2.36: write 5.00)
   addItem(() => {
     const whole = swInt(rng, 3, 20) * 100;
     const decimal = notEndingInZero(rng, 105, whole - 15);
-    return sum(`${formatHundredths(whole)} − ${formatHundredths(decimal)}`, whole - decimal);
+    return sum(`${formatHundredths(whole)} − ${formatHundredths(decimal)}`, whole - decimal, `Write ${formatHundredths(whole)} as ${fixedPlaces(whole, 2)}: ${fixedPlaces(whole, 2)} − ${formatHundredths(decimal)} = ${formatHundredths(whole - decimal)}`);
   });
   // 8. a 1-place decimal − a 2-place decimal   (6.4 − 1.75: write 6.40)
   addItem(() => {
     const first = notEndingInZero(rng, 31, 129) * 10;
     const second = notEndingInZero(rng, 105, first - 15);
-    return sum(`${formatHundredths(first)} − ${formatHundredths(second)}`, first - second);
+    return sum(`${formatHundredths(first)} − ${formatHundredths(second)}`, first - second, `Write ${formatHundredths(first)} as ${fixedPlaces(first, 2)}: ${fixedPlaces(first, 2)} − ${formatHundredths(second)} = ${formatHundredths(first - second)}`);
   });
 
   // ---------- P4.DEC.3.1 — multiplying by a 1-digit whole number ----------
@@ -136,25 +162,26 @@ function makeDrillItems(seed) {
   addItem(() => {
     const decimal = notEndingInZero(rng, 12, 89) * 10;
     const multiplier = swInt(rng, 3, 9);
-    return sum(`${formatHundredths(decimal)} × ${multiplier}`, decimal * multiplier);
+    return sum(`${formatHundredths(decimal)} × ${multiplier}`, decimal * multiplier, multiplyWorking(decimal, multiplier));
   });
   // 10. hundredths × 1 digit   (1.36 × 5 = 6.8)
   addItem(() => {
     const decimal = notEndingInZero(rng, 105, 495);
     const multiplier = swInt(rng, 2, 9);
-    return sum(`${formatHundredths(decimal)} × ${multiplier}`, decimal * multiplier);
+    return sum(`${formatHundredths(decimal)} × ${multiplier}`, decimal * multiplier, multiplyWorking(decimal, multiplier));
   });
   // 11. a bigger decimal × 1 digit, with carrying in every place   (12.45 × 3)
   addItem(() => {
     const decimal = notEndingInZero(rng, 1005, 2995);
     const multiplier = swInt(rng, 3, 8);
-    return sum(`${formatHundredths(decimal)} × ${multiplier}`, decimal * multiplier);
+    return sum(`${formatHundredths(decimal)} × ${multiplier}`, decimal * multiplier, multiplyWorking(decimal, multiplier));
   });
   // 12. money × 1 digit   ($3.85 × 6 = $23.10)
   addItem(() => {
     const cents = swPick(rng, [65, 85, 95, 125, 135, 145, 175, 215, 245, 285, 315, 385, 405, 465]);
     const multiplier = swInt(rng, 3, 9);
-    return { q: `${swMoney(cents / 100)} × ${multiplier} =`, a: swMoney(cents * multiplier / 100) };
+    return { q: `${swMoney(cents / 100)} × ${multiplier} =`, a: swMoney(cents * multiplier / 100),
+      w: `${swMoney(cents / 100)} is ${cents} cents: ${cents} × ${multiplier} = ${cents * multiplier} cents = ${swMoney(cents * multiplier / 100)}` };
   });
 
   // ---------- P4.DEC.3.1 — dividing by a 1-digit whole number ----------
@@ -163,21 +190,24 @@ function makeDrillItems(seed) {
   addItem(() => {
     const answer = notEndingInZero(rng, 11, 49) * 10;
     const divisor = swInt(rng, 2, 9);
-    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer);
+    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer,
+      `${formatHundredths(answer * divisor)} is ${answer * divisor / 10} tenths: ${answer * divisor / 10} ÷ ${divisor} = ${answer / 10} tenths = ${formatHundredths(answer)}`);
   });
   // 14. 2-place decimal ÷ 1 digit   (8.52 ÷ 4 = 2.13)
   addItem(() => {
     const divisor = swInt(rng, 3, 9);
     let answer = notEndingInZero(rng, 105, 395);
     while ((answer * divisor) % 10 === 0) answer = notEndingInZero(rng, 105, 395);
-    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer);
+    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer,
+      `${formatHundredths(answer * divisor)} is ${answer * divisor} hundredths: ${answer * divisor} ÷ ${divisor} = ${answer} hundredths = ${formatHundredths(answer)}`);
   });
   // 15. the quotient is less than 1   (2.45 ÷ 7 = 0.35)
   addItem(() => {
     const divisor = swInt(rng, 3, 9);
     let answer = notEndingInZero(rng, 12, 98);
     while ((answer * divisor) % 10 === 0 || answer * divisor < 100) answer = notEndingInZero(rng, 12, 98);
-    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer);
+    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer,
+      `${formatHundredths(answer * divisor)} is ${answer * divisor} hundredths: ${answer * divisor} ÷ ${divisor} = ${answer} hundredths = ${formatHundredths(answer)}`);
   });
   // 16. write a 0 at the end to keep dividing   (4.7 ÷ 2 = 2.35)
   addItem(() => {
@@ -188,7 +218,8 @@ function makeDrillItems(seed) {
     } else {
       answer = swInt(rng, 11, 79) * 10 + 5;
     }
-    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer);
+    return sum(`${formatHundredths(answer * divisor)} ÷ ${divisor}`, answer,
+      `Write ${formatHundredths(answer * divisor)} as ${fixedPlaces(answer * divisor, 2)}: ${answer * divisor} hundredths ÷ ${divisor} = ${answer} hundredths = ${formatHundredths(answer)}`);
   });
 
   // ---------- P4.DEC.3.3 — rounding off an answer ----------
@@ -203,6 +234,7 @@ function makeDrillItems(seed) {
     return {
       q: `${formatHundredths(dividend)} ÷ ${divisor}, rounded to ${PLACE_NAMES[places]} =`,
       a: fixedPlaces(rounded, places),
+      w: roundingWorking(dividend, divisor, places),
     };
   });
   // 18. divide, then round to 2 decimal places (work out 3 places first)
@@ -214,6 +246,7 @@ function makeDrillItems(seed) {
     return {
       q: `${formatHundredths(dividend)} ÷ ${divisor}, rounded to 2 decimal places =`,
       a: fixedPlaces(rounded, 2),
+      w: roundingWorking(dividend, divisor, 2),
     };
   });
 
@@ -230,6 +263,7 @@ function makeDrillItems(seed) {
     return {
       q: `${name} bought ${count} ${thing[1]} at ${swMoney(priceCents / 100)} each. ${pronoun[0]} paid with a ${swMoney(noteCents / 100)} note. How much change did ${pronoun[1]} get?`,
       a: swMoney((noteCents - costCents) / 100),
+      w: `Cost: ${swMoney(priceCents / 100)} × ${count} = ${swMoney(costCents / 100)}. Change: ${swMoney(noteCents / 100)} − ${swMoney(costCents / 100)} = ${swMoney((noteCents - costCents) / 100)}`,
     };
   });
   // 20. take some away, then share the rest equally
@@ -243,6 +277,7 @@ function makeDrillItems(seed) {
       return {
         q: `A ribbon is ${formatHundredths(totalLength)} m long. Jia Hui cuts off ${formatHundredths(takenAway)} m. She cuts the rest into ${parts} equal pieces. How long is each piece?`,
         a: `${formatHundredths(piece)} m`,
+        w: `Left: ${formatHundredths(totalLength)} − ${formatHundredths(takenAway)} = ${formatHundredths(piece * parts)} m. Each: ${formatHundredths(piece * parts)} ÷ ${parts} = ${formatHundredths(piece)} m`,
       };
     }
     piece = notEndingInZero(rng, 105, 245);
@@ -250,6 +285,7 @@ function makeDrillItems(seed) {
     return {
       q: `A pail holds ${formatHundredths(totalVolume)} ℓ of water. Mr Goh pours out ${formatHundredths(takenAway)} ℓ. He shares the rest equally among ${parts} bottles. How much water is in each bottle?`,
       a: `${formatHundredths(piece)} ℓ`,
+      w: `Left: ${formatHundredths(totalVolume)} − ${formatHundredths(takenAway)} = ${formatHundredths(piece * parts)} ℓ. Each: ${formatHundredths(piece * parts)} ÷ ${parts} = ${formatHundredths(piece)} ℓ`,
     };
   });
 

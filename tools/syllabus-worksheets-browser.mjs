@@ -152,7 +152,8 @@ await scenario('👁️ Preview prints cover → notes + QR → drill → sums e
   assert.ok(at('Drill answers') > at('🔑 Answer key'), 'then the drill answers');
   assert.match(html, /class="sw-qr"><svg/, 'the notes carry the app QR');
   assert.ok(html.includes(META.app.replace(/\.html$/, '')), 'the short app address is printed');
-  assert.equal((html.match(/class="sw-dq"/g) || []).length, 20, '20 drill items');
+  assert.equal((html.match(/class="sw-wq"/g) || []).length, 20, "20 drill items, each with working space");
+  assert.equal(html.includes("class=\"sw-dqr\""), html.includes("class=\"sw-qrcard\""), "the drill-app QR card prints when the notes QR does");
   const chunks = await popup.$$eval('.ws-chunk', els => els.length);
   assert.equal(chunks, 5, 'five sums: two from the bank, three built-ins');
   assert.ok(!/Built-in 4|sw27_p5_\d\d_q4/.test(await popup.$$eval('.ws-ak-q', els => els.map(e => e.textContent).join('|'))), 'the unticked one is gone');
@@ -173,7 +174,7 @@ await scenario('🖨️ Print whole term: one document, topic by topic, numbered
   const notes = (html.match(/<section class="ws-page sw-notes(?! sw-notes-2)[^"]*">/g) || []).length;
   const ready = await page.$$eval('.swp-term', (els, t) => els[t - 1].querySelectorAll('.swp-st.ok').length, META.term);
   assert.equal(notes, ready, 'one notes page per ready topic of the term');
-  assert.ok(html.includes(`>${META.n}.1</`) || html.includes(`${META.n}.1.`), 'questions are numbered <topic>.<n>');
+  assert.ok(html.includes(`>${META.pos || META.n}.1</`) || html.includes(`${META.pos || META.n}.1.`), 'questions are numbered <topic>.<n>');
   assert.ok((html.match(/Drill answers/g) || []).length >= ready, 'every topic has its drill answers');
   await popup.close();
 });

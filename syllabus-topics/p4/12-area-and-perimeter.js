@@ -48,12 +48,12 @@ function makeDrillItems(seed) {
   // 1. area of a rectangle
   addItem(() => {
     const { length, breadth } = freshRectangle(rng, [5, 12], [2, 9]);
-    return { q: `A rectangle is ${length} cm long and ${breadth} cm wide. Area = ?`, a: `${length * breadth} cm²` };
+    return { q: `A rectangle is ${length} cm long and ${breadth} cm wide. Area = ?`, a: `${length * breadth} cm²`, w: `Area = length × breadth = ${length} × ${breadth} = ${length * breadth} cm²` };
   });
   // 2. perimeter of a rectangle
   addItem(() => {
     const { length, breadth } = freshRectangle(rng, [8, 25], [3, 15]);
-    return { q: `A rectangle is ${length} m long and ${breadth} m wide. Perimeter = ?`, a: `${2 * (length + breadth)} m` };
+    return { q: `A rectangle is ${length} m long and ${breadth} m wide. Perimeter = ?`, a: `${2 * (length + breadth)} m`, w: `Perimeter = 2 × (${length} + ${breadth}) = 2 × ${length + breadth} = ${2 * (length + breadth)} m` };
   });
 
   // ---------- P4.AV.1.1 — a missing side of a rectangle ----------
@@ -61,34 +61,35 @@ function makeDrillItems(seed) {
   addItem(() => {
     const length = swInt(rng, 5, 9);
     const breadth = swInt(rng, 2, length - 1);
-    return { q: `A rectangle has an area of ${length * breadth} cm². Its length is ${length} cm. Breadth = ?`, a: `${breadth} cm` };
+    return { q: `A rectangle has an area of ${length * breadth} cm². Its length is ${length} cm. Breadth = ?`, a: `${breadth} cm`, w: `Breadth = area ÷ length = ${length * breadth} ÷ ${length} = ${breadth} cm` };
   });
   // 4. length from area (given the breadth, m)
   addItem(() => {
     const breadth = swInt(rng, 3, 8);
     const length = swInt(rng, breadth + 2, 12);
-    return { q: `A rectangle has an area of ${length * breadth} m². Its breadth is ${breadth} m. Length = ?`, a: `${length} m` };
+    return { q: `A rectangle has an area of ${length * breadth} m². Its breadth is ${breadth} m. Length = ?`, a: `${length} m`, w: `Length = area ÷ breadth = ${length * breadth} ÷ ${breadth} = ${length} m` };
   });
   // 5. a longer side from a bigger area (2-digit answer, 1-digit divisor)
   addItem(() => {
     const breadth = swInt(rng, 4, 9);
     const length = swInt(rng, 13, 32);
-    return { q: `A rectangular mat has an area of ${swFmt(length * breadth)} cm². Its breadth is ${breadth} cm. Find its length.`, a: `${length} cm` };
+    return { q: `A rectangular mat has an area of ${swFmt(length * breadth)} cm². Its breadth is ${breadth} cm. Find its length.`, a: `${length} cm`, w: `Length = area ÷ breadth = ${swFmt(length * breadth)} ÷ ${breadth} = ${length} cm` };
   });
   // 6. half the perimeter
   addItem(() => {
     const { length, breadth } = freshRectangle(rng, [7, 20], [3, 12]);
-    return { q: `A rectangle has a perimeter of ${2 * (length + breadth)} cm. Length + breadth = ?`, a: `${length + breadth} cm` };
+    return { q: `A rectangle has a perimeter of ${2 * (length + breadth)} cm. Length + breadth = ?`, a: `${length + breadth} cm`, w: `Length + breadth is half the perimeter: ${2 * (length + breadth)} ÷ 2 = ${length + breadth} cm` };
   });
   // 7. length from perimeter (cm)
   addItem(() => {
     const { length, breadth } = freshRectangle(rng, [8, 18], [3, 9]);
-    return { q: `A rectangle has a perimeter of ${2 * (length + breadth)} cm. Its breadth is ${breadth} cm. Length = ?`, a: `${length} cm` };
+    return { q: `A rectangle has a perimeter of ${2 * (length + breadth)} cm. Its breadth is ${breadth} cm. Length = ?`, a: `${length} cm`,
+      w: `${2 * (length + breadth)} ÷ 2 = ${length + breadth}, so length = ${length + breadth} − ${breadth} = ${length} cm` };
   });
   // 8. breadth from perimeter (bigger numbers, m)
   addItem(() => {
     const { length, breadth } = freshRectangle(rng, [21, 45], [9, 20]);
-    return { q: `A rectangular field has a perimeter of ${2 * (length + breadth)} m. Its length is ${length} m. Breadth = ?`, a: `${breadth} m` };
+    return { q: `A rectangular field has a perimeter of ${2 * (length + breadth)} m. Its length is ${length} m. Breadth = ?`, a: `${breadth} m`, w: `${2 * (length + breadth)} ÷ 2 = ${length + breadth}, so breadth = ${length + breadth} − ${length} = ${breadth} m` };
   });
 
   // ---------- P4.AV.1.2 — the side of a square ----------
@@ -102,32 +103,32 @@ function makeDrillItems(seed) {
   // 9. side from area (cm)
   addItem(() => {
     const side = freshSide(3, 9);
-    return { q: `A square has an area of ${side * side} cm². Length of one side = ?`, a: `${side} cm` };
+    return { q: `A square has an area of ${side * side} cm². Length of one side = ?`, a: `${side} cm`, w: `Which number times itself is ${side * side}? ${side} × ${side} = ${side * side}, so side = ${side} cm` };
   });
   // 10. side from area (m, up to 12 × 12)
   addItem(() => {
     const side = freshSide(6, 12);
-    return { q: `A square garden has an area of ${side * side} m². Length of one side = ?`, a: `${side} m` };
+    return { q: `A square garden has an area of ${side * side} m². Length of one side = ?`, a: `${side} m`, w: `Which number times itself is ${side * side}? ${side} × ${side} = ${side * side}, so side = ${side} m` };
   });
   // 11. side from perimeter (cm)
   addItem(() => {
     const side = freshSide(5, 15);
-    return { q: `A square has a perimeter of ${4 * side} cm. Length of one side = ?`, a: `${side} cm` };
+    return { q: `A square has a perimeter of ${4 * side} cm. Length of one side = ?`, a: `${side} cm`, w: `4 equal sides: ${4 * side} ÷ 4 = ${side} cm` };
   });
   // 12. side from perimeter (bigger, m)
   addItem(() => {
     const side = freshSide(16, 45);
-    return { q: `A square field has a perimeter of ${4 * side} m. Length of one side = ?`, a: `${side} m` };
+    return { q: `A square field has a perimeter of ${4 * side} m. Length of one side = ?`, a: `${side} m`, w: `4 equal sides: ${4 * side} ÷ 4 = ${side} m` };
   });
   // 13. area of a square from its perimeter
   addItem(() => {
     const side = freshSide(3, 12);
-    return { q: `A square has a perimeter of ${4 * side} cm. Area = ?`, a: `${side * side} cm²` };
+    return { q: `A square has a perimeter of ${4 * side} cm. Area = ?`, a: `${side * side} cm²`, w: `Side = ${4 * side} ÷ 4 = ${side} cm. Area = ${side} × ${side} = ${side * side} cm²` };
   });
   // 14. perimeter of a square from its area
   addItem(() => {
     const side = freshSide(3, 12);
-    return { q: `A square has an area of ${side * side} cm². Perimeter = ?`, a: `${4 * side} cm` };
+    return { q: `A square has an area of ${side * side} cm². Perimeter = ?`, a: `${4 * side} cm`, w: `${side} × ${side} = ${side * side}, so side = ${side} cm. Perimeter = 4 × ${side} = ${4 * side} cm` };
   });
 
   // ---------- Two steps: area ↔ perimeter of a rectangle ----------
@@ -135,12 +136,14 @@ function makeDrillItems(seed) {
   addItem(() => {
     const breadth = swInt(rng, 3, 9);
     const length = swInt(rng, breadth + 2, 16);
-    return { q: `A rectangle has an area of ${length * breadth} cm² and a breadth of ${breadth} cm. Perimeter = ?`, a: `${2 * (length + breadth)} cm` };
+    return { q: `A rectangle has an area of ${length * breadth} cm² and a breadth of ${breadth} cm. Perimeter = ?`, a: `${2 * (length + breadth)} cm`,
+      w: `Length = ${length * breadth} ÷ ${breadth} = ${length} cm. Perimeter = 2 × (${length} + ${breadth}) = ${2 * (length + breadth)} cm` };
   });
   // 16. area from perimeter and one side
   addItem(() => {
     const { length, breadth } = freshRectangle(rng, [7, 15], [3, 9]);
-    return { q: `A rectangle has a perimeter of ${2 * (length + breadth)} m and a length of ${length} m. Area = ?`, a: `${length * breadth} m²` };
+    return { q: `A rectangle has a perimeter of ${2 * (length + breadth)} m and a length of ${length} m. Area = ?`, a: `${length * breadth} m²`,
+      w: `Breadth = ${2 * (length + breadth)} ÷ 2 − ${length} = ${breadth} m. Area = ${length} × ${breadth} = ${length * breadth} m²` };
   });
 
   // ---------- P4.AV.1.3 — composite figures ----------
@@ -154,6 +157,7 @@ function makeDrillItems(seed) {
     return {
       q: `A figure is made up of a ${first.length} cm by ${first.breadth} cm rectangle joined to a ${second.length} cm by ${second.breadth} cm rectangle. Total area = ?`,
       a: `${first.length * first.breadth + second.length * second.breadth} cm²`,
+      w: `${first.length} × ${first.breadth} + ${second.length} × ${second.breadth} = ${first.length * first.breadth} + ${second.length * second.breadth} = ${first.length * first.breadth + second.length * second.breadth} cm²`,
     };
   });
   // 18. a square cut from a corner: subtract the area
@@ -163,6 +167,7 @@ function makeDrillItems(seed) {
     return {
       q: `A square of side ${cutSide} cm is cut from one corner of a ${length} cm by ${breadth} cm rectangle. Area left = ?`,
       a: `${length * breadth - cutSide * cutSide} cm²`,
+      w: `${length} × ${breadth} − ${cutSide} × ${cutSide} = ${length * breadth} − ${cutSide * cutSide} = ${length * breadth - cutSide * cutSide} cm²`,
     };
   });
   // 19. a rectangle cut from a corner: the perimeter does not change
@@ -173,6 +178,7 @@ function makeDrillItems(seed) {
     return {
       q: `A ${cutLength} cm by ${cutBreadth} cm rectangle is cut from one corner of a ${length} cm by ${breadth} cm rectangle. Perimeter of the L-shaped figure left = ?`,
       a: `${2 * (length + breadth)} cm`,
+      w: `The cut edges just move inwards, so the perimeter is unchanged: 2 × (${length} + ${breadth}) = ${2 * (length + breadth)} cm`,
     };
   });
   // 20. the hardest: squares joined together
@@ -185,6 +191,7 @@ function makeDrillItems(seed) {
       return {
         q: `${count} equal squares are joined in a row to make a rectangle with a perimeter of ${perimeter} cm. Length of one side of a square = ?`,
         a: `${side} cm`,
+        w: `The rectangle is ${count} sides by 1 side; its perimeter is ${2 * count + 2} sides. ${perimeter} ÷ ${2 * count + 2} = ${side} cm`,
       };
     }
     // A big square and a small square side by side, bottoms in line:
@@ -194,6 +201,7 @@ function makeDrillItems(seed) {
     return {
       q: `A square of side ${small} cm is placed against one side of a square of side ${big} cm, with their bottom edges in a straight line. Perimeter of the new figure = ?`,
       a: `${4 * big + 2 * small} cm`,
+      w: `4 × ${big} + 4 × ${small}, less the shared ${small} cm on both squares: ${4 * big} + ${4 * small} − ${2 * small} = ${4 * big + 2 * small} cm`,
     };
   });
 
