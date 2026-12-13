@@ -21,6 +21,8 @@ P6, then P4.
   (Ratio and Average stay in P5 with a note that many schools teach them in P6). Every P4–P6 objective except Speed is on
   it exactly once (`P5.FR.2.6` twice on purpose); Speed has no topic. Topic and built-in ids are PERMANENT — append only.
 - **A level is `ready: false` until its apps and modules are built**; the page shows its timeline greyed "coming next".
+- **Built so far**: P5 (15 topics, v1.126.0) and P6 (9 topics, v1.127.0). P4 (14) is next. A new level's apps
+  and modules follow the same contract; flip `ready: true` and update the browser harness's timeline scenario.
 - **A topic module keeps the contract `swValidateTopic` checks** (notes.big/learn/keyIdeas/example/vocab/watchOut,
   `drill.make(seed)` repeatable and ≥ 20 items, exactly four `problemSums` `sw27_<lv>_<nn>_qN` with 2–5 marks, bank
   notation, objectives at the topic's level, no speed). The page imports each module lazily and a module that fails
