@@ -5216,6 +5216,7 @@ body.role-employee #emailBellBtn { display: none !important; }
 <link rel="stylesheet" href="consult-answer.css?v=1">
 <link rel="stylesheet" href="psle-math.css?v=4">
 <link rel="stylesheet" href="question-checker.css?v=1">
+<link rel="stylesheet" href="syllabus-worksheets.css?v=1">
 <link rel="stylesheet" href="./tcg-combat.css?v=1">
 <!-- 🎨 The Big M worksheet cover (window.WorksheetCover): the printed cover and
      its editor. A classic script, so it is defined before the module below runs
@@ -5227,7 +5228,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.125.0"></script>
+<script src="explanation-apps.js?v=1.126.0"></script>
 </head>
 <body>
 
@@ -5328,6 +5329,7 @@ body.role-employee #emailBellBtn { display: none !important; }
       <div class="nav-item admin-only" data-page="diagnostic" title="Build a test one learning objective at a time, print it, then read the class's score objective by objective"><span class="ico">🩺</span> Diagnostic</div>
       <div class="nav-item admin-only" data-page="custompaper" title="Custom Paper — build a mock exam paper OR an ordinary worksheet from scratch. Paste the question screenshots in and they are read as one run. In paper mode they are sorted into Booklet A (multiple choice) and Booklet B (open-ended), numbered straight through and printed with a cover for each booklet; in worksheet mode they print as one numbered list on an ordinary worksheet. Everything sent to the bank is held back from students until you release it."><span class="ico">🗂️</span> Custom Paper</div>
       <div class="nav-item admin-only" data-page="worksheet" title="Pick questions, add a cover, then print or save the worksheet"><span class="ico">📝</span> Create Worksheet</div>
+      <div class="nav-item admin-only" data-page="sylws" title="Syllabus Worksheets — the MOE syllabus in the order schools teach it, one worksheet per topic: notes with a QR to an interactive concept app, a drill, and problem sums picked from your bank"><span class="ico">🗺️</span> Syllabus Worksheets</div>
       <div class="nav-item" data-page="myworksheets" title="Your saved worksheets — reprint, practise or delete"><span class="ico">📄</span> My Worksheets</div>
       <div class="nav-item admin-only" data-page="worksession" title="Work Sessions — press Start when you sit down to write questions. The clock keeps running in the background, and every question you save while it runs is logged against the session."><span class="ico">⏱️</span> Work Sessions</div>
       <div class="nav-item admin-only" id="navAiEngine" title="Choose which AI powers the app — Gemini (default) or ChatGPT with your own OpenAI key. The choice is saved on this device."><span class="ico">🧠</span> AI Engine</div>
@@ -5866,6 +5868,14 @@ arcadeSyncOpen();
          key). Built entirely by renderQuestionCheckerPage — see 🧪 QUESTION CHECKER. -->
     <div class="page" id="page-qcheck">
       <div class="qck-wrap" id="qckRoot"></div>
+    </div>
+
+    <!-- ================= 🗺️ SYLLABUS WORKSHEETS (admin + employee) =================
+         The MOE syllabus in teaching order, one worksheet per topic: 📘 notes with
+         a QR to the topic's concept app, ⚡ a drill, 🧠 problem sums from the bank.
+         Built entirely by renderSyllabusWorksheetsPage — see 🗺️ SYLLABUS WORKSHEETS. -->
+    <div class="page" id="page-sylws">
+      <div class="sw-wrap" id="swRoot"></div>
     </div>
 
     <div class="page" id="page-answerkeys">
@@ -7389,7 +7399,7 @@ const EMPLOYEE_EMAILS = ['pkeertana21@gmail.com'];
 // `worksheetview` is the 🎬 Solutions & videos page a My Worksheets card opens;
 // it has no nav item of its own, but rewriting it away would make that button
 // land on the question creator instead.
-const EMPLOYEE_PAGES = ['create', 'vetting', 'bank', 'qcheck', 'syllabus', 'worksheet', 'myworksheets', 'worksheetview', 'worksession'];
+const EMPLOYEE_PAGES = ['create', 'vetting', 'bank', 'qcheck', 'sylws', 'syllabus', 'worksheet', 'myworksheets', 'worksheetview', 'worksession'];
 // Where an employee lands, and where a page they may not open sends them. The
 // question creator, not the clock: the ⏱️ chip in the top bar is one tap away
 // on every page, and landing on a timer page every morning is the intrusive
@@ -12841,7 +12851,7 @@ function navigateTo(page) {
   _practiceViewEpoch++;
   // My Worksheets is deliberately NOT on this list: a student's own saved
   // worksheets are their own documents, and reprinting one is the whole point.
-  if (["create", "bank", "bin", "worksheet", "vetting", "qcheck", "students", "graph", "qchart", "diagnostic", "answerkeys", "custompaper"].includes(page) && !canManageQuestions()) {
+  if (["create", "bank", "bin", "worksheet", "vetting", "qcheck", "sylws", "students", "graph", "qchart", "diagnostic", "answerkeys", "custompaper"].includes(page) && !canManageQuestions()) {
     page = "practice";
     toast("Student accounts can practise questions only", "error");
   }
@@ -12864,7 +12874,7 @@ function navigateTo(page) {
   // everything else is CSS, which is what makes the swap instant and
   // impossible to leave half-applied.
   document.body.classList.toggle("nova-protocol", page === "tcg");
-  const titles = { practice: "Practice", create: currentEditingId ? "Edit Question" : "Create Question", bank: "Question Bank", bin: "Bin", vetting: "Vetting", graph: "Dependency Board", qchart: "Dependency Chart", worksheet: "Create Worksheet", myworksheets: "My Worksheets", worksheetview: "Worksheet Overview", students: "Student Results", diagnostic: "Diagnostic Test", answerkeys: "Answer Key Scanner", qcheck: "Question Checker", custompaper: "Custom Paper", worksession: "Work Sessions", character: "Character", leaderboard: "Leaderboard", adventure: "Dungeon", tcg: "Aetherfall", syllabus: "Syllabus", psle: "PSLE Papers" };
+  const titles = { practice: "Practice", create: currentEditingId ? "Edit Question" : "Create Question", bank: "Question Bank", bin: "Bin", vetting: "Vetting", graph: "Dependency Board", qchart: "Dependency Chart", worksheet: "Create Worksheet", myworksheets: "My Worksheets", worksheetview: "Worksheet Overview", students: "Student Results", diagnostic: "Diagnostic Test", answerkeys: "Answer Key Scanner", qcheck: "Question Checker", sylws: "Syllabus Worksheets", custompaper: "Custom Paper", worksession: "Work Sessions", character: "Character", leaderboard: "Leaderboard", adventure: "Dungeon", tcg: "Aetherfall", syllabus: "Syllabus", psle: "PSLE Papers" };
   $("topbarTitle").textContent = titles[page] || "";
   $("sidebar").classList.remove("open");
   if (page === "character") rpgRenderCharacterPage();
@@ -12880,6 +12890,7 @@ function navigateTo(page) {
   if (page === "bin") renderBinList();
   if (page === "answerkeys") aksRender();
   if (page === "qcheck") qckOnNavigate(page);   // 🧪 the question checker's table
+  if (page === "sylws") swOnNavigate();          // 🗺️ the syllabus worksheets (loads its engine on first open)
   if (page === "custompaper") cpbInit();
   if (page === "worksession") wkRenderPage();
   if (page === "worksheet") { wsPopulateFilters(); renderWsQuestions(); }
@@ -24129,7 +24140,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.125.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.126.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -24172,6 +24183,502 @@ async function termStarterToVetting() {
   else toast(`${done} Term 1 starter question${done === 1 ? "" : "s"} added to Vetting`, "success");
 }
 window.termStarterToVetting = termStarterToVetting;
+
+// =====================================================================
+// 🗺️ SYLLABUS WORKSHEETS — the MOE syllabus in teaching order (v1.126.0)
+//
+// Zhi Kai (2026-12-13): worksheets that follow the MOE syllabus in the order it
+// is taught, each with a NOTES section carrying a QR to an interactive concept
+// app, a DRILL section, and PROBLEM SUMS from this app's own question bank.
+// P5 first, then P6, then P4.
+//
+// THE PIECES
+//   • syllabus-worksheets.js — pure engine: the timeline (SW_LEVELS), the bank
+//     matcher (swMatchBank: by syllabus objective first, then topic label), the
+//     default pick, the built-in sum → bank doc, and the print sections.
+//   • syllabus-topics/<level>/<nn>-<slug>.js — one module per topic: notes,
+//     a seeded drill generator, four built-in problem sums.
+//   • concept-apps/<level>/<nn>-<slug>.html — the app the notes page's QR opens
+//     (a static GitHub Pages page: no sign-in, works on any phone).
+//
+// RULES THIS BLOCK KEEPS
+//   • Everything is loaded LAZILY, at page open (swOnNavigate) — never at module
+//     evaluation, where the syllabus block's constants are still in their
+//     temporal dead zone (the `var editorLos` lesson).
+//   • A topic module that fails to load, or fails swValidateTopic, is SHOWN as
+//     broken and cannot be printed: a worksheet with half its notes missing is
+//     worse than no worksheet.
+//   • The problem sums are BANK questions first (matched by `los`), easy → hard;
+//     the four built-in sums only top up what the bank could not fill, and are
+//     printed as Polymath built-ins. The teacher's ticks are the final word.
+//   • Out of the syllabus is out of the worksheet: the matcher asks
+//     syllabusHideQ (Speed is hidden everywhere since v1.123.0).
+//   • The print goes through wsBuildDocumentHtml — the ONE worksheet printer —
+//     with `preSections` (notes, drill), `postSections` (drill answers) and
+//     `extraCss` (swPrintCss). A whole term prints as ONE document through the
+//     paper path: one group per topic, `g.covers` = [notes, drill], questions
+//     numbered "<topic>.<n>" so the answer key reads unambiguously.
+//   • 📥 Built-in sums go to the bank only through 📋 Vetting (saveVettingDoc),
+//     skipping any id already in the bank or in vetting — never overwritten.
+// =====================================================================
+const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.126.0";
+const SW_TOPIC_VERSION = "1.126.0";
+var _sw = {
+  eng: null, loading: null, error: "",
+  level: "P5", topicId: "",
+  mods: {},        // id → { mod, problems: [], error: "" }   (loaded topic modules)
+  seeds: {},       // id → drill seed for this session
+  picks: {},       // id → [question ids] the teacher ticked (print order = easy → hard)
+  count: 6,
+  withAnswers: true, withCover: true,
+  qr: {},          // app url → svg
+  showAll: {},     // id → show every bank match, not just the first 12
+  busy: false,
+};
+function swEsc(s) { return escapeHtml(s); }
+async function swEngine() {
+  if (_sw.eng) return _sw.eng;
+  if (!_sw.loading) {
+    _sw.loading = import(SW_ENGINE_MODULE)
+      .then(m => { _sw.eng = m; _sw.error = ""; return m; })
+      .catch(e => { _sw.loading = null; _sw.error = (e && e.message) || String(e); throw e; });
+  }
+  return _sw.loading;
+}
+async function swOnNavigate() {
+  const root = $("swRoot");
+  if (!root) return;
+  if (!_sw.eng) root.innerHTML = `<div class="swp-loading"><span class="spinner dark"></span> Loading the syllabus timeline…</div>`;
+  try { await swEngine(); }
+  catch (e) {
+    root.innerHTML = `<div class="swp-error"><b>Couldn't load the syllabus worksheets.</b><p>${swEsc(_sw.error)}</p><button class="btn btn-ghost" onclick="swOnNavigate()">↻ Try again</button></div>`;
+    return;
+  }
+  swRender();
+  swLoadLevelModules(_sw.level);
+}
+// Load every topic module of a READY level (in parallel), repainting as each lands.
+async function swLoadLevelModules(level) {
+  const eng = _sw.eng; if (!eng) return;
+  const L = eng.swLevel(level);
+  if (!L || !L.ready) return;
+  await Promise.all(L.topics.map(meta => swLoadTopic(meta).then(() => { if (_sw.level === level) swRenderTimelineOnly(); })));
+  if (_sw.level === level) swRender();
+}
+async function swLoadTopic(meta) {
+  if (_sw.mods[meta.id] && (_sw.mods[meta.id].mod || _sw.mods[meta.id].error)) return _sw.mods[meta.id];
+  const entry = _sw.mods[meta.id] = { mod: null, problems: [], error: "", loading: true };
+  try {
+    const m = await import(`./${meta.module}?v=${SW_TOPIC_VERSION}`);
+    entry.mod = m.default;
+    entry.problems = _sw.eng.swValidateTopic(meta, entry.mod);
+  } catch (e) {
+    entry.error = (e && e.message) || String(e);
+  }
+  entry.loading = false;
+  return entry;
+}
+function swTopicReady(meta) {
+  const e = _sw.mods[meta.id];
+  return !!(e && e.mod && !e.problems.length);
+}
+// The bank, as this page may use it: live questions only, out-of-syllabus gone.
+function swBankList() {
+  const list = Array.isArray(questionBank) ? questionBank : [];
+  return list.filter(q => q && !syllabusHideQ(q));
+}
+function swMatches(meta) {
+  return _sw.eng.swMatchBank(swBankList(), meta, { visible: q => !syllabusHideQ(q) });
+}
+function swBuiltIns(meta) {
+  const e = _sw.mods[meta.id];
+  if (!e || !e.mod || !Array.isArray(e.mod.problemSums)) return [];
+  return e.mod.problemSums.map(ps => _sw.eng.swBuiltInDoc(ps, meta));
+}
+function swSeedOf(meta) {
+  if (!_sw.seeds[meta.id]) _sw.seeds[meta.id] = _sw.eng.swDaySeed(meta);
+  return _sw.seeds[meta.id];
+}
+// The teacher's picks for a topic, or the default pick the first time.
+function swPicksOf(meta) {
+  if (!Array.isArray(_sw.picks[meta.id])) {
+    _sw.picks[meta.id] = _sw.eng.swDefaultPick(swMatches(meta), swBuiltIns(meta), _sw.count);
+  }
+  return _sw.picks[meta.id];
+}
+// Every candidate question for a topic (bank matches + built-ins), by id.
+function swCandidates(meta) {
+  const map = new Map();
+  swMatches(meta).forEach(x => map.set(x.q.id, x.q));
+  swBuiltIns(meta).forEach(q => { if (!map.has(q.id)) map.set(q.id, q); });
+  return map;
+}
+// The questions a topic's sheet prints, easy → hard (fewer marks first),
+// keeping the teacher's tick order inside a mark band.
+function swPickedQuestions(meta) {
+  const cand = swCandidates(meta);
+  const picks = swPicksOf(meta).filter(id => cand.has(id));
+  return picks.map((id, i) => ({ q: cand.get(id), i }))
+    .sort((a, b) => ((Number(a.q.marks) || 3) - (Number(b.q.marks) || 3)) || (a.i - b.i))
+    .map(x => x.q);
+}
+
+// ---------------------------------------------------------------------
+// RENDERING
+// ---------------------------------------------------------------------
+function swRender() {
+  const root = $("swRoot");
+  if (!root || !_sw.eng) return;
+  const eng = _sw.eng;
+  const tabs = eng.SW_LEVEL_ORDER.map(lv => {
+    const L = eng.swLevel(lv);
+    return `<button type="button" class="swp-tab${lv === _sw.level ? " on" : ""}" onclick="swSetLevel('${lv}')">${swEsc(L.name)}${L.ready ? "" : ` <span class="swp-soon">coming next</span>`}</button>`;
+  }).join("");
+  root.innerHTML = `
+    <div class="swp-hero">
+      <div class="swp-eyebrow">MOE Primary Mathematics Syllabus · in teaching order</div>
+      <h2>🗺️ Syllabus Worksheets</h2>
+      <p>One worksheet per topic, in the order schools teach them. Each sheet has <b>📘 notes</b> with a QR code that opens the topic's interactive app, a <b>⚡ drill</b>, and <b>🧠 problem sums</b> picked from your question bank by syllabus objective — topped up with Polymath built-ins when the bank is thin.</p>
+    </div>
+    <div class="swp-tabs" role="tablist">${tabs}</div>
+    <div id="swTimeline">${swTimelineHtml()}</div>
+    <div id="swPanel">${swPanelHtml()}</div>`;
+  swAfterPanel();
+}
+function swRenderTimelineOnly() {
+  const el = $("swTimeline");
+  if (el) el.innerHTML = swTimelineHtml();
+}
+function swTimelineHtml() {
+  const eng = _sw.eng;
+  const L = eng.swLevel(_sw.level);
+  if (!L) return "";
+  const terms = eng.swTerms(_sw.level);
+  const head = `<div class="swp-levelhead"><p>${swEsc(L.blurb)}</p>${L.ready ? `<div class="swp-levelbtns"><button class="btn btn-ghost" onclick="swFileBuiltIns('${L.level}')" title="Add every built-in problem sum of ${swEsc(L.name)} to Vetting (ones already in your bank or Vetting are skipped)">📥 File all ${swEsc(L.level)} built-in sums into Vetting</button></div>` : `<div class="swp-comingnote">The timeline is set. The apps, notes and drills for ${swEsc(L.name)} are being built next.</div>`}</div>`;
+  return head + terms.map(g => {
+    const readyTopics = g.topics.filter(swTopicReady);
+    const cards = g.topics.map(meta => swCardHtml(meta, L.ready)).join("");
+    const termBtn = L.ready
+      ? `<button class="btn btn-ghost swp-termprint" ${readyTopics.length ? "" : "disabled"} onclick="swPrintTerm('${L.level}', ${g.term})" title="Every topic of this term in one document: notes, drill and problem sums for each, then the answer keys">🖨️ Print whole ${swEsc(g.name)}</button>` : "";
+    return `<section class="swp-term${L.ready ? "" : " soon"}">
+      <div class="swp-termhead"><h3>${swEsc(g.name)}</h3><span>${g.topics.length} topic${g.topics.length === 1 ? "" : "s"}</span>${termBtn}</div>
+      <div class="swp-cards">${cards}</div>
+    </section>`;
+  }).join("");
+}
+function swLoLabel(id) {
+  try {
+    const lo = SYL_LO_BY_ID[id];
+    if (lo) return { code: id.split(".").slice(2).join("."), text: lo.text };
+  } catch (_) {}
+  return { code: id, text: id };
+}
+function swCardHtml(meta, levelReady) {
+  const e = _sw.mods[meta.id];
+  let status = "";
+  if (levelReady) {
+    if (!e || e.loading) status = `<span class="swp-st wait">Loading…</span>`;
+    else if (e.error) status = `<span class="swp-st bad" title="${swEsc(e.error)}">⚠ Not built yet</span>`;
+    else if (e.problems.length) status = `<span class="swp-st bad" title="${swEsc(e.problems.join("\n"))}">⚠ ${e.problems.length} problem${e.problems.length === 1 ? "" : "s"}</span>`;
+    else status = `<span class="swp-st ok">✓ Ready</span>`;
+  }
+  const n = levelReady || questionBank.length ? swMatches(meta).length : 0;
+  const chips = meta.los.map(id => { const l = swLoLabel(id); return `<span class="swp-chip" title="${swEsc(l.text)}">${swEsc(l.code)}</span>`; }).join("");
+  const on = meta.id === _sw.topicId ? " on" : "";
+  return `<button type="button" class="swp-card${on}" onclick="swSelect('${meta.id}')" ${levelReady ? "" : "tabindex=\"-1\""}>
+    <div class="swp-card-top"><span class="swp-n">${meta.n}</span><span class="swp-weeks">Week${/[–-]/.test(meta.weeks) ? "s" : ""} ${swEsc(meta.weeks)}</span></div>
+    <div class="swp-card-title">${swEsc(meta.title)}</div>
+    ${meta.note ? `<div class="swp-card-note">${swEsc(meta.note)}</div>` : ""}
+    <div class="swp-chips">${chips}</div>
+    <div class="swp-card-foot"><span class="swp-count" title="Bank questions filed under this topic's objectives (or labelled with it)">📚 ${n} in bank</span>${status}</div>
+  </button>`;
+}
+function swPanelHtml() {
+  const eng = _sw.eng;
+  const meta = _sw.topicId ? eng.swTopicById(_sw.topicId) : null;
+  if (!meta || meta.level !== _sw.level) return `<div class="swp-panel empty"><p>Choose a topic above to see its notes, app, drill and problem sums.</p></div>`;
+  const L = eng.swLevel(meta.level);
+  const e = _sw.mods[meta.id];
+  const head = `<div class="swp-panel-head">
+      <div><div class="swp-eyebrow">${swEsc(meta.level)} · Topic ${meta.n} · ${swEsc(eng.swWhenText(meta))}</div><h3>${swEsc(meta.title)}</h3>
+      ${meta.note ? `<p class="swp-note">${swEsc(meta.note)}</p>` : ""}</div>
+      <button class="btn btn-ghost" onclick="swSelect('')" title="Close this topic">✕</button>
+    </div>
+    <ul class="swp-los">${meta.los.map(id => { const l = swLoLabel(id); return `<li><b>${swEsc(l.code)}</b> ${swEsc(l.text)}</li>`; }).join("")}</ul>`;
+  if (!L.ready) return `<div class="swp-panel">${head}<p class="swp-muted">This level's apps, notes and drills are being built next.</p></div>`;
+  if (!e || e.loading) return `<div class="swp-panel">${head}<div class="swp-loading"><span class="spinner dark"></span> Loading the topic…</div></div>`;
+  if (e.error || e.problems.length) {
+    return `<div class="swp-panel">${head}<div class="swp-error"><b>This topic can't be printed yet.</b>
+      ${e.error ? `<p>${swEsc(e.error)}</p>` : `<ul>${e.problems.map(p => `<li>${swEsc(p)}</li>`).join("")}</ul>`}</div></div>`;
+  }
+  const mod = e.mod;
+  const appUrl = eng.swAppUrl(meta, location.href);
+  const seed = swSeedOf(meta);
+  const drill = eng.swDrillItems(mod, seed);
+  const n = mod.notes;
+  const notes = `<div class="swp-sec"><h4>📘 Notes</h4>
+      <p class="swp-big">${swEsc(n.big)}</p>
+      <div class="swp-sub">I will learn to…</div><ul>${n.learn.map(x => `<li>${swEsc(x)}</li>`).join("")}</ul>
+      <div class="swp-sub">Key ideas</div><ol class="swp-ideas">${n.keyIdeas.map(k => `<li><b>${swEsc(k.title)}</b> — ${swEsc(k.text)}</li>`).join("")}</ol>
+      <div class="swp-sub">Worked example</div><p class="swp-ex">${swEsc(n.example.question)}</p>
+    </div>`;
+  const app = `<div class="swp-sec swp-appsec"><h4>🧪 Concept app</h4>
+      <div class="swp-app">
+        <div class="swp-qr" id="swQr" aria-label="QR code that opens the app"><span class="spinner dark"></span></div>
+        <div><b>${swEsc(mod.appTitle || meta.title)}</b><p class="swp-muted">Printed on the notes page. Pupils scan it to open the app on a phone — no sign-in.</p>
+        <a class="btn btn-ghost" href="${swEsc(appUrl)}" target="_blank" rel="noopener">Open the app ↗</a></div>
+      </div>
+    </div>`;
+  const drillHtml = `<div class="swp-sec"><h4>⚡ Drill <span class="swp-muted">· ${drill.length} items · code ${swEsc(seed)}</span></h4>
+      <p class="swp-muted">${swEsc(mod.drill.title)}</p>
+      <ol class="swp-drill">${drill.map(it => `<li><span>${swEsc(it.q)}</span><em>${swEsc(it.a)}</em></li>`).join("")}</ol>
+      <button class="btn btn-ghost" onclick="swNewDrill('${meta.id}')">↻ New drill</button>
+    </div>`;
+  return `<div class="swp-panel">${head}
+    <div class="swp-grid">${notes}${app}</div>
+    ${drillHtml}
+    ${swSumsHtml(meta)}
+    ${swActionsHtml(meta)}
+  </div>`;
+}
+function swQText(q, max = 170) {
+  const t = _sw.eng.swQuestionText(q);
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + "…" : t;
+}
+function swSumsHtml(meta) {
+  const matches = swMatches(meta);
+  const built = swBuiltIns(meta);
+  const picks = new Set(swPicksOf(meta));
+  const limit = _sw.showAll[meta.id] ? matches.length : 12;
+  const row = (q, kind, score) => {
+    const lv = _sw.eng.swLevelOf(q);
+    const objHit = (q.los || []).some(id => meta.los.includes(id));
+    return `<label class="swp-row${picks.has(q.id) ? " on" : ""}">
+      <input type="checkbox" ${picks.has(q.id) ? "checked" : ""} onchange="swTogglePick('${meta.id}', '${swEsc(q.id)}', this.checked)">
+      <div class="swp-row-body">
+        <div class="swp-row-title"><b>${swEsc(q.title || "Question")}</b>
+          <span class="swp-badge ${kind}">${kind === "built" ? "⭐ Polymath built-in" : "📚 Bank"}</span>
+          ${lv ? `<span class="swp-badge">${swEsc(lv)}</span>` : ""}
+          <span class="swp-badge">${Number(q.marks) || "?"} mark${Number(q.marks) === 1 ? "" : "s"}</span>
+          ${kind === "bank" ? `<span class="swp-badge ${objHit ? "obj" : "lab"}" title="${objHit ? "Filed under one of this topic's syllabus objectives" : "Matched by its topic label"}">${objHit ? "📐 objective" : "🏷️ label"}</span>` : ""}
+        </div>
+        <div class="swp-row-text">${swEsc(swQText(q))}</div>
+      </div>
+    </label>`;
+  };
+  const bankRows = matches.slice(0, limit).map(x => row(x.q, "bank", x.score)).join("");
+  const more = matches.length > limit ? `<button class="btn btn-ghost swp-more" onclick="swShowAll('${meta.id}')">Show all ${matches.length} matches</button>` : "";
+  const counts = [4, 5, 6, 8, 10].map(c => `<option value="${c}" ${c === _sw.count ? "selected" : ""}>${c}</option>`).join("");
+  return `<div class="swp-sec"><h4>🧠 Problem sums <span class="swp-muted">· ${picks.size} ticked</span></h4>
+    <div class="swp-sumbar">
+      <label>How many <select onchange="swSetCount(this.value, '${meta.id}')">${counts}</select></label>
+      <button class="btn btn-ghost" onclick="swAutoPick('${meta.id}')" title="Tick the default set again: bank questions first (easy → hard), built-ins to top up">✨ Auto-pick</button>
+      <span class="swp-muted">Printed easy → hard (fewer marks first).</span>
+    </div>
+    <div class="swp-subh">From your bank <span class="swp-muted">(${matches.length} match${matches.length === 1 ? "" : "es"})</span></div>
+    ${bankRows || `<p class="swp-muted">No bank question is filed under this topic's objectives yet. File questions on the 📐 Syllabus page or with ✨ Suggest in the editor, and they appear here.</p>`}
+    ${more}
+    <div class="swp-subh">Polymath built-ins</div>
+    ${built.map(q => row(q, "built", 0)).join("")}
+  </div>`;
+}
+function swActionsHtml(meta) {
+  return `<div class="swp-actions">
+    <label class="swp-toggle"><input type="checkbox" ${_sw.withCover ? "checked" : ""} onchange="_sw.withCover = this.checked"> 📄 Cover page</label>
+    <label class="swp-toggle"><input type="checkbox" ${_sw.withAnswers ? "checked" : ""} onchange="_sw.withAnswers = this.checked"> 🔑 Answer key + drill answers</label>
+    <span class="swp-spacer"></span>
+    <button class="btn btn-ghost" onclick="swFileBuiltIns('${meta.level}', '${meta.id}')" title="Add this topic's four built-in problem sums to Vetting (ones already in your bank or Vetting are skipped)">📥 File built-ins into Vetting</button>
+    <button class="btn btn-ghost" onclick="swPrintTopic('${meta.id}', false)">👁️ Preview</button>
+    <button class="btn btn-primary" onclick="swPrintTopic('${meta.id}', true)">🖨️ Print worksheet</button>
+  </div>`;
+}
+// After the panel is in the DOM: draw the app's QR (the generator is loaded on demand).
+async function swAfterPanel() {
+  const meta = _sw.topicId ? _sw.eng.swTopicById(_sw.topicId) : null;
+  const el = $("swQr");
+  if (!meta || !el) return;
+  const url = _sw.eng.swAppUrl(meta, location.href);
+  try {
+    const svg = await swQrSvg(url);
+    if ($("swQr") === el) el.innerHTML = svg;
+  } catch (e) {
+    el.innerHTML = `<span class="swp-muted">QR unavailable offline</span>`;
+  }
+}
+async function swQrSvg(url) {
+  if (!_sw.qr[url]) _sw.qr[url] = await makeQrSvg(url);
+  return _sw.qr[url];
+}
+
+// ---------------------------------------------------------------------
+// ACTIONS
+// ---------------------------------------------------------------------
+function swSetLevel(lv) {
+  _sw.level = lv;
+  _sw.topicId = "";
+  swRender();
+  swLoadLevelModules(lv);
+}
+async function swSelect(id) {
+  _sw.topicId = id || "";
+  swRender();
+  if (!id) return;
+  const meta = _sw.eng.swTopicById(id);
+  if (meta && _sw.eng.swLevel(meta.level).ready) {
+    await swLoadTopic(meta);
+    if (_sw.topicId === id) swRender();
+  }
+  const panel = $("swPanel");
+  if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function swNewDrill(id) {
+  const meta = _sw.eng.swTopicById(id); if (!meta) return;
+  _sw.seeds[id] = (swSeedOf(meta) % 899999) + 100001 + Math.floor(Math.random() * 1000);
+  swRender();
+}
+function swTogglePick(topicId, qid, on) {
+  const meta = _sw.eng.swTopicById(topicId); if (!meta) return;
+  const list = swPicksOf(meta).filter(x => x !== qid);
+  if (on) list.push(qid);
+  _sw.picks[topicId] = list;
+  swRender();
+}
+function swSetCount(v, topicId) {
+  _sw.count = Math.max(1, Math.min(12, Number(v) || 6));
+  if (topicId) swAutoPick(topicId);
+}
+function swAutoPick(topicId) {
+  const meta = _sw.eng.swTopicById(topicId); if (!meta) return;
+  _sw.picks[topicId] = _sw.eng.swDefaultPick(swMatches(meta), swBuiltIns(meta), _sw.count);
+  swRender();
+}
+function swShowAll(topicId) { _sw.showAll[topicId] = true; swRender(); }
+
+// The sections one topic contributes to a print: notes (with the app QR), the
+// drill page, and the drill answers.
+async function swTopicSections(meta) {
+  const eng = _sw.eng;
+  const mod = _sw.mods[meta.id].mod;
+  const appUrl = eng.swAppUrl(meta, location.href);
+  let qrSvg = "";
+  try { qrSvg = await swQrSvg(appUrl); } catch (e) { console.warn("sylws qr", e); }
+  const seed = swSeedOf(meta);
+  const items = eng.swDrillItems(mod, seed);
+  return {
+    notes: eng.swNotesPagesHtml ? eng.swNotesPagesHtml(meta, mod, { qrSvg, appUrl }) : [eng.swNotesSectionHtml(meta, mod, { qrSvg, appUrl })],
+    drill: eng.swDrillSectionHtml(meta, mod, items, seed),
+    answers: eng.swDrillAnswersHtml(meta, mod, items, seed),
+  };
+}
+async function swPrintTopic(id, autoPrint) {
+  if (_sw.busy) return;
+  const eng = _sw.eng;
+  const meta = eng && eng.swTopicById(id);
+  if (!meta || !swTopicReady(meta)) { toast("This topic isn't ready to print yet", "error"); return; }
+  const questions = swPickedQuestions(meta);
+  if (!questions.length) { toast("Tick at least one problem sum first", "error"); return; }
+  _sw.busy = true;
+  try {
+    const s = await swTopicSections(meta);
+    await wsOpenDocument(questions, eng.swSheetTitle(meta), {
+      cover: _sw.withCover, fields: true, withAnswers: _sw.withAnswers, coverSettings: null,
+      intro: eng.swSumsIntroHtml(meta, questions.length),
+      preSections: [...s.notes, s.drill],
+      coverLine: `Notes · Drill · ${questions.length} problem sum${questions.length === 1 ? "" : "s"}`,
+      postSections: _sw.withAnswers ? [s.answers] : [],
+      extraCss: eng.swPrintCss(),
+      autoPrint: !!autoPrint,
+    });
+  } catch (e) {
+    toast("Couldn't build the worksheet: " + ((e && e.message) || e), "error");
+  } finally { _sw.busy = false; }
+}
+// A whole term in ONE document, through the paper path: one group per topic
+// (notes + drill as its covers, then its sums numbered "<topic>.<n>").
+async function swPrintTerm(level, term) {
+  if (_sw.busy) return;
+  const eng = _sw.eng;
+  const L = eng.swLevel(level);
+  const metas = L.topics.filter(m => m.term === term);
+  await Promise.all(metas.map(swLoadTopic));
+  const ready = metas.filter(swTopicReady);
+  if (!ready.length) { toast("No topic of this term is ready yet", "error"); return; }
+  _sw.busy = true;
+  try {
+    const all = [], groups = [], numbers = {}, answers = [];
+    const seen = new Set();
+    for (const meta of ready) {
+      const qs = swPickedQuestions(meta).filter(q => !seen.has(q.id));
+      qs.forEach((q, i) => { seen.add(q.id); numbers[q.id] = `${meta.n}.${i + 1}`; });
+      const s = await swTopicSections(meta);
+      all.push(...qs);
+      groups.push({ covers: [...s.notes, s.drill], lead: eng.swSumsIntroHtml(meta, qs.length).replace("🧠 Problem sums", `🧠 Topic ${meta.n} · Problem sums`), questions: qs });
+      answers.push(s.answers);
+    }
+    if (!all.length) { toast("Tick at least one problem sum first", "error"); return; }
+    const skipped = metas.length - ready.length;
+    if (skipped) toast(`${skipped} topic${skipped === 1 ? " isn't" : "s aren't"} ready yet and ${skipped === 1 ? "was" : "were"} left out`, "");
+    await wsOpenDocument(all, `${L.level} · Term ${term} · Syllabus Worksheets`, {
+      cover: _sw.withCover, fields: true, withAnswers: _sw.withAnswers, coverSettings: null,
+      paper: { groups, numbers },
+      postSections: _sw.withAnswers ? answers : [],
+      extraCss: eng.swPrintCss(),
+    });
+  } catch (e) {
+    toast("Couldn't build the term: " + ((e && e.message) || e), "error");
+  } finally { _sw.busy = false; }
+}
+// 📥 Built-in sums into Vetting (a topic's four, or every ready topic of a level).
+let _swFiling = false;
+async function swFileBuiltIns(level, topicId) {
+  if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
+  if (_swFiling) return;
+  const eng = _sw.eng;
+  const metas = topicId ? [eng.swTopicById(topicId)] : eng.swLevel(level).topics;
+  await Promise.all(metas.map(swLoadTopic));
+  const docs = metas.filter(swTopicReady).flatMap(meta => swBuiltIns(meta));
+  const inBank = new Set((questionBank || []).map(q => q && q.id));
+  const inVet = new Set((vettingList || []).map(q => q && q.id));
+  try { (_syllabusHiddenBank || new Map()).forEach((_, id) => inBank.add(id)); (_syllabusHiddenVetting || new Map()).forEach((_, id) => inVet.add(id)); } catch (_) {}
+  const fresh = docs.filter(d => !inBank.has(d.id) && !inVet.has(d.id));
+  const skipped = docs.length - fresh.length;
+  if (!docs.length) { toast("No built-in sums are ready for this yet", "error"); return; }
+  if (!fresh.length) { toast(`All ${docs.length} built-in sums are already in your bank or Vetting`, "success"); return; }
+  if (!confirm(`Add ${fresh.length} built-in problem sum${fresh.length === 1 ? "" : "s"} to Vetting?` +
+    (skipped ? `\n\n${skipped} already in your bank or Vetting will be left as they are.` : "") +
+    `\n\nEach comes with its answer and worked steps, filed under its syllabus objectives. Students see nothing until you approve them.`)) return;
+  _swFiling = true;
+  let done = 0, failed = 0, lastErr = "";
+  try {
+    for (const d of fresh) {
+      try {
+        await saveVettingDoc(d, { quiet: true });
+        vettingList = vettingList.filter(x => x.id !== d.id).concat([d]);
+        done++;
+      } catch (e) { failed++; lastErr = (e && e.message) || String(e); }
+    }
+  } finally {
+    _swFiling = false;
+    try { updateVettingBadge(); } catch (_) {}
+  }
+  if (failed) toast(`${done} added, ${failed} failed — ${lastErr}`, "error");
+  else toast(`${done} built-in sum${done === 1 ? "" : "s"} added to Vetting`, "success");
+}
+window.swOnNavigate = swOnNavigate;
+window.swSetLevel = swSetLevel;
+window.swSelect = swSelect;
+window.swNewDrill = swNewDrill;
+window.swTogglePick = swTogglePick;
+window.swSetCount = swSetCount;
+window.swAutoPick = swAutoPick;
+window.swShowAll = swShowAll;
+window.swPrintTopic = swPrintTopic;
+window.swPrintTerm = swPrintTerm;
+window.swFileBuiltIns = swFileBuiltIns;
+window._sw = _sw;
+// =====================================================================
+// 🗺️ END SYLLABUS WORKSHEETS
+// =====================================================================
 $("vettingRapidBtn").addEventListener("click", openRapidAdd);
 $("vettingApproveAllBtn").addEventListener("click", vetApproveAll);
 $("vettingDeleteAllBtn").addEventListener("click", vetDeleteAll);
@@ -30150,6 +30657,10 @@ async function wsBuildDocumentHtml(questions, title, opts) {
         const list = (g.questions || []).filter(q => questions.indexOf(q) >= 0);
         if (!list.length) return out;
         return out.concat([
+          // 🗺️ `g.covers` (Syllabus Worksheets' whole-term print): several
+          // whole-page sections in front of a group — a topic's notes page and
+          // its drill page. A group sets one or the other; `g.cover` is read as before.
+          ...(Array.isArray(g.covers) ? g.covers.filter(c => typeof c === "string" && c) : []),
           ...(g.cover ? [g.cover] : []),
           `<section class="ws-page">${g.lead || ""}${list.map((q, j) => chunk(q, questions.indexOf(q), j === 0 ? (g.reserveMm || 0) : 0) + ((after && after[q.id]) || "")).join("")}${g.foot || ""}</section>`,
         ]);
@@ -30166,15 +30677,24 @@ async function wsBuildDocumentHtml(questions, title, opts) {
   // table's first section, exactly as before. `coverSettings` is the sheet's
   // saved 🎨 Edit cover choices, and the level pill starts from the questions.
   const coverHtml = opts.cover
-    ? wsCoverHtml(title, `${questions.length} question${questions.length > 1 ? "s" : ""}`, !opts.fields, sheetQr, org, !!editId,
+    ? wsCoverHtml(title, opts.coverLine || `${questions.length} question${questions.length > 1 ? "s" : ""}`, !opts.fields, sheetQr, org, !!editId,
       opts.coverSettings || null, wsCoverLevel(questions))
     : "";
   const coverSheet = coverHtml && wsCoverIsSheet(coverHtml) ? coverHtml : "";
+  // 🗺️ `preSections` / `postSections` (Syllabus Worksheets): whole-page
+  // sections printed before the questions (the notes page, the drill page) and
+  // after the answer key (the drill answers). Each is its own table row, so it
+  // starts a fresh sheet and the copyright <tfoot> still repeats under it.
+  // Absent — every other print — the list below is exactly what it was.
+  const preSections = Array.isArray(opts.preSections) ? opts.preSections.filter(s => typeof s === "string" && s) : [];
+  const postSections = Array.isArray(opts.postSections) ? opts.postSections.filter(s => typeof s === "string" && s) : [];
   const sections = [
     ...(coverHtml && !coverSheet ? [coverHtml] : []),
+    ...preSections,
     ...body,
     ...(scoreTable ? [scoreTable] : []),
     ...(opts.withAnswers ? [wsAnswerKeyHtml(questions, numbers, startAt)] : []),
+    ...postSections,
   ];
   const doc = `<table class="ws-doc">
     <tfoot><tr><td>${wsFooterHtml()}</td></tr></tfoot>
@@ -30188,7 +30708,7 @@ async function wsBuildDocumentHtml(questions, title, opts) {
   const coverCss = coverSheet ? WorksheetCover.printStyles + wsCoverSheetCss() : "";
   const coverFit = coverSheet && editId && typeof WorksheetCover.fitScript === "function" ? WorksheetCover.fitScript() : "";
   return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
-    <style>${wsPrintCss()}${coverCss}</style></head>
+    <style>${wsPrintCss()}${coverCss}${typeof opts.extraCss === "string" ? opts.extraCss : ""}</style></head>
     <body>${opts.readOnly ? "" : bar}${coverSheet}<div class="ws-sheet">${doc}</div>${editId ? wsHeaderEditScript(editId) : ""}${coverFit}${opts.edit === "cpb" ? cpbPreviewEditHtml(questions, opts) : ""}${opts.autoPrint || opts.edit === "cpb" ? "" : pvsPreviewScriptHtml()}${opts.autoPrint ? `<script>window.addEventListener("load",()=>setTimeout(()=>{window.focus();window.print();},350));<\/script>` : ""}</body></html>`;
 }
 // ---- Editing the header ON the preview -----------------------------------
@@ -40101,7 +40621,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.125.0 · 2026-12-11";
+const APP_VERSION = "v1.126.0 · 2026-12-13";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)

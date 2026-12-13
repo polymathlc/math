@@ -1,0 +1,40 @@
+name: Syllabus Worksheets checks
+on:
+  pull_request:
+    paths: ['syllabus-worksheets.js', 'syllabus-worksheets.css', 'syllabus-kit.js', 'syllabus-topics/**', 'concept-apps/**', 'index.html', 'syllabus-hide.js', 'worksheet-cover.js', 'tools/syllabus-worksheets-*.mjs', '.github/workflows/syllabus-worksheets.yml']
+  push:
+    branches: [main]
+    paths: ['syllabus-worksheets.js', 'syllabus-worksheets.css', 'syllabus-kit.js', 'syllabus-topics/**', 'concept-apps/**', 'index.html', 'syllabus-hide.js', 'worksheet-cover.js', 'tools/syllabus-worksheets-*.mjs', '.github/workflows/syllabus-worksheets.yml']
+permissions:
+  contents: read
+jobs:
+  syllabus-worksheets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: |
+          node --check syllabus-worksheets.js
+          node --check syllabus-kit.js
+          for f in syllabus-topics/*/*.js; do [ -e "$f" ] && node --check "$f"; done
+      - name: Timeline, engine, every topic module, index.html wiring
+        run: node --test tools/syllabus-worksheets-tests.mjs
+      - name: Install browser and QR generator
+        run: |
+          npm install --prefix /tmp/sw --no-audit --no-fund playwright@1.62.1 qrcode-generator@1.4.4
+          /tmp/sw/node_modules/.bin/playwright install --with-deps chromium
+      - name: The real page — timeline, a topic, preview, whole term, filing, phone
+        env:
+          PLAYWRIGHT_MODULE: /tmp/sw/node_modules/playwright/index.mjs
+          QRCODE_JS: /tmp/sw/node_modules/qrcode-generator/qrcode.js
+        run: node tools/syllabus-worksheets-browser.mjs /tmp/sw-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: syllabus-worksheets-screens
+          path: /tmp/sw-shots
+          retention-days: 7

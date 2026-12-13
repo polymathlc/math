@@ -1,0 +1,4060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Angles · P5 Maths · Polymath</title>
+  <link rel="icon" type="image/png" href="../../assets/app-icons/favicon-32.png">
+  <meta name="description" content="Primary 5 Angles: drag rays to see why angles on a straight line add up to 180°, angles at a point add up to 360° and vertically opposite angles are equal, then find unknown angles with reasons.">
+  <style>
+    /* =====================================================================
+       POLYMATH DESIGN TOKENS — Geometry topic, soft purple accent
+       ===================================================================== */
+    :root {
+      /* Surfaces */
+      --bg-primary: #FFFFFF;
+      --bg-secondary: #FAFAFA;
+      --bg-tertiary: #F3F3F0;
+      --border-subtle: #E8E8E4;
+      --border-medium: #D4D4CF;
+
+      /* Text */
+      --text-primary: #1A1A1A;
+      --text-secondary: #5C5C5C;
+      --text-tertiary: #8A8A8A;
+      --text-inverse: #FFFFFF;
+
+      /* Accent — geometry purple */
+      --accent-light: #D1C4E9;
+      --accent-hover: #B39DDB;
+      --accent-base: #9575CD;
+      --accent-dark: #7E57C2;
+      --accent-deep: #4527A0;
+      --accent-bg: #EDE7F6;
+      --accent-bg-faint: #F7F4FC;
+
+      /* Angle tones used in the figures, chips and bar models */
+      --tone-purple-fill: #D1C4E9;
+      --tone-purple-line: #7E57C2;
+      --tone-purple-text: #4527A0;
+      --tone-amber-fill: #FFE0B2;
+      --tone-amber-line: #FB8C00;
+      --tone-amber-text: #9A4F00;
+      --tone-blue-fill: #BBDEFB;
+      --tone-blue-line: #1E88E5;
+      --tone-blue-text: #0D47A1;
+      --tone-green-fill: #C8E6C9;
+      --tone-green-line: #43A047;
+      --tone-green-text: #1B5E20;
+      --tone-coral-fill: #FFCDD2;
+      --tone-coral-line: #E53935;
+      --tone-coral-text: #B71C1C;
+      --tone-grey-fill: #ECECE8;
+      --tone-grey-line: #8A8A8A;
+      --tone-grey-text: #1A1A1A;
+
+      /* Shadows */
+      --shadow-xs: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.04), 0 4px 12px rgba(0,0,0,0.06);
+      --shadow-md: 0 2px 4px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.08);
+      --shadow-lg: 0 4px 6px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.1);
+      --shadow-button: 0 1px 2px rgba(0,0,0,0.05), 0 2px 8px rgba(0,0,0,0.08);
+      --shadow-button-hover: 0 2px 4px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.12);
+
+      /* Spacing */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 40px;
+      --space-2xl: 64px;
+
+      /* Radius */
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+      --radius-full: 999px;
+
+      /* Typography */
+      --font-family: 'Century Gothic', CenturyGothic, AppleGothic, 'URW Gothic', 'Avant Garde', Futura, 'Trebuchet MS', sans-serif;
+      --font-size-xs: 0.75rem;
+      --font-size-sm: 0.875rem;
+      --font-size-base: 1rem;
+      --font-size-md: 1.125rem;
+      --font-size-lg: 1.5rem;
+      --font-size-xl: 2rem;
+      --font-size-2xl: 2.5rem;
+      --line-height-tight: 1.2;
+      --line-height-normal: 1.6;
+
+      /* Transitions */
+      --transition-fast: 0.15s ease;
+      --transition-base: 0.25s ease;
+      --transition-slow: 0.4s ease;
+      --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* =====================================================================
+       BASE
+       ===================================================================== */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-family);
+      color: var(--text-primary);
+      background: var(--bg-primary);
+      line-height: var(--line-height-normal);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    img { max-width: 100%; display: block; }
+    [hidden] { display: none !important; }
+    input, button, select, textarea { font-family: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    /* =====================================================================
+       HEADER
+       ===================================================================== */
+    .polymath-header {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px var(--space-lg);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-primary);
+    }
+
+    .polymath-logo { height: 56px; width: auto; object-fit: contain; }
+
+    .print-btn {
+      position: absolute;
+      right: var(--space-md);
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      background: none;
+      border: 1.5px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition-base);
+    }
+    .print-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-base);
+      background: var(--accent-bg);
+      box-shadow: var(--shadow-button);
+      transform: translateY(calc(-50% - 1px));
+    }
+    .print-btn svg {
+      width: 20px; height: 20px;
+      stroke: currentColor; fill: none;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    }
+
+    /* =====================================================================
+       PAGE LAYOUT + TYPOGRAPHY
+       ===================================================================== */
+    .page-container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: var(--space-xl) var(--space-lg) var(--space-2xl);
+    }
+
+    .hero { text-align: center; margin-bottom: var(--space-xl); }
+
+    .level-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: var(--accent-bg);
+      color: var(--accent-deep);
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: var(--space-md);
+    }
+
+    .page-title {
+      font-size: var(--font-size-2xl);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: var(--line-height-tight);
+      margin-bottom: var(--space-sm);
+    }
+
+    .page-subtitle {
+      font-size: var(--font-size-md);
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .lesson-map {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-md);
+      max-width: 760px;
+      margin: var(--space-xl) auto 0;
+    }
+
+    .lesson-map-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 14px 10px 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      color: var(--text-primary);
+      text-decoration: none;
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      line-height: 1.3;
+      text-align: center;
+      transition: box-shadow var(--transition-base), transform var(--transition-base), border-color var(--transition-base);
+    }
+    .lesson-map-card:hover, .lesson-map-card:focus-visible {
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+      border-color: var(--accent-light);
+      outline: none;
+    }
+    .lesson-map-card svg { width: 64px; height: 44px; }
+    .lesson-map-card small {
+      display: block;
+      font-size: var(--font-size-xs);
+      font-weight: 400;
+      color: var(--text-tertiary);
+    }
+
+    .lesson-section { margin-top: var(--space-2xl); scroll-margin-top: 16px; }
+
+    .section-number {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--text-primary);
+      font-weight: 700;
+      font-size: var(--font-size-base);
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: 640px;
+      margin: 0 auto var(--space-md);
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: 0.01em;
+    }
+
+    .prose {
+      font-size: var(--font-size-md);
+      color: var(--text-secondary);
+      line-height: 1.75;
+      max-width: 640px;
+      margin: 0 auto var(--space-lg);
+    }
+    .prose strong { color: var(--text-primary); font-weight: 700; }
+    .prose em { color: var(--accent-dark); font-style: normal; font-weight: 700; }
+
+    .term {
+      display: inline;
+      padding: 2px 6px;
+      background: var(--accent-bg);
+      color: var(--accent-deep);
+      border-radius: 4px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Tooltips — tap or focus on touch screens, hover on a laptop.
+       One shared bubble is placed by the script so it can never hang off the screen. */
+    [data-tooltip] { cursor: help; border-bottom: 1.5px dotted var(--accent-base); }
+    [data-tooltip]:focus { outline: none; background: var(--accent-light); }
+    .tooltip-bubble {
+      position: absolute;
+      display: none;
+      max-width: 240px;
+      padding: 8px 12px;
+      background: #1A1A1A;
+      color: #FFFFFF;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      border-radius: 8px;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 60;
+    }
+    .tooltip-bubble.is-shown { display: block; }
+    .tooltip-bubble.is-visible { opacity: 1; transform: translateY(0); }
+    .tooltip-bubble::after {
+      content: "";
+      position: absolute;
+      left: var(--tooltip-caret-left, 50%);
+      top: 100%;
+      margin-left: -6px;
+      border: 6px solid transparent;
+      border-top-color: #1A1A1A;
+    }
+    .tooltip-bubble.is-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #1A1A1A; }
+
+    /* The big rule card that states each angle fact */
+    .rule-card {
+      max-width: 640px;
+      margin: var(--space-lg) auto;
+      padding: var(--space-lg);
+      background: var(--bg-primary);
+      border: 1.5px solid var(--accent-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      text-align: center;
+    }
+    .rule-card-label {
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-dark);
+      margin-bottom: var(--space-sm);
+    }
+    .rule-card-statement {
+      font-size: 1.3rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: var(--space-sm);
+    }
+    .rule-card-statement .rule-number { color: var(--accent-dark); white-space: nowrap; }
+    .rule-card-short { font-size: var(--font-size-sm); color: var(--text-secondary); }
+
+    .reason-tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: var(--radius-full);
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-medium);
+      color: var(--text-primary);
+      font-size: 0.85em;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Tap-to-reveal "Think about it" boxes */
+    .think-box {
+      max-width: 640px;
+      margin: var(--space-lg) auto;
+      border: 1px dashed var(--border-medium);
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      overflow: hidden;
+    }
+    .think-box summary {
+      list-style: none;
+      cursor: pointer;
+      min-height: 48px;
+      padding: 14px 44px 14px var(--space-md);
+      font-weight: 700;
+      font-size: var(--font-size-base);
+      color: var(--text-primary);
+      position: relative;
+      line-height: 1.5;
+    }
+    .think-box summary::-webkit-details-marker { display: none; }
+    .think-box summary::before { content: "Think: "; color: var(--accent-dark); }
+    .think-box summary::after {
+      content: "+";
+      position: absolute;
+      right: 16px; top: 50%;
+      transform: translateY(-50%);
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--accent-deep);
+      font-size: 1.05rem;
+      line-height: 24px;
+      text-align: center;
+      transition: transform var(--transition-base);
+    }
+    .think-box[open] summary::after { content: "−"; transform: translateY(-50%) rotate(180deg); }
+    .think-box-answer {
+      padding: 0 var(--space-md) var(--space-md);
+      color: var(--text-secondary);
+      font-size: var(--font-size-base);
+      line-height: 1.7;
+      animation: fadeInUp 0.35s ease both;
+    }
+    .think-box-answer strong { color: var(--text-primary); }
+
+    /* =====================================================================
+       WIDGET BLOCKS (the toys)
+       ===================================================================== */
+    .widget-block {
+      max-width: 860px;
+      margin: var(--space-xl) auto;
+      padding: var(--space-lg);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .widget-block-label {
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-dark);
+      margin-bottom: var(--space-sm);
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .widget-block-label::before { content: '✦'; font-size: 0.6rem; }
+
+    .widget-instruction {
+      font-size: var(--font-size-base);
+      color: var(--text-secondary);
+      margin-bottom: var(--space-md);
+      line-height: 1.6;
+    }
+    .widget-instruction strong { color: var(--text-primary); }
+
+    .drag-dot-sample {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid var(--accent-dark);
+      vertical-align: -2px;
+    }
+
+    .figure-panel {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-sm);
+    }
+
+    .figure-svg {
+      display: block;
+      width: 100%;
+      max-width: 400px;
+      height: auto;
+      margin: 0 auto;
+      font-family: var(--font-family);
+      -webkit-user-select: none;
+      user-select: none;
+      overflow: visible;
+    }
+
+    /* Two columns on a laptop: figure on the left, live maths on the right */
+    .toy-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: center;
+    }
+    .toy-side { display: flex; flex-direction: column; gap: var(--space-md); min-width: 0; }
+
+    /* --- SVG figure parts --- */
+    .figure-ray { stroke: #1A1A1A; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+    .figure-vertex { fill: #1A1A1A; }
+    .figure-guide-circle { fill: none; stroke: #D4D4CF; stroke-width: 1.4; stroke-dasharray: 3 6; stroke-linecap: round; }
+    .figure-guide-tick { stroke: #B8B8B2; stroke-width: 1.6; stroke-linecap: round; }
+    .figure-point-label { font-size: 15px; font-weight: 700; fill: #1A1A1A; }
+    .figure-centre-label { font-size: 13px; font-weight: 700; fill: #5C5C5C; }
+    .figure-sector-label {
+      font-size: 14px;
+      font-weight: 700;
+      paint-order: stroke;
+      stroke: #FFFFFF;
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      font-variant-numeric: tabular-nums;
+    }
+    .figure-sector-fill { stroke: none; opacity: 0.75; transition: opacity var(--transition-base); }
+    .figure-sector-arc { fill: none; stroke-width: 2; stroke-linecap: round; transition: opacity var(--transition-base); }
+    .figure-sector-square { stroke-width: 2; stroke-linejoin: miter; }
+    .figure-sector.is-dimmed .figure-sector-fill { opacity: 0.18; }
+    .figure-sector.is-dimmed .figure-sector-arc,
+    .figure-sector.is-dimmed .figure-sector-square { opacity: 0.3; }
+    .figure-sector-label.is-dimmed { opacity: 0.35; }
+
+    .tone-purple .figure-sector-fill, .tone-purple .figure-sector-square { fill: var(--tone-purple-fill); }
+    .tone-purple .figure-sector-arc, .tone-purple .figure-sector-square { stroke: var(--tone-purple-line); }
+    .figure-sector-label.tone-purple { fill: var(--tone-purple-text); }
+    .tone-amber .figure-sector-fill, .tone-amber .figure-sector-square { fill: var(--tone-amber-fill); }
+    .tone-amber .figure-sector-arc, .tone-amber .figure-sector-square { stroke: var(--tone-amber-line); }
+    .figure-sector-label.tone-amber { fill: var(--tone-amber-text); }
+    .tone-blue .figure-sector-fill, .tone-blue .figure-sector-square { fill: var(--tone-blue-fill); }
+    .tone-blue .figure-sector-arc, .tone-blue .figure-sector-square { stroke: var(--tone-blue-line); }
+    .figure-sector-label.tone-blue { fill: var(--tone-blue-text); }
+    .tone-green .figure-sector-fill, .tone-green .figure-sector-square { fill: var(--tone-green-fill); }
+    .tone-green .figure-sector-arc, .tone-green .figure-sector-square { stroke: var(--tone-green-line); }
+    .figure-sector-label.tone-green { fill: var(--tone-green-text); }
+    .tone-coral .figure-sector-fill, .tone-coral .figure-sector-square { fill: var(--tone-coral-fill); }
+    .tone-coral .figure-sector-arc, .tone-coral .figure-sector-square { stroke: var(--tone-coral-line); }
+    .figure-sector-label.tone-coral { fill: var(--tone-coral-text); }
+    .tone-grey .figure-sector-fill, .tone-grey .figure-sector-square { fill: var(--tone-grey-fill); }
+    .tone-grey .figure-sector-arc, .tone-grey .figure-sector-square { stroke: var(--tone-grey-line); }
+    .figure-sector-label.tone-grey { fill: var(--tone-grey-text); }
+    .tone-unknown .figure-sector-fill { fill: #FFF8E1; opacity: 0.9; }
+    .tone-unknown .figure-sector-arc { stroke: #1A1A1A; stroke-dasharray: 4 4; }
+    .figure-sector-label.tone-unknown { fill: #1A1A1A; font-size: 17px; }
+
+    /* --- Draggable handles --- */
+    .drag-handle { cursor: grab; touch-action: none; outline: none; }
+    .drag-handle.is-dragging { cursor: grabbing; }
+    .drag-handle-hit { fill: transparent; }
+    .drag-handle-ring {
+      fill: var(--accent-light);
+      opacity: 0;
+      transition: opacity var(--transition-fast);
+    }
+    .drag-handle:hover .drag-handle-ring,
+    .drag-handle:focus-visible .drag-handle-ring { opacity: 0.55; }
+    .drag-handle.is-dragging .drag-handle-ring { opacity: 0.85; }
+    .drag-handle-dot {
+      fill: #FFFFFF;
+      stroke: var(--accent-dark);
+      stroke-width: 3.5;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.22));
+      transition: fill var(--transition-fast);
+    }
+    .drag-handle.is-dragging .drag-handle-dot { fill: var(--accent-bg); }
+    .drag-handle-core { fill: var(--accent-dark); pointer-events: none; }
+
+    /* --- Live readouts --- */
+    .readout-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); }
+    .readout-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--accent-light);
+      border-radius: var(--radius-md);
+      padding: 12px var(--space-md);
+      text-align: center;
+      box-shadow: var(--shadow-xs);
+      min-width: 0;
+    }
+    .label-text {
+      font-size: var(--font-size-xs);
+      font-weight: 700;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .result-big {
+      display: inline-block;
+      font-size: 2.1rem;
+      font-weight: 700;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+    .readout-word {
+      display: inline-block;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.3;
+      min-height: 2.6em;
+      padding-top: 6px;
+    }
+    .pulse { animation: resultPulse 0.3s ease; }
+    @keyframes resultPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.08); color: var(--accent-dark); }
+      100% { transform: scale(1); }
+    }
+
+    .equation-display {
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: var(--space-md);
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      line-height: 2;
+      font-variant-numeric: tabular-nums;
+    }
+    .equation-line { display: block; }
+    .equation-total { display: inline-block; font-size: 1.5rem; color: var(--accent-deep); }
+    .equation-reason { display: block; margin-top: 2px; font-size: var(--font-size-sm); font-weight: 400; color: var(--text-secondary); line-height: 1.6; }
+
+    .angle-chip {
+      display: inline-block;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-weight: 700;
+      line-height: 1.6;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .angle-chip.tone-purple { background: var(--tone-purple-fill); color: var(--tone-purple-text); }
+    .angle-chip.tone-amber { background: var(--tone-amber-fill); color: var(--tone-amber-text); }
+    .angle-chip.tone-blue { background: var(--tone-blue-fill); color: var(--tone-blue-text); }
+    .angle-chip.tone-green { background: var(--tone-green-fill); color: var(--tone-green-text); }
+    .angle-chip.tone-coral { background: var(--tone-coral-fill); color: var(--tone-coral-text); }
+    .angle-chip.tone-grey { background: var(--tone-grey-fill); color: var(--tone-grey-text); }
+
+    .widget-insight {
+      min-height: 3.2em;
+      padding: 10px var(--space-md);
+      border-radius: var(--radius-md);
+      background: var(--accent-bg-faint);
+      border: 1px solid var(--accent-bg);
+      color: var(--text-primary);
+      font-size: var(--font-size-sm);
+      line-height: 1.6;
+    }
+    .widget-insight strong { color: var(--accent-deep); }
+
+    /* --- Bar model (the angles laid out as parts of a whole) --- */
+    .bar-model { width: 100%; }
+    .bar-model-caption { font-size: var(--font-size-xs); font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .bar-model-track {
+      display: flex;
+      width: 100%;
+      height: 40px;
+      border: 1.5px solid #1A1A1A;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--bg-primary);
+    }
+    .bar-model-part {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      border-right: 1.5px solid #1A1A1A;
+      transition: flex-basis 0.12s linear;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-model-part:last-child { border-right: none; }
+    .bar-model-part.tone-purple { background: var(--tone-purple-fill); color: var(--tone-purple-text); }
+    .bar-model-part.tone-amber { background: var(--tone-amber-fill); color: var(--tone-amber-text); }
+    .bar-model-part.tone-blue { background: var(--tone-blue-fill); color: var(--tone-blue-text); }
+    .bar-model-part.tone-green { background: var(--tone-green-fill); color: var(--tone-green-text); }
+    .bar-model-part.tone-coral { background: var(--tone-coral-fill); color: var(--tone-coral-text); }
+    .bar-model-part.tone-grey { background: var(--tone-grey-fill); color: var(--tone-grey-text); }
+    .bar-model-brace {
+      position: relative;
+      height: 12px;
+      margin-top: 4px;
+      border: 1.5px solid #1A1A1A;
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+    }
+    .bar-model-total { text-align: center; font-weight: 700; font-size: var(--font-size-base); margin-top: 2px; }
+
+    /* --- Buttons --- */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-sm);
+      min-height: 46px;
+      padding: 12px 26px;
+      border-radius: var(--radius-full);
+      font-size: var(--font-size-base);
+      font-weight: 700;
+      font-family: var(--font-family);
+      color: var(--text-primary);
+      cursor: pointer;
+      border: none;
+      transition: background var(--transition-base), box-shadow var(--transition-base), transform 0.3s var(--spring), border-color var(--transition-base), color var(--transition-base);
+      -webkit-user-select: none;
+      user-select: none;
+      outline: none;
+    }
+    .btn:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+    .btn:disabled { opacity: 0.45; cursor: default; transform: none !important; box-shadow: none !important; }
+
+    .btn-primary { background: var(--accent-light); box-shadow: var(--shadow-button); }
+    .btn-primary:hover { background: var(--accent-hover); box-shadow: var(--shadow-button-hover); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(1px) scale(0.97); box-shadow: var(--shadow-xs); }
+
+    .btn-secondary { background: var(--bg-primary); border: 1.5px solid var(--border-medium); box-shadow: var(--shadow-xs); }
+    .btn-secondary:hover { border-color: var(--accent-base); background: var(--accent-bg); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+    .btn-secondary:active { transform: translateY(1px) scale(0.97); }
+
+    .btn-ghost { background: transparent; color: var(--text-secondary); padding: 10px 16px; }
+    .btn-ghost:hover { color: var(--text-primary); background: var(--bg-tertiary); }
+
+    .btn-sm { min-height: 44px; padding: 8px 18px; font-size: var(--font-size-sm); }
+
+    .button-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: center; }
+    .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+    .preset-grid .btn { padding: 8px 10px; line-height: 1.25; text-align: center; }
+
+    /* Segmented choice (1 ray / 2 rays, example tabs) */
+    .segmented {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: var(--radius-full);
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border-subtle);
+      gap: 4px;
+      max-width: 100%;
+    }
+    .segmented-option {
+      min-height: 40px;
+      min-width: 44px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: var(--radius-full);
+      background: transparent;
+      font-size: var(--font-size-sm);
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all var(--transition-base);
+      white-space: nowrap;
+    }
+    .segmented-option.is-active { background: var(--bg-primary); color: var(--accent-deep); box-shadow: var(--shadow-button); }
+    .segmented-option:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 1px; }
+
+    /* Stepper (nudge an angle one degree at a time) */
+    .stepper-row { display: flex; flex-wrap: wrap; gap: 12px var(--space-md); justify-content: center; align-items: flex-end; }
+    .stepper-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1.5px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-primary);
+      box-shadow: var(--shadow-xs);
+    }
+    .stepper-btn {
+      width: 46px; height: 46px;
+      border: none;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-size: 1.3rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background var(--transition-fast), transform var(--transition-fast);
+    }
+    .stepper-btn:hover { background: var(--accent-light); }
+    .stepper-btn:active { background: var(--accent-hover); transform: scale(0.94); }
+    .stepper-btn:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: -2px; }
+    .stepper-display {
+      min-width: 64px;
+      text-align: center;
+      font-size: var(--font-size-md);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      border-left: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      padding: 8px;
+    }
+
+    /* --- Step-through lists (worked examples and the "why" proof) --- */
+    .step-list { display: flex; flex-direction: column; gap: 10px; }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      font-size: var(--font-size-base);
+      line-height: 1.7;
+      color: var(--text-secondary);
+      animation: fadeInUp 0.35s ease both;
+      transition: border-color var(--transition-base), box-shadow var(--transition-base);
+    }
+    .step-item strong { color: var(--text-primary); }
+    .step-item.is-current { border-color: var(--accent-base); box-shadow: var(--shadow-sm); color: var(--text-primary); }
+    .step-number {
+      flex-shrink: 0;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--accent-deep);
+      font-weight: 700;
+      font-size: var(--font-size-sm);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-item.is-current .step-number { background: var(--accent-dark); color: #FFFFFF; }
+    .step-body { min-width: 0; flex: 1; }
+    .step-maths { display: block; margin-top: 4px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .step-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-top: var(--space-md); }
+    .step-counter { font-size: var(--font-size-sm); font-weight: 700; color: var(--text-tertiary); white-space: nowrap; }
+
+    .example-question {
+      padding: 12px var(--space-md);
+      background: var(--bg-primary);
+      border-left: 4px solid var(--accent-base);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      font-size: var(--font-size-base);
+      line-height: 1.7;
+      color: var(--text-primary);
+      margin-bottom: var(--space-md);
+    }
+    .example-question-title { display: block; font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-dark); }
+
+    .unit-bar { display: flex; gap: 0; margin-top: 8px; max-width: 280px; }
+    .unit-bar-cell {
+      flex: 1;
+      height: 34px;
+      display: flex; align-items: center; justify-content: center;
+      border: 1.5px solid #1A1A1A;
+      border-right: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .unit-bar-cell:last-child { border-right: 1.5px solid #1A1A1A; }
+    .unit-bar-cell.tone-amber { background: var(--tone-amber-fill); color: var(--tone-amber-text); }
+    .unit-bar-cell.tone-blue { background: var(--tone-blue-fill); color: var(--tone-blue-text); }
+    .unit-bar-note { font-size: var(--font-size-sm); color: var(--text-secondary); margin-top: 4px; }
+
+    /* --- Three-step method + reasons table --- */
+    .method-steps {
+      max-width: 640px;
+      margin: var(--space-lg) auto;
+      display: grid;
+      gap: 12px;
+      counter-reset: method;
+      list-style: none;
+    }
+    .method-steps li {
+      counter-increment: method;
+      position: relative;
+      padding: 14px var(--space-md) 14px 60px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .method-steps li::before {
+      content: counter(method);
+      position: absolute;
+      left: 14px; top: 14px;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--accent-deep);
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .method-steps strong { color: var(--text-primary); }
+
+    .reasons-table {
+      width: 100%;
+      max-width: 640px;
+      margin: var(--space-lg) auto;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      font-size: var(--font-size-base);
+    }
+    .reasons-table th {
+      background: var(--accent-bg);
+      color: var(--accent-deep);
+      font-size: var(--font-size-xs);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 10px 12px;
+    }
+    .reasons-table td { padding: 12px; border-top: 1px solid var(--border-subtle); vertical-align: middle; line-height: 1.5; color: var(--text-secondary); }
+    .reasons-table td strong { color: var(--text-primary); }
+    .reasons-table td:first-child { width: 64px; padding-right: 0; }
+    .reasons-table svg { width: 52px; height: 40px; display: block; }
+
+    /* --- Reason picker game --- */
+    .reason-options { display: grid; gap: 10px; }
+    .reason-option {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      width: 100%;
+      min-height: 56px;
+      padding: 10px var(--space-md);
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+      cursor: pointer;
+      text-align: left;
+      font-size: var(--font-size-base);
+      font-weight: 700;
+      color: var(--text-primary);
+      transition: border-color var(--transition-base), background var(--transition-base), box-shadow var(--transition-base), transform 0.3s var(--spring);
+    }
+    .reason-option small { font-size: var(--font-size-sm); font-weight: 400; color: var(--text-secondary); }
+    .reason-option:hover { border-color: var(--accent-base); background: var(--accent-bg-faint); box-shadow: var(--shadow-button); transform: translateY(-1px); }
+    .reason-option:active { transform: scale(0.98); }
+    .reason-option:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+    .reason-option.is-correct { background: #F1F8E9; border-color: #66BB6A; animation: correctPop 0.35s ease; }
+    .reason-option.is-wrong { background: #FFF3E0; border-color: #FF8A65; animation: shake 0.4s ease; }
+    .reason-option:disabled { cursor: default; transform: none; }
+    .reason-option:disabled:not(.is-correct):not(.is-wrong) { opacity: 0.5; }
+    .streak-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px;
+      border-radius: var(--radius-full);
+      background: var(--bg-primary);
+      border: 1px solid var(--accent-light);
+      font-size: var(--font-size-sm);
+      font-weight: 700;
+    }
+    .streak-badge span { display: inline-block; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+    .picker-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); flex-wrap: wrap; margin-bottom: var(--space-md); }
+    .picker-prompt { font-size: var(--font-size-base); font-weight: 700; line-height: 1.6; }
+    .picker-result {
+      padding: 12px var(--space-md);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-base);
+      line-height: 1.7;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      display: none;
+    }
+    .picker-result.is-visible { display: block; opacity: 1; transform: translateY(0); animation: fadeInUp 0.3s ease both; }
+    .picker-result.is-correct { background: #F1F8E9; color: #33691E; border: 1px solid #C8E6C9; }
+    .picker-result.is-wrong { background: #FFF3E0; color: #BF360C; border: 1px solid #FFE0B2; }
+
+    /* =====================================================================
+       MISTAKES + TAKEAWAY
+       ===================================================================== */
+    .mistakes-box {
+      max-width: 640px;
+      margin: var(--space-xl) auto;
+      padding: var(--space-lg);
+      background: #FFF8F3;
+      border: 1px solid #FFE0B2;
+      border-left: 4px solid #FF8A65;
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    }
+    .mistakes-label { font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #BF360C; margin-bottom: var(--space-sm); }
+    .mistakes-list { list-style: none; display: grid; gap: 12px; }
+    .mistakes-list li { position: relative; padding-left: 30px; line-height: 1.65; color: var(--text-secondary); }
+    .mistakes-list li::before {
+      content: "✗";
+      position: absolute; left: 0; top: 1px;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #FFE0B2;
+      color: #BF360C;
+      font-size: 0.8rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mistakes-list strong { color: var(--text-primary); }
+    .mistakes-fix { display: block; color: #33691E; font-weight: 700; }
+
+    .takeaway {
+      max-width: 640px;
+      margin: var(--space-xl) auto;
+      padding: var(--space-lg);
+      background: var(--accent-bg);
+      border-left: 4px solid var(--accent-base);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      line-height: 1.7;
+    }
+    .takeaway-label { font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-deep); margin-bottom: var(--space-sm); }
+    .takeaway-list { list-style: none; display: grid; gap: 10px; }
+    .takeaway-list li { display: flex; gap: 12px; align-items: center; }
+    .takeaway-list svg { flex-shrink: 0; width: 52px; height: 40px; }
+    .takeaway-list strong { color: var(--accent-deep); }
+
+    /* =====================================================================
+       CHECK YOURSELF (quiz)
+       ===================================================================== */
+    .quiz-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; margin-bottom: var(--space-md); }
+    .quiz-progress { display: flex; gap: 6px; flex-wrap: wrap; }
+    .quiz-dot {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-medium);
+      background: var(--bg-primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-tertiary);
+      display: flex; align-items: center; justify-content: center;
+      transition: all var(--transition-base);
+    }
+    .quiz-dot.is-current { border-color: var(--accent-dark); color: var(--accent-deep); box-shadow: 0 0 0 3px var(--accent-bg); }
+    .quiz-dot.is-correct { background: #C8E6C9; border-color: #66BB6A; color: #1B5E20; }
+    .quiz-dot.is-wrong { background: #FFE0B2; border-color: #FF8A65; color: #BF360C; }
+    .quiz-score { margin-left: auto; font-size: var(--font-size-sm); font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+    .quiz-score-value { display: inline-block; font-size: 1.25rem; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+    .quiz-card { animation: scaleIn 0.35s ease both; }
+    .quiz-question-number { font-size: var(--font-size-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-dark); margin-bottom: 6px; }
+    .quiz-prompt { font-size: var(--font-size-md); font-weight: 700; line-height: 1.6; margin-bottom: var(--space-md); }
+    .quiz-figure-note { text-align: center; font-size: var(--font-size-xs); color: var(--text-tertiary); margin-top: 2px; }
+
+    .quiz-answer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: var(--space-md); }
+    .quiz-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: var(--bg-primary);
+      border: 2px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      padding: 0 12px 0 0;
+      transition: border-color var(--transition-base), box-shadow var(--transition-base);
+    }
+    .quiz-input-wrap:focus-within { border-color: var(--accent-dark); box-shadow: 0 0 0 3px var(--accent-bg); }
+    .quiz-input-wrap.is-correct { border-color: #66BB6A; background: #F1F8E9; }
+    .quiz-input-wrap.is-wrong { border-color: #FF8A65; }
+    .quiz-input {
+      width: 110px;
+      height: 50px;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    .quiz-input-unit { font-size: 1.4rem; font-weight: 700; color: var(--text-secondary); }
+    .quiz-choice-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: var(--space-md); }
+    .quiz-choice {
+      min-width: 120px;
+      min-height: 52px;
+      padding: 12px 24px;
+      border: 2px solid var(--border-medium);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      font-size: var(--font-size-md);
+      font-weight: 700;
+      color: var(--text-primary);
+      cursor: pointer;
+      box-shadow: var(--shadow-xs);
+      transition: border-color var(--transition-base), background var(--transition-base), transform 0.3s var(--spring), box-shadow var(--transition-base);
+    }
+    .quiz-choice:hover { border-color: var(--accent-base); background: var(--accent-bg-faint); transform: translateY(-1px); box-shadow: var(--shadow-button); }
+    .quiz-choice:active { transform: scale(0.97); }
+    .quiz-choice:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+    .quiz-choice.is-correct { background: #F1F8E9; border-color: #66BB6A; animation: correctPop 0.35s ease; }
+    .quiz-choice.is-wrong { background: #FFF3E0; border-color: #FF8A65; animation: shake 0.4s ease; }
+    .quiz-choice:disabled { cursor: default; transform: none; }
+    .quiz-choice:disabled:not(.is-correct):not(.is-wrong) { opacity: 0.5; }
+
+    .btn-submit { min-width: 150px; }
+    .btn-submit.is-checking { transform: scale(0.95); background: var(--accent-hover); }
+    .btn-submit.is-success { background: #C8E6C9 !important; }
+
+    .quiz-feedback { margin-top: var(--space-md); min-height: 20px; text-align: center; }
+    .feedback-icon {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      margin: 0 auto var(--space-sm);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.3s ease, transform 0.4s var(--spring);
+    }
+    .feedback-icon.is-shown { display: flex; }
+    .feedback-icon.is-visible { opacity: 1; transform: scale(1); }
+    .feedback-icon.is-correct { background: #E8F5E9; border: 2px solid #66BB6A; }
+    .feedback-icon.is-wrong { background: #FFF3E0; border: 2px solid #FF8A65; }
+    .feedback-icon svg { width: 26px; height: 26px; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .feedback-icon.is-correct svg { stroke: #2E7D32; }
+    .feedback-icon.is-wrong svg { stroke: #E64A19; }
+    .draw-path { stroke-dasharray: 50; stroke-dashoffset: 50; transition: stroke-dashoffset 0.5s ease 0.15s; }
+    .feedback-icon.is-visible .draw-path { stroke-dashoffset: 0; }
+    .feedback-icon.is-visible .draw-path.draw-path-second { transition-delay: 0.4s; }
+
+    .feedback-message {
+      display: none;
+      padding: 12px var(--space-md);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-base);
+      line-height: 1.65;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      margin-top: var(--space-sm);
+      text-align: left;
+    }
+    .feedback-message.is-shown { display: block; }
+    .feedback-message.is-visible { opacity: 1; transform: translateY(0); }
+    .feedback-message.is-correct { background: #F1F8E9; color: #33691E; border: 1px solid #C8E6C9; }
+    .feedback-message.is-wrong { background: #FFF3E0; color: #BF360C; border: 1px solid #FFE0B2; }
+    .feedback-message.is-hint { background: #E3F2FD; color: #0D47A1; border: 1px solid #BBDEFB; }
+    .feedback-message.is-note { background: var(--bg-tertiary); color: var(--text-secondary); border: 1px solid var(--border-subtle); }
+    .feedback-message strong { font-weight: 700; }
+    .quiz-next-row { display: flex; justify-content: center; margin-top: var(--space-md); }
+
+    .quiz-summary { text-align: center; animation: scaleIn 0.4s ease both; }
+    .quiz-summary-score { font-size: 3rem; font-weight: 700; line-height: 1.1; color: var(--accent-deep); font-variant-numeric: tabular-nums; }
+    .quiz-summary-message { font-size: var(--font-size-md); font-weight: 700; margin: var(--space-sm) 0 var(--space-md); }
+    .quiz-summary-list { list-style: none; text-align: left; display: grid; gap: 8px; margin: var(--space-md) 0 var(--space-lg); }
+    .quiz-summary-list li {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-sm);
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+    .quiz-summary-mark { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem; }
+    .quiz-summary-mark.is-correct { background: #C8E6C9; color: #1B5E20; }
+    .quiz-summary-mark.is-wrong { background: #FFE0B2; color: #BF360C; }
+    .quiz-summary-list strong { color: var(--text-primary); }
+
+    .page-footer { margin-top: var(--space-2xl); text-align: center; font-size: var(--font-size-sm); color: var(--text-tertiary); }
+
+    /* =====================================================================
+       ANIMATIONS
+       ===================================================================== */
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes correctPop { 0% { transform: scale(1); } 50% { transform: scale(1.06); } 100% { transform: scale(1); } }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+    @keyframes confettiFall { 0% { transform: translateY(-10px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+    .animate-in { animation: fadeInUp 0.5s ease-out both; }
+    .hero > *:nth-child(1) { animation-delay: 0s; }
+    .hero > *:nth-child(2) { animation-delay: 0.07s; }
+    .hero > *:nth-child(3) { animation-delay: 0.14s; }
+    .hero > *:nth-child(4) { animation-delay: 0.21s; }
+    .shake { animation: shake 0.4s ease; }
+
+    /* Everything below the hero fades in once, gently, when the page opens */
+    .reveal-on-scroll { animation: fadeInUp 0.6s ease-out 0.25s both; }
+
+    .confetti-piece {
+      position: fixed;
+      width: 8px; height: 8px;
+      border-radius: 2px;
+      top: -10px;
+      animation: confettiFall 2.5s ease-in forwards;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      html { scroll-behavior: auto; }
+    }
+
+    /* =====================================================================
+       PHONES
+       ===================================================================== */
+    @media (max-width: 720px) {
+      .toy-layout { grid-template-columns: minmax(0, 1fr); gap: var(--space-md); }
+      .lesson-map { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    }
+
+    @media (max-width: 600px) {
+      .page-container { padding: var(--space-lg) var(--space-md) var(--space-xl); }
+      .polymath-logo { height: 50px; }
+      .page-title { font-size: 2.1rem; }
+      .page-subtitle { font-size: var(--font-size-base); }
+      .section-heading { font-size: 1.3rem; }
+      .prose { font-size: 1.0625rem; line-height: 1.7; }
+      .widget-block { padding: var(--space-md); margin: var(--space-lg) auto; border-radius: 14px; }
+      .lesson-section { margin-top: 52px; }
+      .rule-card { padding: 20px var(--space-md); }
+      .rule-card-statement { font-size: 1.15rem; }
+      .mistakes-box, .takeaway { padding: 20px var(--space-md); }
+      .equation-display { font-size: 1rem; padding: 12px 8px; }
+      .result-big { font-size: 1.9rem; }
+      .step-controls .btn { padding: 10px 18px; }
+      .reasons-table td, .reasons-table th { padding: 10px 8px; }
+      .reasons-table td:first-child { width: 56px; padding-left: 8px; }
+      .stepper-btn { width: 44px; height: 44px; }
+      .stepper-display { min-width: 58px; }
+      .quiz-dot { width: 23px; height: 23px; }
+      .quiz-progress { gap: 5px; }
+    }
+
+    /* =====================================================================
+       PRINT — A4
+       ===================================================================== */
+    @media print {
+      @page { size: A4; margin: 15mm 20mm; }
+
+      .print-btn, .no-print, .drag-handle, .confetti-piece, .lesson-map { display: none !important; }
+
+      body { background: white !important; color: #1A1A1A !important; font-size: 11pt; line-height: 1.6; }
+
+      .polymath-header { border-bottom: 1px solid #ccc !important; padding: 4mm 0 !important; }
+      .polymath-logo { height: 48px !important; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+      .page-container { max-width: 100% !important; padding: 0 !important; }
+      .prose, .rule-card, .think-box, .mistakes-box, .takeaway, .method-steps, .reasons-table { max-width: 100% !important; }
+      .prose { font-size: 11pt; color: #1A1A1A !important; }
+      .lesson-section { margin-top: 10mm; }
+
+      .widget-block {
+        max-width: 100% !important;
+        background: white !important;
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+      .rule-card, .readout-card, .equation-display, .figure-panel, .step-item, .method-steps li, .reasons-table {
+        box-shadow: none !important;
+      }
+      .figure-svg { max-width: 300px; }
+      .toy-layout { grid-template-columns: 1fr 1fr; }
+
+      .takeaway, .mistakes-box, .rule-card, .think-box, .step-item, .reasons-table { page-break-inside: avoid; break-inside: avoid; }
+      .takeaway, .mistakes-box, .term, .angle-chip, .bar-model-part, .unit-bar-cell, .figure-svg, .section-number, .step-number, .reasons-table th {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+      h1, h2, h3, .section-heading, .page-title, .section-number { page-break-after: avoid; break-after: avoid; }
+
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .tooltip-bubble { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="polymath-header">
+    <img src="../../assets/branding/polymath-learning-centre.png" alt="Polymath Learning Centre" class="polymath-logo">
+    <button class="print-btn" type="button" onclick="window.print()" title="Print / Save as PDF" aria-label="Print this page">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M6 9V2h12v7"/>
+        <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
+        <rect x="6" y="14" width="12" height="8"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="page-container">
+
+    <!-- =============================================================== -->
+    <!-- HERO                                                             -->
+    <!-- =============================================================== -->
+    <section class="hero">
+      <div class="level-pill animate-in">Primary 5 Maths · Topic 11 · Term 3</div>
+      <h1 class="page-title animate-in">Angles</h1>
+      <p class="page-subtitle animate-in">Three angle facts that let you find an angle <strong>without a protractor</strong>.</p>
+
+      <nav class="lesson-map animate-in" aria-label="Parts of this lesson">
+        <a class="lesson-map-card" href="#sectionStraightLine">
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M32 34 L8 34 A24 24 0 0 1 46 14.5 Z" fill="#D1C4E9"/>
+            <path d="M32 34 L46 14.5 A24 24 0 0 1 56 34 Z" fill="#FFE0B2"/>
+            <path d="M4 34 H60 M32 34 L48 12" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          </svg>
+          On a straight line
+          <small>add up to 180°</small>
+        </a>
+        <a class="lesson-map-card" href="#sectionAtAPoint">
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <circle cx="32" cy="22" r="17" fill="#D1C4E9"/>
+            <path d="M32 22 L49 22 A17 17 0 0 0 23.5 7.3 Z" fill="#FFE0B2"/>
+            <path d="M32 22 L23.5 7.3 A17 17 0 0 0 23.5 36.7 Z" fill="#BBDEFB"/>
+            <path d="M32 22 H54 M32 22 L21 3 M32 22 L21 41" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          </svg>
+          At a point
+          <small>add up to 360°</small>
+        </a>
+        <a class="lesson-map-card" href="#sectionVerticallyOpposite">
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M32 22 L46 22 A14 14 0 0 0 39 9.9 Z" fill="#D1C4E9"/>
+            <path d="M32 22 L18 22 A14 14 0 0 0 25 34.1 Z" fill="#D1C4E9"/>
+            <path d="M6 22 H58 M19 44.5 L45 -0.5" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+          </svg>
+          Vertically opposite
+          <small>are equal</small>
+        </a>
+        <a class="lesson-map-card" href="#sectionUnknownAngles">
+          <svg viewBox="0 0 64 44" aria-hidden="true">
+            <path d="M32 34 L8 34 A24 24 0 0 1 20 13.2 Z" fill="#D1C4E9"/>
+            <path d="M32 34 L20 13.2 A24 24 0 0 1 56 34 Z" fill="#FFF8E1"/>
+            <path d="M4 34 H60 M32 34 L18 9.8" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            <text x="40" y="27" font-size="14" font-weight="700" fill="#1A1A1A" text-anchor="middle" font-family="Century Gothic, sans-serif">?</text>
+          </svg>
+          Unknown angles
+          <small>find them, give reasons</small>
+        </a>
+      </nav>
+    </section>
+
+    <p class="prose reveal-on-scroll">
+      In Primary 4 you <strong>measured</strong> angles with a protractor. This year you become an angle
+      detective: you will <em>work out</em> the size of an angle from clues in the figure, using just
+      three facts. Play with each figure below, and the facts will show themselves.
+    </p>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 0 — WARM-UP: ANGLES ARE TURNS                            -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionTurns">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">★</span>Warm-up: an angle is a turn</h2>
+
+      <p class="prose reveal-on-scroll">
+        An angle tells us <strong>how much something has turned</strong>. We measure the turn in
+        <span class="term" tabindex="0" data-tooltip="Degrees are the unit for angles. A complete turn is 360 degrees, written 360°.">degrees (°)</span>.
+        In the figure, ray OA stays still and ray OB turns around the point O. The point where the two rays
+        meet is called the <span class="term" tabindex="0" data-tooltip="The corner point of an angle. In ∠AOB the vertex is O — the middle letter.">vertex</span>.
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="turnToy">
+        <div class="widget-block-label">Try it · Turn the ray</div>
+        <p class="widget-instruction">Drag the dot <span class="drag-dot-sample" aria-hidden="true"></span> to turn ray OB around O. Watch <strong>∠AOB</strong> grow.</p>
+        <div class="toy-layout">
+          <div class="figure-panel">
+            <svg id="turnToyFigure" class="figure-svg" viewBox="0 0 320 270" role="img" aria-label="Ray OB turning about the point O away from ray OA"></svg>
+          </div>
+          <div class="toy-side">
+            <div class="readout-row">
+              <div class="readout-card">
+                <div class="label-text">∠AOB</div>
+                <div class="result-big" id="turnToyValue">60°</div>
+              </div>
+              <div class="readout-card">
+                <div class="label-text">That is</div>
+                <div class="readout-word" id="turnToyKind">an acute angle</div>
+              </div>
+            </div>
+            <div class="preset-grid no-print" role="group" aria-label="Jump to a special turn">
+              <button type="button" class="btn btn-secondary btn-sm" data-turn-preset="90">Quarter turn</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-turn-preset="180">Half turn</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-turn-preset="270">Three-quarter turn</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-turn-preset="360">Complete turn</button>
+            </div>
+            <p class="widget-insight" id="turnToyInsight" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        Did you tap <strong>Half turn</strong>? At exactly <strong>180°</strong> the two rays make one
+        <strong>straight line</strong>. And at <strong>360°</strong>, a complete turn, ray OB lands right
+        back on OA. Remember these two numbers — <em>180° for a straight line</em> and
+        <em>360° for a complete turn</em>. Every fact in this lesson comes from them.
+      </p>
+
+      <details class="think-box reveal-on-scroll">
+        <summary>How many right angles fit in a straight line? How many in a complete turn?</summary>
+        <div class="think-box-answer">
+          A right angle is 90°. <strong>2 right angles</strong> make a straight line (90° + 90° = 180°), and
+          <strong>4 right angles</strong> make a complete turn (4 × 90° = 360°).
+        </div>
+      </details>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 1 — ANGLES ON A STRAIGHT LINE                            -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionStraightLine">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">1</span>Angles on a straight line</h2>
+
+      <p class="prose reveal-on-scroll">
+        AOB below is a straight line, so the turn from OB all the way round to OA is a half turn: 180°.
+        Now stand a ray OC on the line. It <strong>cuts the half turn into two angles</strong>,
+        ∠AOC and ∠BOC. What happens to the two angles when the ray leans one way or the other?
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="straightToy">
+        <div class="widget-block-label">Try it · Lean the ray</div>
+        <p class="widget-instruction">Drag the dot <span class="drag-dot-sample" aria-hidden="true"></span> to lean the ray. Keep your eye on the <strong>total</strong>.</p>
+        <div class="toy-layout">
+          <div>
+            <div class="figure-panel">
+              <svg id="straightToyFigure" class="figure-svg" viewBox="0 0 320 190" role="img" aria-label="Straight line AOB with rays standing on it at O"></svg>
+            </div>
+            <div class="button-row no-print" style="margin-top: 12px;">
+              <div class="segmented" role="group" aria-label="How many rays stand on the line">
+                <button type="button" class="segmented-option is-active" data-straight-rays="1">1 ray</button>
+                <button type="button" class="segmented-option" data-straight-rays="2">2 rays</button>
+              </div>
+            </div>
+          </div>
+          <div class="toy-side">
+            <div class="equation-display" id="straightToyEquation" aria-live="polite"></div>
+            <div class="bar-model" id="straightToyBar"></div>
+            <div class="stepper-row no-print" id="straightToySteppers"></div>
+            <p class="widget-insight" id="straightToyInsight"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        However you lean the ray, when one angle gets <strong>bigger</strong> the other gets
+        <strong>smaller by exactly the same amount</strong>. Together they always fill the same half turn.
+        Tap <strong>2 rays</strong> in the figure: three angles on the line still add up to 180°.
+      </p>
+
+      <div class="rule-card reveal-on-scroll">
+        <div class="rule-card-label">Angle fact 1</div>
+        <div class="rule-card-statement">Angles on a straight line add up to <span class="rule-number">180°</span>.</div>
+        <div class="rule-card-short">Short reason to write: <span class="reason-tag">∠s on a str. line</span></div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        So if you know one angle on a straight line, <strong>subtract it from 180°</strong> to get the other.
+        If ∠AOC = 132°, then ∠BOC = 180° − 132° = <strong>48°</strong>. No protractor needed!
+      </p>
+
+      <details class="think-box reveal-on-scroll">
+        <summary>One angle on a straight line is a right angle. How big is the other angle?</summary>
+        <div class="think-box-answer">
+          180° − 90° = <strong>90°</strong>. The other one is a right angle too. Try it in the figure:
+          lean the ray until one angle is 90°.
+        </div>
+      </details>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 2 — ANGLES AT A POINT                                    -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionAtAPoint">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">2</span>Angles at a point</h2>
+
+      <p class="prose reveal-on-scroll">
+        Now let the rays point in <strong>any</strong> direction from O, like the spokes of a wheel.
+        The angles between the rays go all the way round the point. Going all the way round is a
+        <strong>complete turn</strong>, so you can already guess what the angles add up to…
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="pointToy">
+        <div class="widget-block-label">Try it · Spin the spokes</div>
+        <p class="widget-instruction">Drag <strong>any</strong> dot <span class="drag-dot-sample" aria-hidden="true"></span> to move a ray. Add or remove rays with the buttons.</p>
+        <div class="toy-layout">
+          <div>
+            <div class="figure-panel">
+              <svg id="pointToyFigure" class="figure-svg" viewBox="0 0 320 270" role="img" aria-label="Rays from the point O with the angles between them"></svg>
+            </div>
+            <div class="stepper-row no-print" style="margin-top: 12px;">
+              <div class="stepper-group">
+                <span class="label-text">Number of rays</span>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" id="pointToyFewer" aria-label="One ray fewer">−</button>
+                  <div class="stepper-display" id="pointToyCount">3</div>
+                  <button type="button" class="stepper-btn" id="pointToyMore" aria-label="One more ray">+</button>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="pointToyShuffle">Shuffle</button>
+            </div>
+          </div>
+          <div class="toy-side">
+            <div class="equation-display" id="pointToyEquation" aria-live="polite"></div>
+            <div class="bar-model" id="pointToyBar"></div>
+            <p class="widget-insight" id="pointToyInsight"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        Three rays, four rays, five rays — it makes no difference. The angles are just one complete turn
+        cut into pieces, so the pieces always add back up to 360°.
+      </p>
+
+      <div class="rule-card reveal-on-scroll">
+        <div class="rule-card-label">Angle fact 2</div>
+        <div class="rule-card-statement">Angles at a point add up to <span class="rule-number">360°</span>.</div>
+        <div class="rule-card-short">Short reason to write: <span class="reason-tag">∠s at a pt.</span></div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        To find one unknown angle at a point, <strong>add up the angles you know, then subtract from 360°</strong>.
+        If the other angles are 140° and 95°, the last one is 360° − 140° − 95° = <strong>125°</strong>.
+      </p>
+
+      <details class="think-box reveal-on-scroll">
+        <summary>Three <em style="font-style: normal;">equal</em> angles meet at a point. How big is each one?</summary>
+        <div class="think-box-answer">
+          3 equal parts make 360°, so each is 360° ÷ 3 = <strong>120°</strong>. Can you make this in the figure?
+          (And four equal angles are 360° ÷ 4 = 90° each: four right angles.)
+        </div>
+      </details>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 3 — VERTICALLY OPPOSITE ANGLES                           -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionVerticallyOpposite">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">3</span>Vertically opposite angles</h2>
+
+      <p class="prose reveal-on-scroll">
+        When two straight lines cross, they make an <strong>X</strong> with four angles around the crossing point.
+        The angles that <strong>face each other across the vertex</strong> are called
+        <span class="term" tabindex="0" data-tooltip="Angles opposite each other at the vertex where two straight lines cross. They are always equal.">vertically opposite angles</span>.
+        Straight lines AB and CD cross at O below. Turn the lines like a pair of scissors.
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="crossToy">
+        <div class="widget-block-label">Try it · Open the scissors</div>
+        <p class="widget-instruction">Drag a dot <span class="drag-dot-sample" aria-hidden="true"></span> at A or C to turn a line. Compare angles with the <strong>same colour</strong>.</p>
+        <div class="toy-layout">
+          <div>
+            <div class="figure-panel">
+              <svg id="crossToyFigure" class="figure-svg" viewBox="0 0 320 270" role="img" aria-label="Straight lines AB and CD crossing at O"></svg>
+            </div>
+            <div class="stepper-row no-print" style="margin-top: 12px;">
+              <div class="stepper-group">
+                <span class="label-text" id="crossToyStepperLabel">∠BOC</span>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" id="crossToyNarrower" aria-label="Make the angle 1 degree smaller">−</button>
+                  <div class="stepper-display" id="crossToyStepperValue">60°</div>
+                  <button type="button" class="stepper-btn" id="crossToyWider" aria-label="Make the angle 1 degree bigger">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="toy-side">
+            <div class="equation-display" id="crossToyPairs" aria-live="polite"></div>
+            <p class="widget-insight" id="crossToyInsight"></p>
+            <div id="crossToyWhy">
+              <div class="step-list" id="crossToyWhySteps"></div>
+              <div class="step-controls no-print">
+                <button type="button" class="btn btn-ghost btn-sm" id="crossToyWhyBack">← Back</button>
+                <span class="step-counter" id="crossToyWhyCounter"></span>
+                <button type="button" class="btn btn-primary btn-sm" id="crossToyWhyNext">Show me why →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        The two purple angles are always the same size, and so are the two orange ones — however far you
+        open the scissors. Tap <strong>Show me why</strong> above: each angle in a pair is
+        “180° minus the <em>same</em> neighbour”, so the pair <strong>must</strong> be equal.
+      </p>
+
+      <div class="rule-card reveal-on-scroll">
+        <div class="rule-card-label">Angle fact 3</div>
+        <div class="rule-card-statement">Vertically opposite angles are <span class="rule-number">equal</span>.</div>
+        <div class="rule-card-short">Short reason to write: <span class="reason-tag">vert. opp. ∠s</span></div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        <strong>Careful with the name.</strong> “Vertically” here comes from the word <em>vertex</em>.
+        It does not mean “up and down”. The pair can face each other left-and-right too.
+        And both lines must be <strong>straight lines</strong> — a bent line does not give vertically opposite angles.
+      </p>
+
+      <details class="think-box reveal-on-scroll">
+        <summary>Two straight lines cross and one of the four angles is 90°. What are the other three?</summary>
+        <div class="think-box-answer">
+          The vertically opposite angle is also 90°. Each neighbour is 180° − 90° = 90°.
+          So <strong>all four angles are 90°</strong> — the lines are perpendicular.
+        </div>
+      </details>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 4 — FINDING UNKNOWN ANGLES                               -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionUnknownAngles">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">4</span>Finding unknown angles</h2>
+
+      <p class="prose reveal-on-scroll">
+        Exam figures are often <strong>not drawn to scale</strong>, so you cannot measure them.
+        You must <em>calculate</em>, and you should write the <strong>reason</strong> next to your working.
+        Follow these three steps every time.
+      </p>
+
+      <ol class="method-steps reveal-on-scroll">
+        <li><strong>Look for a clue.</strong> Is there a straight line? Do the angles go all the way round a point? Do two straight lines cross?</li>
+        <li><strong>Write a number sentence.</strong> Subtract from 180°, subtract from 360°, or write “equal”.</li>
+        <li><strong>Give the reason</strong> in brackets, using the short forms in the table below.</li>
+      </ol>
+
+      <table class="reasons-table reveal-on-scroll">
+        <thead>
+          <tr><th scope="col" aria-label="Picture"></th><th scope="col">Fact</th><th scope="col">Write</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <svg viewBox="0 0 64 44" aria-hidden="true">
+                <path d="M32 34 L8 34 A24 24 0 0 1 46 14.5 Z" fill="#D1C4E9"/>
+                <path d="M32 34 L46 14.5 A24 24 0 0 1 56 34 Z" fill="#FFE0B2"/>
+                <path d="M4 34 H60 M32 34 L48 12" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+              </svg>
+            </td>
+            <td>Angles on a straight line <strong>add up to 180°</strong></td>
+            <td><span class="reason-tag">∠s on a str. line</span></td>
+          </tr>
+          <tr>
+            <td>
+              <svg viewBox="0 0 64 44" aria-hidden="true">
+                <circle cx="32" cy="22" r="17" fill="#D1C4E9"/>
+                <path d="M32 22 L49 22 A17 17 0 0 0 23.5 7.3 Z" fill="#FFE0B2"/>
+                <path d="M32 22 L23.5 7.3 A17 17 0 0 0 23.5 36.7 Z" fill="#BBDEFB"/>
+                <path d="M32 22 H54 M32 22 L21 3 M32 22 L21 41" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+              </svg>
+            </td>
+            <td>Angles at a point <strong>add up to 360°</strong></td>
+            <td><span class="reason-tag">∠s at a pt.</span></td>
+          </tr>
+          <tr>
+            <td>
+              <svg viewBox="0 0 64 44" aria-hidden="true">
+                <path d="M32 22 L46 22 A14 14 0 0 0 39 9.9 Z" fill="#D1C4E9"/>
+                <path d="M32 22 L18 22 A14 14 0 0 0 25 34.1 Z" fill="#D1C4E9"/>
+                <path d="M6 22 H58 M19 44.5 L45 -0.5" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+              </svg>
+            </td>
+            <td>Vertically opposite angles <strong>are equal</strong></td>
+            <td><span class="reason-tag">vert. opp. ∠s</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="prose reveal-on-scroll">
+        Watch the three steps in action. Tap <strong>Next</strong> to see each line of working appear, just as
+        you would write it in your exam.
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="workedToy">
+        <div class="widget-block-label">Step through · Worked examples</div>
+        <div class="button-row no-print" style="margin-bottom: 16px;">
+          <div class="segmented" role="tablist" aria-label="Choose a worked example" id="workedToyTabs"></div>
+        </div>
+        <div class="example-question" id="workedToyQuestion"></div>
+        <div class="toy-layout" style="align-items: start;">
+          <div class="figure-panel">
+            <svg id="workedToyFigure" class="figure-svg" viewBox="0 0 320 250" role="img" aria-label="Figure for the worked example"></svg>
+          </div>
+          <div>
+            <div class="step-list" id="workedToySteps" aria-live="polite"></div>
+            <div class="step-controls no-print">
+              <button type="button" class="btn btn-ghost btn-sm" id="workedToyBack">← Back</button>
+              <span class="step-counter" id="workedToyCounter"></span>
+              <button type="button" class="btn btn-primary btn-sm" id="workedToyNext">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="prose reveal-on-scroll">
+        The hardest part is step 1: <strong>spotting which fact to use</strong>. Train your eye with this
+        quick game. Look at the angle marked <strong>?</strong> and decide which fact would find it.
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="pickerToy">
+        <div class="widget-block-label">Play · Which fact finds it?</div>
+        <div class="picker-header">
+          <div class="picker-prompt" id="pickerToyPrompt"></div>
+          <div class="streak-badge">In a row: <span id="pickerToyStreak">0</span></div>
+        </div>
+        <div class="toy-layout">
+          <div class="figure-panel">
+            <svg id="pickerToyFigure" class="figure-svg" viewBox="0 0 320 250" role="img" aria-label="Figure with one unknown angle"></svg>
+          </div>
+          <div class="toy-side">
+            <div class="reason-options" id="pickerToyOptions"></div>
+            <div class="picker-result" id="pickerToyResult" aria-live="polite"></div>
+            <div class="button-row no-print">
+              <button type="button" class="btn btn-primary btn-sm" id="pickerToyNext">Next figure →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- COMMON MISTAKES + KEY TAKEAWAY                                   -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionSummary">
+      <div class="mistakes-box reveal-on-scroll">
+        <div class="mistakes-label">Common mistakes</div>
+        <ul class="mistakes-list">
+          <li>
+            <strong>Using 180° when there is no straight line.</strong> The angles must sit on a line the question
+            says is straight (for example “AOB is a straight line”).
+            <span class="mistakes-fix">✓ Check for the straight line first.</span>
+          </li>
+          <li>
+            <strong>Saying neighbours are equal.</strong> Where two lines cross, the angle <em style="font-style: normal;">next to</em>
+            a 70° angle is 180° − 70° = 110°, not 70°.
+            <span class="mistakes-fix">✓ Only the angle directly opposite is equal.</span>
+          </li>
+          <li>
+            <strong>Subtracting from 180° when the angles go all the way round.</strong>
+            <span class="mistakes-fix">✓ All the way round a point means 360°.</span>
+          </li>
+          <li>
+            <strong>Missing the little square.</strong> A small square in the corner means a right angle, 90°, even
+            when no number is written.
+            <span class="mistakes-fix">✓ Write 90° on the figure before you start.</span>
+          </li>
+          <li>
+            <strong>Measuring or guessing from the picture.</strong> Figures are often not drawn to scale.
+            <span class="mistakes-fix">✓ Calculate, and write the reason.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="takeaway reveal-on-scroll">
+        <div class="takeaway-label">Key takeaway</div>
+        <ul class="takeaway-list">
+          <li>
+            <svg viewBox="0 0 64 44" aria-hidden="true">
+              <path d="M32 34 L8 34 A24 24 0 0 1 46 14.5 Z" fill="#B39DDB"/>
+              <path d="M32 34 L46 14.5 A24 24 0 0 1 56 34 Z" fill="#FFE0B2"/>
+              <path d="M4 34 H60 M32 34 L48 12" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            </svg>
+            <span>Angles on a straight line add up to <strong>180°</strong>.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 64 44" aria-hidden="true">
+              <circle cx="32" cy="22" r="17" fill="#B39DDB"/>
+              <path d="M32 22 L49 22 A17 17 0 0 0 23.5 7.3 Z" fill="#FFE0B2"/>
+              <path d="M32 22 L23.5 7.3 A17 17 0 0 0 23.5 36.7 Z" fill="#BBDEFB"/>
+              <path d="M32 22 H54 M32 22 L21 3 M32 22 L21 41" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            </svg>
+            <span>Angles at a point add up to <strong>360°</strong>.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 64 44" aria-hidden="true">
+              <path d="M32 22 L46 22 A14 14 0 0 0 39 9.9 Z" fill="#B39DDB"/>
+              <path d="M32 22 L18 22 A14 14 0 0 0 25 34.1 Z" fill="#B39DDB"/>
+              <path d="M6 22 H58 M19 44.5 L45 -0.5" stroke="#1A1A1A" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            </svg>
+            <span>Vertically opposite angles are <strong>equal</strong>.</span>
+          </li>
+        </ul>
+        <p style="margin-top: 14px;">Spot the clue, write the number sentence, and <strong>always give the reason</strong>.</p>
+      </div>
+    </section>
+
+    <!-- =============================================================== -->
+    <!-- CHECK YOURSELF                                                   -->
+    <!-- =============================================================== -->
+    <section class="lesson-section" id="sectionCheckYourself">
+      <h2 class="section-heading reveal-on-scroll"><span class="section-number" aria-hidden="true">✓</span>Check yourself</h2>
+
+      <p class="prose reveal-on-scroll">
+        Eight questions, from easy to tricky. You get <strong>two tries</strong> on each one, and a hint if your
+        first try is wrong. Only a correct <strong>first</strong> try scores a point.
+      </p>
+
+      <div class="widget-block reveal-on-scroll" id="quizBlock">
+        <div class="quiz-header">
+          <div class="quiz-progress" id="quizProgressDots" aria-hidden="true"></div>
+          <div class="quiz-score">Score <span class="quiz-score-value" id="quizScoreValue">0</span> / <span id="quizScoreTotal">8</span></div>
+        </div>
+        <div id="quizStage"></div>
+        <div class="button-row no-print" style="margin-top: 20px;">
+          <button type="button" class="btn btn-ghost btn-sm" id="quizNewSetButton">↻ New set</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      Angles · Primary 5 Maths · Polymath Learning Centre<br>
+      Finished? Go back to your worksheet and try the drill and the problem sums.
+    </footer>
+  </main>
+
+  <script>
+  (function () {
+    "use strict";
+
+    /* ===================================================================
+       1. SMALL HELPERS
+       =================================================================== */
+
+    function byId(elementId) {
+      return document.getElementById(elementId);
+    }
+
+    function toRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+
+    /* Bring any angle into the range 0 (inclusive) to 360 (exclusive). */
+    function normaliseDegrees(degrees) {
+      var remainder = degrees % 360;
+      return remainder < 0 ? remainder + 360 : remainder;
+    }
+
+    function clampNumber(value, lowest, highest) {
+      return Math.min(highest, Math.max(lowest, value));
+    }
+
+    function roundCoordinate(value) {
+      return Math.round(value * 100) / 100;
+    }
+
+    function randomInteger(lowest, highest) {
+      return lowest + Math.floor(Math.random() * (highest - lowest + 1));
+    }
+
+    function pickRandom(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function shuffleList(list) {
+      var copy = list.slice();
+      for (var index = copy.length - 1; index > 0; index--) {
+        var swapIndex = Math.floor(Math.random() * (index + 1));
+        var held = copy[index];
+        copy[index] = copy[swapIndex];
+        copy[swapIndex] = held;
+      }
+      return copy;
+    }
+
+    function degreesText(value) {
+      return value + "°";
+    }
+
+    function chipHtml(text, tone) {
+      return '<span class="angle-chip tone-' + tone + '">' + text + '</span>';
+    }
+
+    function reasonHtml(text) {
+      return '<span class="reason-tag">' + text + '</span>';
+    }
+
+    /* Restart the little "breathing" pulse on a value, at most about three times a second. */
+    function pulseElement(element) {
+      if (!element) { return; }
+      var now = Date.now();
+      var lastPulse = Number(element.getAttribute("data-last-pulse") || 0);
+      if (now - lastPulse < 320) { return; }
+      element.setAttribute("data-last-pulse", String(now));
+      element.classList.remove("pulse");
+      void element.offsetWidth;
+      element.classList.add("pulse");
+    }
+
+    function setTextWithPulse(element, text) {
+      if (!element || element.textContent === text) { return; }
+      element.textContent = text;
+      pulseElement(element);
+    }
+
+    /* A button that acts once on a tap, and keeps acting while it is held down. */
+    function attachRepeatPress(button, action) {
+      var holdTimer = null;
+      var repeatTimer = null;
+
+      function stopRepeating() {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+      }
+
+      button.addEventListener("pointerdown", function (event) {
+        if (event.button !== undefined && event.button > 0) { return; }
+        action();
+        stopRepeating();
+        holdTimer = setTimeout(function () {
+          repeatTimer = setInterval(action, 70);
+        }, 420);
+      });
+      button.addEventListener("pointerup", stopRepeating);
+      button.addEventListener("pointerleave", stopRepeating);
+      button.addEventListener("pointercancel", stopRepeating);
+      button.addEventListener("contextmenu", function (event) { event.preventDefault(); stopRepeating(); });
+      /* Keyboard users: Enter or Space fires a click with detail 0 and no pointer events. */
+      button.addEventListener("click", function (event) {
+        if (event.detail === 0) { action(); }
+      });
+    }
+
+    function launchConfetti(pieceCount) {
+      var colours = ["#D1C4E9", "#B39DDB", "#FFE0B2", "#BBDEFB", "#C8E6C9", "#FFCDD2"];
+      for (var index = 0; index < pieceCount; index++) {
+        var piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = (Math.random() * 100) + "vw";
+        piece.style.background = colours[Math.floor(Math.random() * colours.length)];
+        piece.style.animationDelay = (Math.random() * 0.4) + "s";
+        piece.style.animationDuration = (1.8 + Math.random() * 1.2) + "s";
+        document.body.appendChild(piece);
+        (function (pieceToRemove) {
+          setTimeout(function () { pieceToRemove.remove(); }, 3600);
+        })(piece);
+      }
+    }
+
+    /* ===================================================================
+       2. GEOMETRY + FIGURE DRAWING
+       Angles are measured the school way: anticlockwise from "3 o'clock".
+       A figure is a plain object:
+         { centerX, centerY, rayLength, pointLabelGap,
+           rays:    [{ direction, label, labelGap, labelShift }],
+           sectors: [{ start, sweep, text, tone, square, dimmed, arcOnly, arcRadius, labelRadius, labelDirection }] }
+       labelRadiusLimit keeps angle labels clear of the drag handles at the ray tips.
+       =================================================================== */
+
+    var SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+    function createSvgElement(tagName) {
+      return document.createElementNS(SVG_NAMESPACE, tagName);
+    }
+
+    function pointOnCircle(centerX, centerY, radius, directionDegrees) {
+      var radians = toRadians(directionDegrees);
+      return {
+        x: roundCoordinate(centerX + radius * Math.cos(radians)),
+        y: roundCoordinate(centerY - radius * Math.sin(radians))
+      };
+    }
+
+    function describeArcPath(centerX, centerY, radius, startDegrees, sweepDegrees) {
+      if (sweepDegrees >= 359.99) {
+        return "M " + (centerX - radius) + " " + centerY +
+          " a " + radius + " " + radius + " 0 1 0 " + (2 * radius) + " 0" +
+          " a " + radius + " " + radius + " 0 1 0 " + (-2 * radius) + " 0";
+      }
+      var startPoint = pointOnCircle(centerX, centerY, radius, startDegrees);
+      var endPoint = pointOnCircle(centerX, centerY, radius, startDegrees + sweepDegrees);
+      var largeArcFlag = sweepDegrees > 180 ? 1 : 0;
+      return "M " + startPoint.x + " " + startPoint.y +
+        " A " + radius + " " + radius + " 0 " + largeArcFlag + " 0 " + endPoint.x + " " + endPoint.y;
+    }
+
+    function describeSectorPath(centerX, centerY, radius, startDegrees, sweepDegrees) {
+      if (sweepDegrees >= 359.99) {
+        return describeArcPath(centerX, centerY, radius, startDegrees, sweepDegrees) + " Z";
+      }
+      return "M " + centerX + " " + centerY + " L " +
+        describeArcPath(centerX, centerY, radius, startDegrees, sweepDegrees).slice(2) + " Z";
+    }
+
+    function describeRightAngleSquare(centerX, centerY, size, startDegrees) {
+      var firstCorner = pointOnCircle(centerX, centerY, size, startDegrees);
+      var farCorner = pointOnCircle(centerX, centerY, size * Math.SQRT2, startDegrees + 45);
+      var lastCorner = pointOnCircle(centerX, centerY, size, startDegrees + 90);
+      return "M " + centerX + " " + centerY +
+        " L " + firstCorner.x + " " + firstCorner.y +
+        " L " + farCorner.x + " " + farCorner.y +
+        " L " + lastCorner.x + " " + lastCorner.y + " Z";
+    }
+
+    function sectorArcRadius(figure, sector) {
+      return sector.arcRadius || figure.arcRadius || 28;
+    }
+
+    /* Where a sector's label sits: on the bisector, far enough out that the text fits between the rays. */
+    function sectorLabelPoint(figure, sector) {
+      var text = String(sector.text || "");
+      var halfTextWidth = text.length * 3.9 + 5;
+      var halfAngle = clampNumber(Math.min(sector.sweep, 180) / 2, 4, 90);
+      var radiusNeeded = halfTextWidth / Math.sin(toRadians(halfAngle));
+      var smallestRadius = sectorArcRadius(figure, sector) + 17;
+      var largestRadius = figure.labelRadiusLimit || (figure.rayLength - 12);
+      var radius = sector.labelRadius || clampNumber(radiusNeeded, smallestRadius, largestRadius);
+      var direction = typeof sector.labelDirection === "number" ? sector.labelDirection : sector.start + sector.sweep / 2;
+      return pointOnCircle(figure.centerX, figure.centerY, radius, direction);
+    }
+
+    /* The letter O sits in the widest empty-looking gap between the rays, close to the vertex. */
+    function centreLabelDirection(figure) {
+      if (typeof figure.centreLabelDirection === "number") { return figure.centreLabelDirection; }
+      var directions = [];
+      figure.rays.forEach(function (ray) {
+        var direction = Math.round(normaliseDegrees(ray.direction) * 100) / 100;
+        if (directions.indexOf(direction) === -1) { directions.push(direction); }
+      });
+      directions.sort(function (first, second) { return first - second; });
+      if (directions.length === 0) { return 270; }
+      if (directions.length === 1) { return directions[0] + 180; }
+      var widestGap = -1;
+      var bisector = 270;
+      for (var index = 0; index < directions.length; index++) {
+        var current = directions[index];
+        var next = directions[(index + 1) % directions.length];
+        var gap = normaliseDegrees(next - current);
+        if (gap === 0) { gap = 360; }
+        /* Prefer a gap that faces downwards when two gaps tie, so O sits under a straight line. */
+        var gapBisector = normaliseDegrees(current + gap / 2);
+        var tieBreak = (gapBisector > 180 && gapBisector < 360) ? 0.5 : 0;
+        if (gap + tieBreak > widestGap) {
+          widestGap = gap + tieBreak;
+          bisector = gapBisector;
+        }
+      }
+      return bisector;
+    }
+
+    function buildSectorShapeMarkup(figure, sector) {
+      var centerX = figure.centerX;
+      var centerY = figure.centerY;
+      var arcRadius = sectorArcRadius(figure, sector);
+      var classNames = "figure-sector tone-" + sector.tone + (sector.dimmed ? " is-dimmed" : "");
+      var inner = "";
+      if (sector.square) {
+        inner += '<path class="figure-sector-square" d="' + describeRightAngleSquare(centerX, centerY, 17, sector.start) + '"/>';
+      } else {
+        if (!sector.arcOnly) {
+          inner += '<path class="figure-sector-fill" d="' + describeSectorPath(centerX, centerY, arcRadius, sector.start, sector.sweep) + '"/>';
+        }
+        inner += '<path class="figure-sector-arc" d="' + describeArcPath(centerX, centerY, arcRadius, sector.start, sector.sweep) + '"/>';
+      }
+      return '<g class="' + classNames + '">' + inner + '</g>';
+    }
+
+    function buildFigureMarkup(figure) {
+      var centerX = figure.centerX;
+      var centerY = figure.centerY;
+      var markup = [];
+
+      if (figure.guideCircle) {
+        /* A faint track showing the path the tip of a turning ray follows, with a tick every quarter turn. */
+        markup.push('<circle class="figure-guide-circle" cx="' + centerX + '" cy="' + centerY + '" r="' + figure.rayLength + '"/>');
+        [0, 90, 180, 270].forEach(function (tickDirection) {
+          var inner = pointOnCircle(centerX, centerY, figure.rayLength - 6, tickDirection);
+          var outer = pointOnCircle(centerX, centerY, figure.rayLength + 6, tickDirection);
+          markup.push('<line class="figure-guide-tick" x1="' + inner.x + '" y1="' + inner.y + '" x2="' + outer.x + '" y2="' + outer.y + '"/>');
+        });
+      }
+
+      figure.sectors.forEach(function (sector) {
+        markup.push(buildSectorShapeMarkup(figure, sector));
+      });
+
+      figure.rays.forEach(function (ray) {
+        var tip = pointOnCircle(centerX, centerY, figure.rayLength, ray.direction);
+        markup.push('<line class="figure-ray" x1="' + centerX + '" y1="' + centerY + '" x2="' + tip.x + '" y2="' + tip.y + '"/>');
+      });
+
+      markup.push('<circle class="figure-vertex" cx="' + centerX + '" cy="' + centerY + '" r="3.2"/>');
+
+      figure.sectors.forEach(function (sector) {
+        if (!sector.text) { return; }
+        var labelPoint = sectorLabelPoint(figure, sector);
+        markup.push('<text class="figure-sector-label tone-' + sector.tone + (sector.dimmed ? " is-dimmed" : "") +
+          '" x="' + labelPoint.x + '" y="' + labelPoint.y + '" text-anchor="middle" dominant-baseline="central">' + sector.text + '</text>');
+      });
+
+      figure.rays.forEach(function (ray) {
+        if (!ray.label) { return; }
+        var labelGap = typeof ray.labelGap === "number" ? ray.labelGap : (figure.pointLabelGap || 15);
+        var labelPoint = pointOnCircle(centerX, centerY, figure.rayLength + labelGap, ray.direction + (ray.labelShift || 0));
+        markup.push('<text class="figure-point-label" x="' + labelPoint.x + '" y="' + labelPoint.y +
+          '" text-anchor="middle" dominant-baseline="central">' + ray.label + '</text>');
+      });
+
+      if (!figure.hideCentreLabel) {
+        var centrePoint = pointOnCircle(centerX, centerY, 15, centreLabelDirection(figure));
+        markup.push('<text class="figure-centre-label" x="' + centrePoint.x + '" y="' + centrePoint.y +
+          '" text-anchor="middle" dominant-baseline="central">O</text>');
+      }
+
+      return markup.join("");
+    }
+
+    /* A figure that is not dragged (worked examples, the picker game and the quiz). */
+    function makeStaticFigure(rays, sectors) {
+      return { centerX: 160, centerY: 125, rayLength: 96, pointLabelGap: 15, rays: rays, sectors: sectors };
+    }
+
+    /* The lowest and highest y-values the drawing reaches, so empty space above or below can be trimmed. */
+    function figureVerticalExtent(figure) {
+      var lowest = figure.centerY - 12;
+      var highest = figure.centerY + 12;
+      function include(point, margin) {
+        lowest = Math.min(lowest, point.y - margin);
+        highest = Math.max(highest, point.y + margin);
+      }
+      figure.rays.forEach(function (ray) {
+        var labelGap = typeof ray.labelGap === "number" ? ray.labelGap : (figure.pointLabelGap || 15);
+        include(pointOnCircle(figure.centerX, figure.centerY, figure.rayLength + (ray.label ? labelGap : 0), ray.direction + (ray.labelShift || 0)), ray.label ? 11 : 3);
+      });
+      figure.sectors.forEach(function (sector) {
+        var arcRadius = sector.square ? 25 : sectorArcRadius(figure, sector);
+        for (var offset = 0; offset <= sector.sweep; offset += 10) {
+          include(pointOnCircle(figure.centerX, figure.centerY, arcRadius, sector.start + offset), 3);
+        }
+        include(pointOnCircle(figure.centerX, figure.centerY, arcRadius, sector.start + sector.sweep), 3);
+        if (sector.text) { include(sectorLabelPoint(figure, sector), 11); }
+      });
+      if (!figure.hideCentreLabel) {
+        include(pointOnCircle(figure.centerX, figure.centerY, 15, centreLabelDirection(figure)), 9);
+      }
+      return { lowest: lowest, highest: highest };
+    }
+
+    /* Keep the width (so every figure is drawn at the same scale) but trim unused height.
+       Pass keepFrame = true to redraw inside the frame chosen earlier, so nothing jumps;
+       pass an extent to frame several versions of one figure identically. */
+    function drawStaticFigure(svgElement, figure, keepFrame, sharedExtent) {
+      if (!keepFrame) {
+        var extent = sharedExtent || figureVerticalExtent(figure);
+        var top = Math.floor(extent.lowest - 10);
+        var height = Math.ceil(extent.highest + 10) - top;
+        svgElement.setAttribute("viewBox", "0 " + top + " 320 " + height);
+      }
+      svgElement.innerHTML = buildFigureMarkup(figure);
+    }
+
+    /* ===================================================================
+       3. DRAG STAGE — a figure layer that is redrawn freely, plus handle
+          elements that stay in the page so a finger never loses its grip.
+       =================================================================== */
+
+    function createDragStage(svgElement, options) {
+      var figureLayer = createSvgElement("g");
+      var handleLayer = createSvgElement("g");
+      svgElement.appendChild(figureLayer);
+      svgElement.appendChild(handleLayer);
+      var handleElements = {};
+
+      function pointerDirection(event) {
+        var screenMatrix = svgElement.getScreenCTM();
+        if (!screenMatrix) { return 0; }
+        var point = svgElement.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        var local = point.matrixTransform(screenMatrix.inverse());
+        var degrees = Math.atan2(options.centerY - local.y, local.x - options.centerX) * 180 / Math.PI;
+        return normaliseDegrees(degrees);
+      }
+
+      function buildHandle(handleInfo) {
+        var group = createSvgElement("g");
+        group.setAttribute("class", "drag-handle");
+        group.setAttribute("tabindex", "0");
+        group.setAttribute("role", "slider");
+        group.setAttribute("aria-label", handleInfo.ariaLabel);
+        group.setAttribute("aria-valuemin", "0");
+        group.setAttribute("aria-valuemax", "360");
+
+        var hitArea = createSvgElement("circle");
+        hitArea.setAttribute("class", "drag-handle-hit");
+        hitArea.setAttribute("r", "25");
+        var ring = createSvgElement("circle");
+        ring.setAttribute("class", "drag-handle-ring");
+        ring.setAttribute("r", "18");
+        var dot = createSvgElement("circle");
+        dot.setAttribute("class", "drag-handle-dot");
+        dot.setAttribute("r", "10.5");
+        var core = createSvgElement("circle");
+        core.setAttribute("class", "drag-handle-core");
+        core.setAttribute("r", "3");
+        group.appendChild(hitArea);
+        group.appendChild(ring);
+        group.appendChild(dot);
+        group.appendChild(core);
+
+        var isDragging = false;
+
+        group.addEventListener("pointerdown", function (event) {
+          if (event.button !== undefined && event.button > 0) { return; }
+          event.preventDefault();
+          isDragging = true;
+          group.classList.add("is-dragging");
+          try { group.setPointerCapture(event.pointerId); } catch (captureError) { /* older browsers */ }
+        });
+
+        group.addEventListener("pointermove", function (event) {
+          if (!isDragging) { return; }
+          event.preventDefault();
+          options.onDragDirection(handleInfo.key, pointerDirection(event));
+        });
+
+        function endDrag(event) {
+          if (!isDragging) { return; }
+          isDragging = false;
+          group.classList.remove("is-dragging");
+          try { group.releasePointerCapture(event.pointerId); } catch (releaseError) { /* already released */ }
+        }
+        group.addEventListener("pointerup", endDrag);
+        group.addEventListener("pointercancel", endDrag);
+        group.addEventListener("lostpointercapture", function () {
+          isDragging = false;
+          group.classList.remove("is-dragging");
+        });
+
+        group.addEventListener("keydown", function (event) {
+          var step = 0;
+          if (event.key === "ArrowLeft" || event.key === "ArrowUp") { step = 1; }
+          if (event.key === "ArrowRight" || event.key === "ArrowDown") { step = -1; }
+          if (step === 0) { return; }
+          event.preventDefault();
+          options.onNudge(handleInfo.key, event.shiftKey ? step * 5 : step);
+        });
+
+        return group;
+      }
+
+      return {
+        setHandles: function (handleList) {
+          while (handleLayer.firstChild) { handleLayer.removeChild(handleLayer.firstChild); }
+          handleElements = {};
+          handleList.forEach(function (handleInfo) {
+            var group = buildHandle(handleInfo);
+            handleElements[handleInfo.key] = group;
+            handleLayer.appendChild(group);
+          });
+        },
+        placeHandle: function (key, radius, directionDegrees, valueNow) {
+          var group = handleElements[key];
+          if (!group) { return; }
+          var position = pointOnCircle(options.centerX, options.centerY, radius, directionDegrees);
+          group.setAttribute("transform", "translate(" + position.x + " " + position.y + ")");
+          if (typeof valueNow === "number") {
+            group.setAttribute("aria-valuenow", String(valueNow));
+            group.setAttribute("aria-valuetext", valueNow + " degrees");
+          }
+        },
+        draw: function (figure) {
+          figureLayer.innerHTML = buildFigureMarkup(figure);
+        }
+      };
+    }
+
+    /* ===================================================================
+       4. BAR MODEL — the angles as parts of one whole (180° or 360°)
+       =================================================================== */
+
+    function renderBarModel(container, parts, total, caption) {
+      /* parts: [{ value, tone }] — the bar is rebuilt only when the number of parts changes. */
+      var track = container.querySelector(".bar-model-track");
+      if (!track || track.children.length !== parts.length) {
+        container.innerHTML =
+          '<div class="bar-model-caption">' + caption + '</div>' +
+          '<div class="bar-model-track">' +
+          parts.map(function () { return '<div class="bar-model-part"></div>'; }).join("") +
+          '</div>' +
+          '<div class="bar-model-brace"></div>' +
+          '<div class="bar-model-total">' + degreesText(total) + '</div>';
+        track = container.querySelector(".bar-model-track");
+      }
+      var smallestLabelledShare = total === 360 ? 0.1 : 0.12;
+      parts.forEach(function (part, index) {
+        var cell = track.children[index];
+        cell.className = "bar-model-part tone-" + part.tone;
+        cell.style.flex = "0 0 " + (part.value / total * 100) + "%";
+        cell.textContent = (part.value / total >= smallestLabelledShare) ? degreesText(part.value) : "";
+      });
+    }
+
+    /* ===================================================================
+       5. TOY 1 — TURN THE RAY (an angle is a turn; 180° and 360°)
+       =================================================================== */
+
+    function setupTurnToy() {
+      var svgElement = byId("turnToyFigure");
+      var valueElement = byId("turnToyValue");
+      var kindElement = byId("turnToyKind");
+      var insightElement = byId("turnToyInsight");
+      var SMALLEST_TURN = 5;
+      var SPECIAL_TURNS = [90, 180, 270, 360];
+      var state = { turn: 60 };
+
+      var stage = createDragStage(svgElement, {
+        centerX: 160,
+        centerY: 135,
+        onDragDirection: function (key, direction) {
+          var rounded = Math.round(direction) % 360;
+          var previous = state.turn;
+          var next;
+          if (previous >= 270 && rounded <= 90) {
+            next = 360;                       /* crossed OA going forwards: a complete turn */
+          } else if (previous <= 90 && rounded >= 270) {
+            next = SMALLEST_TURN;             /* tried to go backwards past OA */
+          } else {
+            next = Math.max(SMALLEST_TURN, rounded);
+          }
+          /* Gently snap to the special turns so a finger can land on them exactly. */
+          SPECIAL_TURNS.forEach(function (special) {
+            if (Math.abs(next - special) <= 2) { next = special; }
+          });
+          setTurn(next);
+        },
+        onNudge: function (key, step) {
+          setTurn(clampNumber(state.turn + step, SMALLEST_TURN, 360));
+        }
+      });
+      stage.setHandles([{ key: "B", ariaLabel: "Turn ray OB. Use the arrow keys to turn one degree at a time." }]);
+
+      function describeTurn(turn) {
+        if (turn < 90) {
+          return { kind: "an acute angle", insight: "Less than a quarter turn. Angles smaller than 90° are <strong>acute</strong>." };
+        }
+        if (turn === 90) {
+          return { kind: "a right angle", insight: "<strong>A quarter turn = 90°</strong>, a right angle. See the little square in the corner? That square always means 90°." };
+        }
+        if (turn < 180) {
+          return { kind: "an obtuse angle", insight: "More than a quarter turn but less than a half turn. Angles between 90° and 180° are <strong>obtuse</strong>." };
+        }
+        if (turn === 180) {
+          return { kind: "a straight line", insight: "<strong>A half turn = 180°.</strong> Look: OA and OB now make one straight line, AOB!" };
+        }
+        if (turn < 270) {
+          return { kind: "more than a half turn", insight: "Past the straight line: bigger than 180°. That is a half turn (180°) and " + degreesText(turn - 180) + " more." };
+        }
+        if (turn === 270) {
+          return { kind: "a three-quarter turn", insight: "<strong>A three-quarter turn = 270°</strong> — that is 3 right angles: 3 × 90° = 270°." };
+        }
+        if (turn < 360) {
+          return { kind: "nearly a full turn", insight: "Almost all the way round. Only " + degreesText(360 - turn) + " more to finish the complete turn." };
+        }
+        return { kind: "a complete turn", insight: "<strong>A complete turn = 360°.</strong> Ray OB is back on top of OA. That is 4 right angles: 4 × 90° = 360°." };
+      }
+
+      function setTurn(turn) {
+        if (turn === state.turn) { return; }
+        state.turn = turn;
+        render();
+      }
+
+      function render() {
+        var turn = state.turn;
+        stage.draw({
+          centerX: 160,
+          centerY: 135,
+          rayLength: 100,
+          labelRadiusLimit: 72,
+          guideCircle: true,
+          rays: [
+            { direction: 0, label: "A", labelGap: 20, labelShift: -9 },
+            { direction: turn, label: "B", labelGap: 24, labelShift: 9 }
+          ],
+          sectors: [
+            { start: 0, sweep: turn, text: degreesText(turn), tone: "purple", square: turn === 90 }
+          ]
+        });
+        stage.placeHandle("B", 100, turn, turn);
+        var description = describeTurn(turn);
+        setTextWithPulse(valueElement, degreesText(turn));
+        setTextWithPulse(kindElement, description.kind);
+        if (insightElement.getAttribute("data-kind") !== description.kind || turn > 180) {
+          insightElement.innerHTML = description.insight;
+          insightElement.setAttribute("data-kind", description.kind);
+        }
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll("[data-turn-preset]"), function (button) {
+        button.addEventListener("click", function () {
+          setTurn(Number(button.getAttribute("data-turn-preset")));
+        });
+      });
+
+      render();
+    }
+
+    /* ===================================================================
+       6. TOY 2 — ANGLES ON A STRAIGHT LINE (sum 180°)
+       =================================================================== */
+
+    function setupStraightToy() {
+      var svgElement = byId("straightToyFigure");
+      var equationElement = byId("straightToyEquation");
+      var barElement = byId("straightToyBar");
+      var steppersElement = byId("straightToySteppers");
+      var insightElement = byId("straightToyInsight");
+      var SMALLEST_ANGLE = 20;
+      var CENTER_X = 160;
+      var CENTER_Y = 150;
+      var RAY_LENGTH = 112;
+      /* B points right (0°), A points left (180°). directionC and directionD are measured from OB. */
+      var state = { rayCount: 1, directionC: 48, directionD: 120 };
+
+      var stage = createDragStage(svgElement, {
+        centerX: CENTER_X,
+        centerY: CENTER_Y,
+        onDragDirection: function (key, direction) {
+          /* A finger that slips below the line is treated as lying on the nearer end of the line. */
+          var onUpperSide = direction <= 180 ? direction : (direction > 270 ? 0 : 180);
+          moveRay(key, Math.round(onUpperSide));
+        },
+        onNudge: function (key, step) {
+          moveRay(key, (key === "C" ? state.directionC : state.directionD) + step);
+        }
+      });
+
+      function moveRay(key, wantedDirection) {
+        if (key === "C") {
+          var highestForC = state.rayCount === 2 ? state.directionD - SMALLEST_ANGLE : 180 - SMALLEST_ANGLE;
+          state.directionC = clampNumber(wantedDirection, SMALLEST_ANGLE, highestForC);
+        } else {
+          state.directionD = clampNumber(wantedDirection, state.directionC + SMALLEST_ANGLE, 180 - SMALLEST_ANGLE);
+        }
+        render();
+      }
+
+      function buildSteppers() {
+        var rays = state.rayCount === 2 ? ["C", "D"] : ["C"];
+        steppersElement.innerHTML = rays.map(function (rayName) {
+          return '<div class="stepper-group">' +
+            '<span class="label-text">∠BO' + rayName + '</span>' +
+            '<div class="stepper">' +
+            '<button type="button" class="stepper-btn" data-straight-step="-1" data-straight-ray="' + rayName + '" aria-label="Turn ray O' + rayName + ' one degree towards B">−</button>' +
+            '<div class="stepper-display" id="straightToyStepper' + rayName + '"></div>' +
+            '<button type="button" class="stepper-btn" data-straight-step="1" data-straight-ray="' + rayName + '" aria-label="Turn ray O' + rayName + ' one degree towards A">+</button>' +
+            '</div></div>';
+        }).join("");
+        Array.prototype.forEach.call(steppersElement.querySelectorAll(".stepper-btn"), function (button) {
+          var rayName = button.getAttribute("data-straight-ray");
+          var step = Number(button.getAttribute("data-straight-step"));
+          attachRepeatPress(button, function () {
+            moveRay(rayName, (rayName === "C" ? state.directionC : state.directionD) + step);
+          });
+        });
+      }
+
+      function setRayCount(rayCount) {
+        state.rayCount = rayCount;
+        if (rayCount === 2) {
+          /* Make room for the second ray so the three angles start at a comfortable size. */
+          state.directionC = clampNumber(state.directionC, SMALLEST_ANGLE, 100);
+          state.directionD = clampNumber(Math.max(state.directionD, state.directionC + 40), state.directionC + SMALLEST_ANGLE, 180 - SMALLEST_ANGLE);
+          stage.setHandles([
+            { key: "C", ariaLabel: "Lean ray OC. Use the arrow keys to move one degree at a time." },
+            { key: "D", ariaLabel: "Lean ray OD. Use the arrow keys to move one degree at a time." }
+          ]);
+        } else {
+          stage.setHandles([{ key: "C", ariaLabel: "Lean ray OC. Use the arrow keys to move one degree at a time." }]);
+        }
+        Array.prototype.forEach.call(document.querySelectorAll("[data-straight-rays]"), function (button) {
+          var isActive = Number(button.getAttribute("data-straight-rays")) === rayCount;
+          button.classList.toggle("is-active", isActive);
+          button.setAttribute("aria-pressed", isActive ? "true" : "false");
+        });
+        buildSteppers();
+        render();
+      }
+
+      function render() {
+        var angleBOC = state.directionC;
+        var rays = [
+          { direction: 180, label: "A" },
+          { direction: 0, label: "B" },
+          { direction: state.directionC, label: "C", labelGap: 24 }
+        ];
+        var sectors;
+        var equationNames;
+        var parts;
+        var insight;
+
+        if (state.rayCount === 1) {
+          var angleAOC = 180 - angleBOC;
+          sectors = [
+            { start: 0, sweep: angleBOC, text: degreesText(angleBOC), tone: "purple", square: angleBOC === 90 },
+            { start: angleBOC, sweep: angleAOC, text: degreesText(angleAOC), tone: "amber", square: angleAOC === 90 }
+          ];
+          equationNames = "∠AOC + ∠BOC";
+          parts = [{ value: angleAOC, tone: "amber" }, { value: angleBOC, tone: "purple" }];
+          if (angleBOC === 90) {
+            insight = "<strong>Two right angles!</strong> 90° + 90° = 180°. Ray OC is standing straight up on the line.";
+          } else {
+            insight = "Cover ∠AOC with your finger. You can still work it out: 180° − " + degreesText(angleBOC) +
+              " = <strong>" + degreesText(angleAOC) + "</strong>.";
+          }
+        } else {
+          rays.push({ direction: state.directionD, label: "D", labelGap: 24 });
+          var angleCOD = state.directionD - state.directionC;
+          var angleAOD = 180 - state.directionD;
+          sectors = [
+            { start: 0, sweep: angleBOC, text: degreesText(angleBOC), tone: "purple", square: angleBOC === 90 },
+            { start: state.directionC, sweep: angleCOD, text: degreesText(angleCOD), tone: "amber", square: angleCOD === 90 },
+            { start: state.directionD, sweep: angleAOD, text: degreesText(angleAOD), tone: "blue", square: angleAOD === 90 }
+          ];
+          equationNames = "∠AOD + ∠DOC + ∠COB";
+          parts = [{ value: angleAOD, tone: "blue" }, { value: angleCOD, tone: "amber" }, { value: angleBOC, tone: "purple" }];
+          insight = "Three angles, one half turn. If you knew two of them, the third is 180° − " +
+            degreesText(angleAOD) + " − " + degreesText(angleCOD) + " = <strong>" + degreesText(angleBOC) + "</strong>.";
+        }
+
+        stage.draw({ centerX: CENTER_X, centerY: CENTER_Y, rayLength: RAY_LENGTH, labelRadiusLimit: RAY_LENGTH - 30, pointLabelGap: 14, rays: rays, sectors: sectors });
+        stage.placeHandle("C", RAY_LENGTH, state.directionC, state.directionC);
+        if (state.rayCount === 2) { stage.placeHandle("D", RAY_LENGTH, state.directionD, state.directionD); }
+
+        equationElement.innerHTML =
+          '<span class="equation-line">' + equationNames + '</span>' +
+          '<span class="equation-line">= ' + parts.map(function (part) { return chipHtml(degreesText(part.value), part.tone); }).join(" + ") + '</span>' +
+          '<span class="equation-line">= <span class="equation-total">180°</span></span>' +
+          '<span class="equation-reason">always — they share the straight line AOB</span>';
+        renderBarModel(barElement, parts, 180, "The half turn, cut into parts");
+
+        var stepperC = byId("straightToyStepperC");
+        if (stepperC) { stepperC.textContent = degreesText(state.directionC); }
+        var stepperD = byId("straightToyStepperD");
+        if (stepperD) { stepperD.textContent = degreesText(state.directionD); }
+        insightElement.innerHTML = insight;
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll("[data-straight-rays]"), function (button) {
+        button.addEventListener("click", function () {
+          setRayCount(Number(button.getAttribute("data-straight-rays")));
+        });
+      });
+
+      setRayCount(1);
+    }
+
+    /* ===================================================================
+       7. TOY 3 — ANGLES AT A POINT (sum 360°)
+       =================================================================== */
+
+    function setupPointToy() {
+      var svgElement = byId("pointToyFigure");
+      var equationElement = byId("pointToyEquation");
+      var barElement = byId("pointToyBar");
+      var insightElement = byId("pointToyInsight");
+      var countElement = byId("pointToyCount");
+      var fewerButton = byId("pointToyFewer");
+      var moreButton = byId("pointToyMore");
+      var SMALLEST_ANGLE = 20;
+      var FEWEST_RAYS = 3;
+      var MOST_RAYS = 5;
+      var CENTER_X = 160;
+      var CENTER_Y = 135;
+      var RAY_LENGTH = 98;
+      var RAY_NAMES = ["A", "B", "C", "D", "E"];
+      var TONES = ["purple", "amber", "blue", "green", "coral"];
+      /* directions[i] is where ray i points; the rays stay in anticlockwise order A, B, C … */
+      var state = { directions: [10, 110, 225] };
+
+      var stage = createDragStage(svgElement, {
+        centerX: CENTER_X,
+        centerY: CENTER_Y,
+        onDragDirection: function (key, direction) {
+          moveRay(Number(key), Math.round(direction));
+        },
+        onNudge: function (key, step) {
+          moveRay(Number(key), state.directions[Number(key)] + step);
+        }
+      });
+
+      /* Keep a dragged ray between its two neighbours, leaving each angle at least SMALLEST_ANGLE. */
+      function moveRay(rayIndex, wantedDirection) {
+        var rayCount = state.directions.length;
+        var previousDirection = state.directions[(rayIndex - 1 + rayCount) % rayCount];
+        var nextDirection = state.directions[(rayIndex + 1) % rayCount];
+        var span = normaliseDegrees(nextDirection - previousDirection);
+        var offset = normaliseDegrees(wantedDirection - previousDirection);
+        if (offset > span - SMALLEST_ANGLE) {
+          /* The finger is outside the allowed gap: stop at whichever neighbour is nearer. */
+          var middleOfForbiddenArc = span + (360 - span) / 2;
+          offset = offset > middleOfForbiddenArc ? SMALLEST_ANGLE : span - SMALLEST_ANGLE;
+        }
+        if (offset < SMALLEST_ANGLE) { offset = SMALLEST_ANGLE; }
+        state.directions[rayIndex] = normaliseDegrees(previousDirection + offset);
+        render();
+      }
+
+      function randomDirections(rayCount) {
+        /* Friendly angles: multiples of 5°, each at least 40°. */
+        var angles = [];
+        var remaining = 360 - 40 * rayCount;
+        for (var index = 0; index < rayCount; index++) { angles.push(40); }
+        while (remaining > 0) {
+          angles[randomInteger(0, rayCount - 1)] += 5;
+          remaining -= 5;
+        }
+        var directions = [];
+        var direction = randomInteger(0, 71) * 5;
+        for (var rayIndex = 0; rayIndex < rayCount; rayIndex++) {
+          directions.push(normaliseDegrees(direction));
+          direction += angles[rayIndex];
+        }
+        return directions;
+      }
+
+      function setDirections(directions) {
+        state.directions = directions;
+        stage.setHandles(directions.map(function (direction, index) {
+          return { key: String(index), ariaLabel: "Move ray O" + RAY_NAMES[index] + ". Use the arrow keys to move one degree at a time." };
+        }));
+        countElement.textContent = String(directions.length);
+        fewerButton.disabled = directions.length <= FEWEST_RAYS;
+        moreButton.disabled = directions.length >= MOST_RAYS;
+        render();
+      }
+
+      function currentAngles() {
+        var rayCount = state.directions.length;
+        return state.directions.map(function (direction, index) {
+          return normaliseDegrees(state.directions[(index + 1) % rayCount] - direction);
+        });
+      }
+
+      function render() {
+        var angles = currentAngles();
+        var rays = state.directions.map(function (direction, index) {
+          return { direction: direction, label: RAY_NAMES[index], labelGap: 24 };
+        });
+        var sectors = angles.map(function (angle, index) {
+          return { start: state.directions[index], sweep: angle, text: degreesText(angle), tone: TONES[index], square: angle === 90 };
+        });
+        stage.draw({ centerX: CENTER_X, centerY: CENTER_Y, rayLength: RAY_LENGTH, labelRadiusLimit: RAY_LENGTH - 28, rays: rays, sectors: sectors });
+        state.directions.forEach(function (direction, index) {
+          stage.placeHandle(String(index), RAY_LENGTH, direction, direction);
+        });
+
+        var parts = angles.map(function (angle, index) { return { value: angle, tone: TONES[index] }; });
+        equationElement.innerHTML =
+          '<span class="equation-line">' + parts.map(function (part) { return chipHtml(degreesText(part.value), part.tone); }).join(" + ") + '</span>' +
+          '<span class="equation-line">= <span class="equation-total">360°</span></span>' +
+          '<span class="equation-reason">always — together they make one complete turn</span>';
+        renderBarModel(barElement, parts, 360, "The complete turn, cut into parts");
+
+        var largestAngle = Math.max.apply(null, angles);
+        var allEqual = angles.every(function (angle) { return angle === angles[0]; });
+        var insight;
+        if (allEqual) {
+          insight = "<strong>All equal!</strong> " + angles.length + " equal angles at a point: 360° ÷ " + angles.length + " = " + degreesText(angles[0]) + " each.";
+        } else if (largestAngle > 180) {
+          insight = "One angle is now <strong>bigger than 180°</strong> — bigger than a straight line. The total is still 360°.";
+        } else {
+          var lastIndex = angles.length - 1;
+          insight = "Cover the " + chipHtml(degreesText(angles[lastIndex]), TONES[lastIndex]) + " angle. You can still find it: 360° − " +
+            angles.slice(0, lastIndex).map(degreesText).join(" − ") + " = <strong>" + degreesText(angles[lastIndex]) + "</strong>.";
+        }
+        insightElement.innerHTML = insight;
+      }
+
+      fewerButton.addEventListener("click", function () {
+        if (state.directions.length > FEWEST_RAYS) { setDirections(randomDirections(state.directions.length - 1)); }
+      });
+      moreButton.addEventListener("click", function () {
+        if (state.directions.length < MOST_RAYS) { setDirections(randomDirections(state.directions.length + 1)); }
+      });
+      byId("pointToyShuffle").addEventListener("click", function () {
+        setDirections(randomDirections(state.directions.length));
+      });
+
+      setDirections(state.directions);
+    }
+
+    /* ===================================================================
+       8. TOY 4 — VERTICALLY OPPOSITE ANGLES (two straight lines crossing)
+       =================================================================== */
+
+    function setupCrossToy() {
+      var svgElement = byId("crossToyFigure");
+      var pairsElement = byId("crossToyPairs");
+      var insightElement = byId("crossToyInsight");
+      var stepperValueElement = byId("crossToyStepperValue");
+      var whyStepsElement = byId("crossToyWhySteps");
+      var whyCounterElement = byId("crossToyWhyCounter");
+      var whyBackButton = byId("crossToyWhyBack");
+      var whyNextButton = byId("crossToyWhyNext");
+      var SMALLEST_ANGLE = 20;
+      var CENTER_X = 160;
+      var CENTER_Y = 135;
+      var RAY_LENGTH = 98;
+      var LAST_WHY_STEP = 3;
+      /* directionA is where end A of line AB points; B is directly opposite. Same for C and D. */
+      var state = { directionA: 180, directionC: 60, whyStep: 0 };
+
+      var stage = createDragStage(svgElement, {
+        centerX: CENTER_X,
+        centerY: CENTER_Y,
+        onDragDirection: function (key, direction) {
+          turnLine(key, Math.round(direction));
+        },
+        onNudge: function (key, step) {
+          turnLine(key, (key === "A" ? state.directionA : state.directionC) + step);
+        }
+      });
+      stage.setHandles([
+        { key: "A", ariaLabel: "Turn line AB. Use the arrow keys to turn one degree at a time." },
+        { key: "C", ariaLabel: "Turn line CD. Use the arrow keys to turn one degree at a time." }
+      ]);
+
+      /* Turn one line, but never let the two lines close to less than SMALLEST_ANGLE apart. */
+      function turnLine(key, wantedDirection) {
+        var otherLineDirection = key === "A" ? state.directionC : state.directionA;
+        var relative = normaliseDegrees(wantedDirection - otherLineDirection);
+        var halfTurns = relative >= 180 ? 1 : 0;
+        var withinHalf = clampNumber(relative - 180 * halfTurns, SMALLEST_ANGLE, 180 - SMALLEST_ANGLE);
+        var newDirection = normaliseDegrees(otherLineDirection + 180 * halfTurns + withinHalf);
+        if (key === "A") { state.directionA = newDirection; } else { state.directionC = newDirection; }
+        render();
+      }
+
+      function angleBetween(firstDirection, secondDirection) {
+        var separation = normaliseDegrees(secondDirection - firstDirection);
+        return separation > 180 ? 360 - separation : separation;
+      }
+
+      function currentAngleBOC() {
+        return angleBetween(normaliseDegrees(state.directionA + 180), state.directionC);
+      }
+
+      function changeAngleBOC(step) {
+        var directionB = normaliseDegrees(state.directionA + 180);
+        var wanted = clampNumber(currentAngleBOC() + step, SMALLEST_ANGLE, 180 - SMALLEST_ANGLE);
+        /* Keep C on the same side of B that it is on now. */
+        var cIsAnticlockwiseOfB = normaliseDegrees(state.directionC - directionB) <= 180;
+        state.directionC = normaliseDegrees(cIsAnticlockwiseOfB ? directionB + wanted : directionB - wanted);
+        render();
+      }
+
+      function sectorName(firstLabel, secondLabel) {
+        var letters = [firstLabel, secondLabel].sort();
+        return "∠" + letters[0] + "O" + letters[1];
+      }
+
+      function render() {
+        var rayList = [
+          { label: "A", direction: normaliseDegrees(state.directionA) },
+          { label: "B", direction: normaliseDegrees(state.directionA + 180) },
+          { label: "C", direction: normaliseDegrees(state.directionC) },
+          { label: "D", direction: normaliseDegrees(state.directionC + 180) }
+        ];
+        var sortedRays = rayList.slice().sort(function (first, second) { return first.direction - second.direction; });
+        var angleBOC = currentAngleBOC();
+        var angleAOC = 180 - angleBOC;
+
+        /* Which sectors stay bright during each step of the "why" explanation. */
+        var brightNames = null;
+        if (state.whyStep === 1) { brightNames = ["∠AOC", "∠BOC"]; }
+        if (state.whyStep === 2) { brightNames = ["∠BOD", "∠BOC"]; }
+        if (state.whyStep === 3) { brightNames = ["∠AOC", "∠BOD"]; }
+
+        var sectors = sortedRays.map(function (ray, index) {
+          var nextRay = sortedRays[(index + 1) % sortedRays.length];
+          var sweep = normaliseDegrees(nextRay.direction - ray.direction);
+          var name = sectorName(ray.label, nextRay.label);
+          var isPurplePair = (name === "∠BOC" || name === "∠AOD");
+          return {
+            start: ray.direction,
+            sweep: sweep,
+            text: degreesText(sweep),
+            tone: isPurplePair ? "purple" : "amber",
+            square: sweep === 90,
+            dimmed: brightNames ? brightNames.indexOf(name) === -1 : false
+          };
+        });
+
+        stage.draw({
+          centerX: CENTER_X,
+          centerY: CENTER_Y,
+          rayLength: RAY_LENGTH,
+          labelRadiusLimit: RAY_LENGTH - 28,
+          rays: rayList.map(function (ray) {
+            var hasHandle = ray.label === "A" || ray.label === "C";
+            return { direction: ray.direction, label: ray.label, labelGap: hasHandle ? 24 : 15 };
+          }),
+          sectors: sectors
+        });
+        stage.placeHandle("A", RAY_LENGTH, state.directionA, Math.round(state.directionA));
+        stage.placeHandle("C", RAY_LENGTH, state.directionC, Math.round(state.directionC));
+
+        pairsElement.innerHTML =
+          '<span class="equation-line">∠BOC = ∠AOD = ' + chipHtml(degreesText(angleBOC), "purple") + '</span>' +
+          '<span class="equation-line">∠AOC = ∠BOD = ' + chipHtml(degreesText(angleAOC), "amber") + '</span>' +
+          '<span class="equation-reason">each pair faces each other across O</span>';
+        setTextWithPulse(stepperValueElement, degreesText(angleBOC));
+
+        if (angleBOC === 90) {
+          insightElement.innerHTML = "<strong>All four angles are 90°.</strong> The two lines are perpendicular.";
+        } else {
+          insightElement.innerHTML = "All four go round the point, so they add up to 360°: " +
+            degreesText(angleBOC) + " + " + degreesText(angleAOC) + " + " + degreesText(angleBOC) + " + " + degreesText(angleAOC) + " = <strong>360°</strong>.";
+        }
+
+        renderWhySteps(angleBOC, angleAOC);
+      }
+
+      function renderWhySteps(angleBOC, angleAOC) {
+        var purple = chipHtml(degreesText(angleBOC), "purple");
+        var amber = chipHtml(degreesText(angleAOC), "amber");
+        var steps = [
+          "<strong>AB is a straight line</strong>, so ∠AOC and ∠BOC add up to 180°." +
+            '<span class="step-maths">∠AOC = 180° − ' + purple + ' = ' + amber + '</span>',
+          "<strong>CD is a straight line too</strong>, so ∠BOD and ∠BOC add up to 180°." +
+            '<span class="step-maths">∠BOD = 180° − ' + purple + ' = ' + amber + '</span>',
+          "Both are “180° minus the same angle”, so they <strong>must be equal</strong>." +
+            '<span class="step-maths">∠AOC = ∠BOD = ' + amber + ' ' + reasonHtml("vert. opp. ∠s") + '</span>'
+        ];
+        var html = "";
+        for (var index = 0; index < state.whyStep; index++) {
+          html += '<div class="step-item' + (index === state.whyStep - 1 ? " is-current" : "") + '">' +
+            '<div class="step-number">' + (index + 1) + '</div><div class="step-body">' + steps[index] + '</div></div>';
+        }
+        /* Rebuild only when the wording really changes, so the entrance animation does not replay on every drag. */
+        var signature = state.whyStep + "|" + angleBOC;
+        if (whyStepsElement.getAttribute("data-signature") !== signature) {
+          var stepChanged = whyStepsElement.getAttribute("data-step") !== String(state.whyStep);
+          whyStepsElement.innerHTML = html;
+          whyStepsElement.setAttribute("data-signature", signature);
+          whyStepsElement.setAttribute("data-step", String(state.whyStep));
+          if (!stepChanged) {
+            Array.prototype.forEach.call(whyStepsElement.children, function (child) { child.style.animation = "none"; });
+          } else {
+            Array.prototype.forEach.call(whyStepsElement.children, function (child, childIndex) {
+              if (childIndex < state.whyStep - 1) { child.style.animation = "none"; }
+            });
+          }
+        }
+        whyBackButton.style.visibility = state.whyStep === 0 ? "hidden" : "visible";
+        whyCounterElement.textContent = state.whyStep === 0 ? "" : "Step " + state.whyStep + " of " + LAST_WHY_STEP;
+        if (state.whyStep === 0) {
+          whyNextButton.textContent = "Show me why →";
+          whyNextButton.disabled = false;
+        } else if (state.whyStep < LAST_WHY_STEP) {
+          whyNextButton.textContent = "Next →";
+          whyNextButton.disabled = false;
+        } else {
+          whyNextButton.textContent = "Start again ↺";
+          whyNextButton.disabled = false;
+        }
+      }
+
+      whyNextButton.addEventListener("click", function () {
+        state.whyStep = state.whyStep >= LAST_WHY_STEP ? 0 : state.whyStep + 1;
+        render();
+      });
+      whyBackButton.addEventListener("click", function () {
+        state.whyStep = Math.max(0, state.whyStep - 1);
+        render();
+      });
+      attachRepeatPress(byId("crossToyNarrower"), function () { changeAngleBOC(-1); });
+      attachRepeatPress(byId("crossToyWider"), function () { changeAngleBOC(1); });
+
+      render();
+    }
+
+    /* ===================================================================
+       9. TOY 5 — WORKED EXAMPLES, ONE LINE OF WORKING AT A TIME
+       =================================================================== */
+
+    var WORKED_EXAMPLES = [
+      {
+        tabLabel: "Example 1",
+        title: "Three angles on a straight line",
+        questionHtml: "AOB is a straight line. ∠AOC = 38° and ∠COD is a right angle. Find ∠DOB.",
+        buildFigure: function (stepIndex) {
+          var found = stepIndex >= 3;
+          return makeStaticFigure(
+            [
+              { direction: 180, label: "A" },
+              { direction: 0, label: "B" },
+              { direction: 142, label: "C" },
+              { direction: 52, label: "D" }
+            ],
+            [
+              { start: 142, sweep: 38, text: "38°", tone: "purple", dimmed: false },
+              { start: 52, sweep: 90, text: stepIndex >= 1 ? "90°" : "", tone: "amber", square: true },
+              { start: 0, sweep: 52, text: found ? "52°" : "?", tone: found ? "green" : "unknown" }
+            ]
+          );
+        },
+        steps: [
+          "<strong>Look for the clue.</strong> AOB is a straight line, and the three angles all sit on it. So they add up to 180°.",
+          "The little square tells us that ∠COD = " + chipHtml("90°", "amber") + ". Write it on the figure.",
+          "<strong>Write the number sentence.</strong> Take away the two angles we know from 180°." +
+            '<span class="step-maths">∠DOB = 180° − ' + chipHtml("38°", "purple") + ' − ' + chipHtml("90°", "amber") + '</span>',
+          "<strong>Answer, with the reason.</strong>" +
+            '<span class="step-maths">∠DOB = ' + chipHtml("52°", "green") + ' ' + reasonHtml("∠s on a str. line") + '</span>'
+        ]
+      },
+      {
+        tabLabel: "Example 2",
+        title: "Two facts in one question",
+        questionHtml: "AB and CD are straight lines that cross at O. ∠AOC = 124° and ∠BOE = 47°. Find ∠DOE.",
+        buildFigure: function (stepIndex) {
+          var found = stepIndex >= 3;
+          var sectors = [
+            { start: 56, sweep: 124, text: "124°", tone: "purple" },
+            { start: 313, sweep: 47, text: "47°", tone: "amber" },
+            { start: 236, sweep: 77, text: found ? "77°" : "?", tone: found ? "green" : "unknown" }
+          ];
+          if (stepIndex >= 1) {
+            /* Once ∠BOD is known, show it as an outer arc spanning both of its pieces. */
+            sectors.push({ start: 236, sweep: 124, text: "124°", tone: "purple", arcOnly: true, arcRadius: 62, labelRadius: 76, labelDirection: 268 });
+          }
+          return makeStaticFigure(
+            [
+              { direction: 180, label: "A" },
+              { direction: 0, label: "B" },
+              { direction: 56, label: "C" },
+              { direction: 236, label: "D" },
+              { direction: 313, label: "E" }
+            ],
+            sectors
+          );
+        },
+        steps: [
+          "<strong>Look for the clue.</strong> Two straight lines cross at O. ∠AOC and ∠BOD face each other across O, so they are vertically opposite.",
+          "Vertically opposite angles are equal." +
+            '<span class="step-maths">∠BOD = ∠AOC = ' + chipHtml("124°", "purple") + ' ' + reasonHtml("vert. opp. ∠s") + '</span>',
+          "∠BOD is made of two pieces: ∠BOE and ∠DOE. Take away the piece we know." +
+            '<span class="step-maths">∠DOE = ' + chipHtml("124°", "purple") + ' − ' + chipHtml("47°", "amber") + '</span>',
+          "<strong>Answer.</strong>" +
+            '<span class="step-maths">∠DOE = ' + chipHtml("77°", "green") + '</span>'
+        ]
+      },
+      {
+        tabLabel: "Example 3",
+        title: "Angles at a point, using units",
+        questionHtml: "Three angles meet at the point O. ∠AOB = 135°, and ∠BOC is twice as big as ∠COA. Find ∠COA and ∠BOC.",
+        buildFigure: function (stepIndex) {
+          var bigText = "";
+          var smallText = "";
+          var bigTone = "amber";
+          var smallTone = "blue";
+          if (stepIndex >= 2) { bigText = "2 units"; smallText = "1 unit"; }
+          if (stepIndex >= 3) { bigText = "150°"; smallText = "75°"; bigTone = "green"; smallTone = "green"; }
+          return makeStaticFigure(
+            [
+              { direction: 0, label: "A" },
+              { direction: 135, label: "B" },
+              { direction: 285, label: "C" }
+            ],
+            [
+              { start: 0, sweep: 135, text: "135°", tone: "purple" },
+              { start: 135, sweep: 150, text: bigText, tone: bigTone },
+              { start: 285, sweep: 75, text: smallText, tone: smallTone }
+            ]
+          );
+        },
+        steps: [
+          "<strong>Look for the clue.</strong> The three angles go all the way round O, so they add up to 360°.",
+          "Take away the angle we know to find what the other two make together." +
+            '<span class="step-maths">∠BOC + ∠COA = 360° − ' + chipHtml("135°", "purple") + ' = 225° ' + reasonHtml("∠s at a pt.") + '</span>',
+          "∠BOC is twice ∠COA. Let ∠COA be 1 unit, so ∠BOC is 2 units." +
+            '<div class="unit-bar"><div class="unit-bar-cell tone-amber">1 unit</div><div class="unit-bar-cell tone-amber">1 unit</div><div class="unit-bar-cell tone-blue">1 unit</div></div>' +
+            '<div class="unit-bar-note">3 units = 225°</div>',
+          "<strong>Find 1 unit, then answer.</strong>" +
+            '<span class="step-maths">1 unit = 225° ÷ 3 = 75°</span>' +
+            '<span class="step-maths">∠COA = ' + chipHtml("75°", "green") + ' and ∠BOC = 2 × 75° = ' + chipHtml("150°", "green") + '</span>',
+          "<strong>Check.</strong> Do all three add up to 360°?" +
+            '<span class="step-maths">135° + 150° + 75° = 360° ✓</span>'
+        ]
+      }
+    ];
+
+    function setupWorkedToy() {
+      var tabsElement = byId("workedToyTabs");
+      var questionElement = byId("workedToyQuestion");
+      var figureElement = byId("workedToyFigure");
+      var stepsElement = byId("workedToySteps");
+      var counterElement = byId("workedToyCounter");
+      var backButton = byId("workedToyBack");
+      var nextButton = byId("workedToyNext");
+      var state = { exampleIndex: 0, stepIndex: 0 };
+
+      tabsElement.innerHTML = WORKED_EXAMPLES.map(function (example, index) {
+        return '<button type="button" class="segmented-option" role="tab" data-example-index="' + index + '">' + example.tabLabel + '</button>';
+      }).join("");
+
+      /* One frame per example, tall enough for every step, so the figure never jumps as steps appear. */
+      function exampleExtent(example) {
+        if (!example.sharedExtent) {
+          var lowest = Infinity;
+          var highest = -Infinity;
+          for (var stepIndex = 0; stepIndex < example.steps.length; stepIndex++) {
+            var extent = figureVerticalExtent(example.buildFigure(stepIndex));
+            lowest = Math.min(lowest, extent.lowest);
+            highest = Math.max(highest, extent.highest);
+          }
+          example.sharedExtent = { lowest: lowest, highest: highest };
+        }
+        return example.sharedExtent;
+      }
+
+      function render(animateNewestStep) {
+        var example = WORKED_EXAMPLES[state.exampleIndex];
+        Array.prototype.forEach.call(tabsElement.children, function (tab, index) {
+          var isActive = index === state.exampleIndex;
+          tab.classList.toggle("is-active", isActive);
+          tab.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+        questionElement.innerHTML = '<span class="example-question-title">' + example.title + '</span>' + example.questionHtml;
+        drawStaticFigure(figureElement, example.buildFigure(state.stepIndex), false, exampleExtent(example));
+
+        var html = "";
+        for (var index = 0; index <= state.stepIndex; index++) {
+          var isCurrent = index === state.stepIndex;
+          var style = (isCurrent && animateNewestStep) ? "" : ' style="animation: none;"';
+          html += '<div class="step-item' + (isCurrent ? " is-current" : "") + '"' + style + '>' +
+            '<div class="step-number">' + (index + 1) + '</div><div class="step-body">' + example.steps[index] + '</div></div>';
+        }
+        stepsElement.innerHTML = html;
+
+        var lastStepIndex = example.steps.length - 1;
+        counterElement.textContent = "Step " + (state.stepIndex + 1) + " of " + example.steps.length;
+        backButton.disabled = state.stepIndex === 0;
+        if (state.stepIndex < lastStepIndex) {
+          nextButton.textContent = "Next →";
+        } else if (state.exampleIndex < WORKED_EXAMPLES.length - 1) {
+          nextButton.textContent = "Next example →";
+        } else {
+          nextButton.textContent = "Start again ↺";
+        }
+      }
+
+      tabsElement.addEventListener("click", function (event) {
+        var tab = event.target.closest("[data-example-index]");
+        if (!tab) { return; }
+        state.exampleIndex = Number(tab.getAttribute("data-example-index"));
+        state.stepIndex = 0;
+        render(true);
+      });
+
+      nextButton.addEventListener("click", function () {
+        var example = WORKED_EXAMPLES[state.exampleIndex];
+        if (state.stepIndex < example.steps.length - 1) {
+          state.stepIndex += 1;
+        } else {
+          state.exampleIndex = (state.exampleIndex + 1) % WORKED_EXAMPLES.length;
+          state.stepIndex = 0;
+        }
+        render(true);
+      });
+
+      backButton.addEventListener("click", function () {
+        if (state.stepIndex > 0) {
+          state.stepIndex -= 1;
+          render(false);
+        }
+      });
+
+      render(false);
+    }
+
+    /* ===================================================================
+       10. SHARED FIGURE BUILDERS FOR THE PICKER GAME AND THE QUIZ
+       =================================================================== */
+
+    /* A ray OC standing on straight line AOB. angleBOC is measured from OB. */
+    function buildStraightLineFigure(tilt, angleBOC, textBOC, toneBOC, textAOC, toneAOC) {
+      return makeStaticFigure(
+        [
+          { direction: 180 + tilt, label: "A" },
+          { direction: tilt, label: "B" },
+          { direction: tilt + angleBOC, label: "C" }
+        ],
+        [
+          { start: tilt, sweep: angleBOC, text: textBOC, tone: toneBOC },
+          { start: tilt + angleBOC, sweep: 180 - angleBOC, text: textAOC, tone: toneAOC }
+        ]
+      );
+    }
+
+    /* Straight lines AB and CD crossing at O with ∠AOC = angleAOC (and so ∠BOD = angleAOC). */
+    function buildCrossingRays(tilt, angleAOC) {
+      return [
+        { direction: 180 + tilt, label: "A" },
+        { direction: tilt, label: "B" },
+        { direction: tilt + 180 - angleAOC, label: "C" },
+        { direction: tilt + 360 - angleAOC, label: "D" }
+      ];
+    }
+
+    /* Rays OA, OB, OC … going anticlockwise round O with the given angles between them. */
+    function buildRaysAroundPoint(startDirection, angles, labels) {
+      var rays = [];
+      var direction = startDirection;
+      angles.forEach(function (angle, index) {
+        rays.push({ direction: direction, label: labels[index] });
+        direction += angle;
+      });
+      return rays;
+    }
+
+    function buildSectorsAroundPoint(startDirection, angles, texts, tones) {
+      var sectors = [];
+      var direction = startDirection;
+      angles.forEach(function (angle, index) {
+        sectors.push({ start: direction, sweep: angle, text: texts[index], tone: tones[index], square: texts[index] === "□" });
+        if (texts[index] === "□") { sectors[sectors.length - 1].text = ""; }
+        direction += angle;
+      });
+      return sectors;
+    }
+
+    /* A random angle that avoids the listed values (for example 90°, so "equal" is not an accident). */
+    function randomAngleAvoiding(lowest, highest, avoid) {
+      var value = randomInteger(lowest, highest);
+      var safety = 0;
+      while (avoid.indexOf(value) !== -1 && safety < 50) {
+        value = randomInteger(lowest, highest);
+        safety += 1;
+      }
+      return value;
+    }
+
+    /* ===================================================================
+       11. TOY 6 — WHICH FACT FINDS IT? (spot the reason)
+       =================================================================== */
+
+    var REASON_CHOICES = [
+      { key: "straight", title: "∠s on a str. line", detail: "Angles on a straight line add up to 180°" },
+      { key: "point", title: "∠s at a pt.", detail: "Angles at a point add up to 360°" },
+      { key: "vertical", title: "vert. opp. ∠s", detail: "Vertically opposite angles are equal" }
+    ];
+
+    function generatePickerRound(kind) {
+      var tilt = randomInteger(-20, 20);
+
+      if (kind === "straight") {
+        var angleBOC = randomAngleAvoiding(35, 145, [90]);
+        var angleAOC = 180 - angleBOC;
+        return {
+          correctKey: "straight",
+          questionFigure: buildStraightLineFigure(tilt, angleBOC, "?", "unknown", degreesText(angleAOC), "purple"),
+          answerFigure: buildStraightLineFigure(tilt, angleBOC, degreesText(angleBOC), "green", degreesText(angleAOC), "purple"),
+          resultHtml: "<strong>Yes!</strong> The two angles sit on straight line AOB.<br>∠BOC = 180° − " + degreesText(angleAOC) +
+            " = <strong>" + degreesText(angleBOC) + "</strong> " + reasonHtml("∠s on a str. line"),
+          wrongHtml: {
+            point: "Not the quickest way. Only two angles are marked, and they do not go all the way round O. What kind of line is AOB?",
+            vertical: "Vertically opposite angles need <strong>two straight lines crossing</strong>. Here a single ray stands on one line."
+          }
+        };
+      }
+
+      if (kind === "point") {
+        var first = randomInteger(16, 30) * 5;
+        var second = randomInteger(16, 28) * 5;
+        var third = 360 - first - second;
+        var startDirection = randomInteger(0, 359);
+        var labels = ["A", "B", "C"];
+        var rays = buildRaysAroundPoint(startDirection, [first, second, third], labels);
+        return {
+          correctKey: "point",
+          questionFigure: makeStaticFigure(rays, buildSectorsAroundPoint(startDirection, [first, second, third],
+            [degreesText(first), degreesText(second), "?"], ["purple", "amber", "unknown"])),
+          answerFigure: makeStaticFigure(rays, buildSectorsAroundPoint(startDirection, [first, second, third],
+            [degreesText(first), degreesText(second), degreesText(third)], ["purple", "amber", "green"])),
+          resultHtml: "<strong>Yes!</strong> The three angles go all the way round O.<br>? = 360° − " + degreesText(first) + " − " + degreesText(second) +
+            " = <strong>" + degreesText(third) + "</strong> " + reasonHtml("∠s at a pt."),
+          wrongHtml: {
+            straight: "There is no straight line through O in this figure. The angles go <strong>all the way round</strong> the point.",
+            vertical: "Vertically opposite angles need <strong>two straight lines crossing</strong>. Here three separate rays meet at O."
+          }
+        };
+      }
+
+      var angleAOC2 = randomAngleAvoiding(40, 140, [90]);
+      var crossingRays = buildCrossingRays(tilt, angleAOC2);
+      var directionC = tilt + 180 - angleAOC2;
+      var directionD = directionC + 180;
+
+      if (kind === "vertical") {
+        return {
+          correctKey: "vertical",
+          questionFigure: makeStaticFigure(crossingRays, [
+            { start: directionC, sweep: angleAOC2, text: degreesText(angleAOC2), tone: "purple" },
+            { start: directionD, sweep: angleAOC2, text: "?", tone: "unknown" }
+          ]),
+          answerFigure: makeStaticFigure(crossingRays, [
+            { start: directionC, sweep: angleAOC2, text: degreesText(angleAOC2), tone: "purple" },
+            { start: directionD, sweep: angleAOC2, text: degreesText(angleAOC2), tone: "green" }
+          ]),
+          resultHtml: "<strong>Yes!</strong> The ? faces the " + degreesText(angleAOC2) + " angle across the crossing.<br>∠BOD = ∠AOC = <strong>" +
+            degreesText(angleAOC2) + "</strong> " + reasonHtml("vert. opp. ∠s"),
+          wrongHtml: {
+            straight: "That would take two steps. One fact does it in a single step: look at where the ? is compared with the " + degreesText(angleAOC2) + " angle.",
+            point: "For that you would need the other angles round O first. One fact does it in a single step — look at the angle facing the ?."
+          }
+        };
+      }
+
+      /* kind === "neighbour": the unknown is NEXT TO the given angle where two lines cross. */
+      var angleBOC2 = 180 - angleAOC2;
+      return {
+        correctKey: "straight",
+        questionFigure: makeStaticFigure(crossingRays, [
+          { start: directionC, sweep: angleAOC2, text: degreesText(angleAOC2), tone: "purple" },
+          { start: tilt, sweep: angleBOC2, text: "?", tone: "unknown" }
+        ]),
+        answerFigure: makeStaticFigure(crossingRays, [
+          { start: directionC, sweep: angleAOC2, text: degreesText(angleAOC2), tone: "purple" },
+          { start: tilt, sweep: angleBOC2, text: degreesText(angleBOC2), tone: "green" }
+        ]),
+        resultHtml: "<strong>Yes!</strong> The ? is <em>next to</em> the " + degreesText(angleAOC2) + " angle, on straight line AB.<br>∠BOC = 180° − " +
+          degreesText(angleAOC2) + " = <strong>" + degreesText(angleBOC2) + "</strong> " + reasonHtml("∠s on a str. line"),
+        wrongHtml: {
+          vertical: "Careful! The ? is <strong>next to</strong> the " + degreesText(angleAOC2) + " angle, not opposite it. Neighbours are not equal.",
+          point: "For that you would need the other angles round O first. Look: the ? and the " + degreesText(angleAOC2) + " angle share straight line AB."
+        }
+      };
+    }
+
+    function setupPickerToy() {
+      var promptElement = byId("pickerToyPrompt");
+      var figureElement = byId("pickerToyFigure");
+      var optionsElement = byId("pickerToyOptions");
+      var resultElement = byId("pickerToyResult");
+      var streakElement = byId("pickerToyStreak");
+      var nextButton = byId("pickerToyNext");
+      var ROUND_KINDS = ["straight", "point", "vertical", "neighbour"];
+      var state = { round: null, lastKind: "", streak: 0, missedThisRound: false, solved: false, upcomingKinds: [] };
+
+      optionsElement.innerHTML = REASON_CHOICES.map(function (choice) {
+        return '<button type="button" class="reason-option" data-reason-key="' + choice.key + '">' +
+          choice.title + '<small>' + choice.detail + '</small></button>';
+      }).join("");
+
+      function nextKind() {
+        if (state.upcomingKinds.length === 0) {
+          state.upcomingKinds = shuffleList(ROUND_KINDS);
+          if (state.upcomingKinds[0] === state.lastKind) { state.upcomingKinds.reverse(); }
+        }
+        state.lastKind = state.upcomingKinds.shift();
+        return state.lastKind;
+      }
+
+      function startRound() {
+        state.round = generatePickerRound(nextKind());
+        state.missedThisRound = false;
+        state.solved = false;
+        drawStaticFigure(figureElement, state.round.questionFigure);
+        promptElement.textContent = "Which fact finds the angle marked ?";
+        resultElement.className = "picker-result";
+        resultElement.innerHTML = "";
+        Array.prototype.forEach.call(optionsElement.children, function (button) {
+          button.disabled = false;
+          button.classList.remove("is-correct", "is-wrong");
+        });
+        nextButton.textContent = "Skip →";
+        nextButton.classList.remove("btn-primary");
+        nextButton.classList.add("btn-secondary");
+      }
+
+      function showResult(isCorrect, html) {
+        resultElement.className = "picker-result";
+        void resultElement.offsetWidth;
+        resultElement.innerHTML = html;
+        resultElement.className = "picker-result is-visible " + (isCorrect ? "is-correct" : "is-wrong");
+      }
+
+      optionsElement.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-reason-key]");
+        if (!button || button.disabled || state.solved) { return; }
+        var chosenKey = button.getAttribute("data-reason-key");
+        if (chosenKey === state.round.correctKey) {
+          state.solved = true;
+          button.classList.add("is-correct");
+          Array.prototype.forEach.call(optionsElement.children, function (other) { other.disabled = true; });
+          state.streak = state.missedThisRound ? 0 : state.streak + 1;
+          setTextWithPulse(streakElement, String(state.streak));
+          setTimeout(function () {
+            drawStaticFigure(figureElement, state.round.answerFigure, true);
+            showResult(true, state.round.resultHtml);
+          }, 300);
+          if (!state.missedThisRound && state.streak > 0 && state.streak % 4 === 0) {
+            setTimeout(function () { launchConfetti(18); }, 600);
+          }
+          nextButton.textContent = "Next figure →";
+          nextButton.classList.add("btn-primary");
+          nextButton.classList.remove("btn-secondary");
+        } else {
+          state.missedThisRound = true;
+          state.streak = 0;
+          setTextWithPulse(streakElement, "0");
+          button.classList.add("is-wrong");
+          button.disabled = true;
+          showResult(false, state.round.wrongHtml[chosenKey] || "Not quite. Look at the figure again.");
+        }
+      });
+
+      nextButton.addEventListener("click", startRound);
+      startRound();
+    }
+
+    /* ===================================================================
+       12. CHECK YOURSELF — question generators
+       Every generator returns:
+         { figure, promptHtml, kind: "number" | "choice", answer, choices,
+           hintHtml, workingHtml, diagnose(value) -> html or "" , recapHtml }
+       =================================================================== */
+
+    function generateStraightTwoQuestion() {
+      var tilt = randomInteger(-18, 18);
+      var angleBOC = randomAngleAvoiding(28, 152, [90]);
+      var angleAOC = 180 - angleBOC;
+      var askForBOC = Math.random() < 0.5;
+      var givenName = askForBOC ? "∠AOC" : "∠BOC";
+      var askedName = askForBOC ? "∠BOC" : "∠AOC";
+      var givenValue = askForBOC ? angleAOC : angleBOC;
+      var answer = askForBOC ? angleBOC : angleAOC;
+      return {
+        figure: buildStraightLineFigure(tilt, angleBOC,
+          askForBOC ? "?" : degreesText(angleBOC), askForBOC ? "unknown" : "purple",
+          askForBOC ? degreesText(angleAOC) : "?", askForBOC ? "purple" : "unknown"),
+        promptHtml: "AOB is a straight line. " + givenName + " = " + degreesText(givenValue) + ". Find " + askedName + ".",
+        kind: "number",
+        answer: answer,
+        hintHtml: "<strong>Hint:</strong> ∠AOC and ∠BOC sit on straight line AOB, so together they make 180°. Work out 180° − " + degreesText(givenValue) + ".",
+        workingHtml: askedName + " = 180° − " + degreesText(givenValue) + " = <strong>" + degreesText(answer) + "</strong> " + reasonHtml("∠s on a str. line"),
+        diagnose: function (value) {
+          if (value === givenValue) { return "The two angles are not equal — they <strong>add up</strong> to 180°."; }
+          if (value === 360 - givenValue) { return "You subtracted from 360°. These angles are on a <strong>straight line</strong>, so use 180°."; }
+          return "";
+        }
+      };
+    }
+
+    function generateVerticallyOppositeQuestion() {
+      var tilt = randomInteger(-20, 20);
+      var angleAOC = randomAngleAvoiding(35, 145, [90]);
+      var directionC = tilt + 180 - angleAOC;
+      return {
+        figure: makeStaticFigure(buildCrossingRays(tilt, angleAOC), [
+          { start: directionC, sweep: angleAOC, text: degreesText(angleAOC), tone: "purple" },
+          { start: directionC + 180, sweep: angleAOC, text: "?", tone: "unknown" }
+        ]),
+        promptHtml: "Straight lines AB and CD cross at O. ∠AOC = " + degreesText(angleAOC) + ". Find ∠BOD.",
+        kind: "number",
+        answer: angleAOC,
+        hintHtml: "<strong>Hint:</strong> ∠AOC and ∠BOD face each other across the crossing point. What do you know about vertically opposite angles?",
+        workingHtml: "∠BOD = ∠AOC = <strong>" + degreesText(angleAOC) + "</strong> " + reasonHtml("vert. opp. ∠s"),
+        diagnose: function (value) {
+          if (value === 180 - angleAOC) { return "That is the angle <strong>next to</strong> ∠AOC. ∠BOD is <strong>opposite</strong> ∠AOC."; }
+          return "";
+        }
+      };
+    }
+
+    function generateIsStraightQuestion() {
+      var tilt = randomInteger(-12, 12);
+      var angleBOC = randomAngleAvoiding(42, 138, [90]);
+      var isStraight = Math.random() < 0.5;
+      var total = isStraight ? 180 : 180 + pickRandom([-10, -8, -6, -4, 4, 6, 8, 10]);
+      var angleAOC = total - angleBOC;
+      return {
+        figure: makeStaticFigure(
+          [
+            { direction: tilt + total, label: "A" },
+            { direction: tilt, label: "B" },
+            { direction: tilt + angleBOC, label: "C" }
+          ],
+          [
+            { start: tilt, sweep: angleBOC, text: degreesText(angleBOC), tone: "purple" },
+            { start: tilt + angleBOC, sweep: angleAOC, text: degreesText(angleAOC), tone: "amber" }
+          ]
+        ),
+        promptHtml: "∠AOC = " + degreesText(angleAOC) + " and ∠BOC = " + degreesText(angleBOC) + ". Is AOB a straight line? (Do not judge by eye — calculate.)",
+        kind: "choice",
+        choices: ["Yes", "No"],
+        answer: isStraight ? "Yes" : "No",
+        hintHtml: "",
+        workingHtml: degreesText(angleAOC) + " + " + degreesText(angleBOC) + " = <strong>" + degreesText(total) + "</strong>. " +
+          (isStraight ? "The angles add up to exactly 180°, so AOB <strong>is</strong> a straight line."
+                      : "That is not 180°, so AOB is <strong>not</strong> a straight line."),
+        diagnose: function () { return ""; }
+      };
+    }
+
+    function generatePointThreeQuestion() {
+      var first = randomAngleAvoiding(85, 150, [90]);
+      var second = randomAngleAvoiding(85, 150, [90]);
+      var third = 360 - first - second;
+      var startDirection = randomInteger(0, 359);
+      var angles = [first, second, third];
+      var names = ["∠AOB", "∠BOC", "∠COA"];
+      var askedIndex = randomInteger(0, 2);
+      var givenIndexes = [0, 1, 2].filter(function (index) { return index !== askedIndex; });
+      var givenTones = ["purple", "amber"];
+      var texts = [];
+      var tones = [];
+      angles.forEach(function (angle, index) {
+        if (index === askedIndex) { texts.push("?"); tones.push("unknown"); }
+        else { texts.push(degreesText(angle)); tones.push(givenTones[givenIndexes.indexOf(index)]); }
+      });
+      var givenA = angles[givenIndexes[0]];
+      var givenB = angles[givenIndexes[1]];
+      var answer = angles[askedIndex];
+      return {
+        figure: makeStaticFigure(buildRaysAroundPoint(startDirection, angles, ["A", "B", "C"]), buildSectorsAroundPoint(startDirection, angles, texts, tones)),
+        promptHtml: "Three angles meet at the point O. " + names[givenIndexes[0]] + " = " + degreesText(givenA) + " and " +
+          names[givenIndexes[1]] + " = " + degreesText(givenB) + ". Find " + names[askedIndex] + ".",
+        kind: "number",
+        answer: answer,
+        hintHtml: "<strong>Hint:</strong> The three angles go all the way round O, so they add up to 360°. Add the two you know, then subtract from 360°.",
+        workingHtml: names[askedIndex] + " = 360° − " + degreesText(givenA) + " − " + degreesText(givenB) + " = <strong>" + degreesText(answer) + "</strong> " + reasonHtml("∠s at a pt."),
+        diagnose: function (value) {
+          if (value === givenA + givenB) { return "You added the two known angles. Now <strong>subtract</strong> that total from 360°."; }
+          if (value === Math.abs(180 - givenA - givenB)) { return "These angles go all the way round the point, so use <strong>360°</strong>, not 180°."; }
+          return "";
+        }
+      };
+    }
+
+    function generateStraightThreeQuestion() {
+      var tilt = randomInteger(-15, 15);
+      var angleAOC;
+      var angleCOD;
+      var angleDOB;
+      var hasRightAngle = Math.random() < 0.45;
+      var safety = 0;
+      do {
+        angleAOC = randomInteger(28, 72);
+        angleCOD = hasRightAngle ? 90 : randomAngleAvoiding(38, 84, [90]);
+        angleDOB = 180 - angleAOC - angleCOD;
+        safety += 1;
+      } while ((angleDOB < 28 || angleDOB === angleAOC) && safety < 200);
+
+      /* Going anticlockwise from OB: ∠BOD, then ∠DOC, then ∠COA. */
+      var rays = [
+        { direction: 180 + tilt, label: "A" },
+        { direction: tilt, label: "B" },
+        { direction: tilt + angleDOB + angleCOD, label: "C" },
+        { direction: tilt + angleDOB, label: "D" }
+      ];
+      var askForDOB = hasRightAngle ? Math.random() < 0.6 : Math.random() < 0.5;
+      var askedName = askForDOB ? "∠DOB" : "∠AOC";
+      var answer = askForDOB ? angleDOB : angleAOC;
+      var knownEndName = askForDOB ? "∠AOC" : "∠DOB";
+      var knownEndValue = askForDOB ? angleAOC : angleDOB;
+      var sectors = [
+        { start: tilt, sweep: angleDOB, text: askForDOB ? "?" : degreesText(angleDOB), tone: askForDOB ? "unknown" : "purple" },
+        { start: tilt + angleDOB, sweep: angleCOD, text: hasRightAngle ? "" : degreesText(angleCOD), tone: "amber", square: hasRightAngle },
+        { start: tilt + angleDOB + angleCOD, sweep: angleAOC, text: askForDOB ? degreesText(angleAOC) : "?", tone: askForDOB ? "purple" : "unknown" }
+      ];
+      var middleWords = hasRightAngle ? "∠COD is a right angle" : "∠COD = " + degreesText(angleCOD);
+      return {
+        figure: makeStaticFigure(rays, sectors),
+        promptHtml: "AOB is a straight line. " + knownEndName + " = " + degreesText(knownEndValue) + " and " + middleWords + ". Find " + askedName + ".",
+        kind: "number",
+        answer: answer,
+        hintHtml: "<strong>Hint:</strong> All three angles sit on straight line AOB, so they add up to 180°." +
+          (hasRightAngle ? " The little square means 90°." : "") + " Subtract the two you know from 180°.",
+        workingHtml: askedName + " = 180° − " + degreesText(knownEndValue) + " − " + degreesText(angleCOD) + " = <strong>" + degreesText(answer) + "</strong> " + reasonHtml("∠s on a str. line"),
+        diagnose: function (value) {
+          if (value === 180 - knownEndValue) { return "You took away only one angle. There are <strong>two</strong> known angles on the line" + (hasRightAngle ? " — do not forget the right angle (90°)." : "."); }
+          if (value === 360 - knownEndValue - angleCOD) { return "These angles are on a <strong>straight line</strong>, so start from 180°, not 360°."; }
+          return "";
+        }
+      };
+    }
+
+    function generatePointFourQuestion() {
+      var first = randomAngleAvoiding(55, 105, [90]);
+      var second = randomAngleAvoiding(55, 105, [90, first]);
+      var unknown = 270 - first - second;
+      var startDirection = randomInteger(0, 359);
+      var order = shuffleList([
+        { angle: 90, text: "□", tone: "blue" },
+        { angle: first, text: degreesText(first), tone: "purple" },
+        { angle: second, text: degreesText(second), tone: "amber" },
+        { angle: unknown, text: "x", tone: "unknown" }
+      ]);
+      var angles = order.map(function (item) { return item.angle; });
+      return {
+        figure: makeStaticFigure(
+          buildRaysAroundPoint(startDirection, angles, ["P", "Q", "R", "S"]),
+          buildSectorsAroundPoint(startDirection, angles, order.map(function (item) { return item.text; }), order.map(function (item) { return item.tone; }))
+        ),
+        promptHtml: "Four angles meet at the point O: a right angle, " + degreesText(first) + ", " + degreesText(second) + " and x. Find the value of x in degrees.",
+        kind: "number",
+        answer: unknown,
+        hintHtml: "<strong>Hint:</strong> Angles at a point add up to 360°. The little square is a right angle, 90°. Work out 360° − 90° − " + degreesText(first) + " − " + degreesText(second) + ".",
+        workingHtml: "x = 360° − 90° − " + degreesText(first) + " − " + degreesText(second) + " = <strong>" + degreesText(unknown) + "</strong> " + reasonHtml("∠s at a pt."),
+        diagnose: function (value) {
+          if (value === 360 - first - second) { return "Do not forget the <strong>right angle</strong>. The little square means 90°, and it must be subtracted too."; }
+          return "";
+        }
+      };
+    }
+
+    function generatePointEqualQuestion() {
+      var unknown = randomInteger(11, 19) * 5;                 /* 55° to 95° */
+      var first = randomAngleAvoiding(70, 120, [90, unknown]);
+      var second = 360 - 2 * unknown - first;
+      var startDirection = randomInteger(0, 359);
+      var order = [
+        { angle: first, text: degreesText(first), tone: "purple" },
+        { angle: unknown, text: "x", tone: "unknown" },
+        { angle: second, text: degreesText(second), tone: "amber" },
+        { angle: unknown, text: "x", tone: "unknown" }
+      ];
+      var angles = order.map(function (item) { return item.angle; });
+      var remaining = 360 - first - second;
+      return {
+        figure: makeStaticFigure(
+          buildRaysAroundPoint(startDirection, angles, ["P", "Q", "R", "S"]),
+          buildSectorsAroundPoint(startDirection, angles, order.map(function (item) { return item.text; }), order.map(function (item) { return item.tone; }))
+        ),
+        promptHtml: "Four angles meet at the point O: " + degreesText(first) + ", " + degreesText(second) + " and two equal angles, each marked x. Find the value of x in degrees.",
+        kind: "number",
+        answer: unknown,
+        hintHtml: "<strong>Hint:</strong> First find what the two x angles make together: 360° − " + degreesText(first) + " − " + degreesText(second) + ". Then share it equally between the two.",
+        workingHtml: "x + x = 360° − " + degreesText(first) + " − " + degreesText(second) + " = " + degreesText(remaining) + " " + reasonHtml("∠s at a pt.") +
+          "<br>x = " + degreesText(remaining) + " ÷ 2 = <strong>" + degreesText(unknown) + "</strong>",
+        diagnose: function (value) {
+          if (value === remaining) { return "That is what the <strong>two</strong> x angles make together. Divide by 2 to get one of them."; }
+          return "";
+        }
+      };
+    }
+
+    function generateStraightUnitsQuestion() {
+      var tilt = randomInteger(-15, 15);
+      var times = pickRandom([2, 3, 4, 5, 8]);
+      var timesWords = { 2: "twice", 3: "3 times", 4: "4 times", 5: "5 times", 8: "8 times" }[times];
+      var smallAngle = 180 / (times + 1);
+      var bigAngle = 180 - smallAngle;
+      var askForSmall = Math.random() < 0.5;
+      var answer = askForSmall ? smallAngle : bigAngle;
+      return {
+        figure: buildStraightLineFigure(tilt, smallAngle,
+          askForSmall ? "?" : "", askForSmall ? "unknown" : "amber",
+          askForSmall ? "" : "?", askForSmall ? "purple" : "unknown"),
+        promptHtml: "AOB is a straight line. ∠AOC is " + timesWords + " as big as ∠BOC. Find " + (askForSmall ? "∠BOC" : "∠AOC") + ".",
+        kind: "number",
+        answer: answer,
+        hintHtml: "<strong>Hint:</strong> Let ∠BOC be 1 unit. Then ∠AOC is " + times + " units. Together, " + (times + 1) + " units = 180°. Find 1 unit first.",
+        workingHtml: (times + 1) + " units = 180° " + reasonHtml("∠s on a str. line") + "<br>1 unit = 180° ÷ " + (times + 1) + " = " + degreesText(smallAngle) +
+          (askForSmall ? "<br>∠BOC = <strong>" + degreesText(smallAngle) + "</strong>"
+                       : "<br>∠AOC = " + times + " × " + degreesText(smallAngle) + " = <strong>" + degreesText(bigAngle) + "</strong>"),
+        diagnose: function (value) {
+          if (value === 180 / times) { return "You divided 180° by " + times + ". But there are " + times + " units <strong>and 1 more unit</strong>: " + (times + 1) + " units altogether."; }
+          if (!askForSmall && value === smallAngle) { return "That is 1 unit, which is ∠BOC. The question asks for <strong>∠AOC</strong>, which is " + times + " units."; }
+          if (askForSmall && value === bigAngle) { return "That is ∠AOC, the bigger angle. The question asks for <strong>∠BOC</strong>, which is 1 unit."; }
+          return "";
+        }
+      };
+    }
+
+    function generateCrossPlusRayQuestion() {
+      var tilt = randomInteger(-12, 12);
+      var angleAOC = randomInteger(104, 150);
+      var angleBOE = randomInteger(32, angleAOC - 34);
+      var angleDOE = angleAOC - angleBOE;
+      var rays = buildCrossingRays(tilt, angleAOC);
+      rays.push({ direction: tilt - angleBOE, label: "E" });
+      var directionC = tilt + 180 - angleAOC;
+      var directionD = directionC + 180;
+      return {
+        figure: makeStaticFigure(rays, [
+          { start: directionC, sweep: angleAOC, text: degreesText(angleAOC), tone: "purple" },
+          { start: tilt - angleBOE, sweep: angleBOE, text: degreesText(angleBOE), tone: "amber" },
+          { start: directionD, sweep: angleDOE, text: "?", tone: "unknown" }
+        ]),
+        promptHtml: "Straight lines AB and CD cross at O. ∠AOC = " + degreesText(angleAOC) + " and ∠BOE = " + degreesText(angleBOE) + ". Find ∠DOE.",
+        kind: "number",
+        answer: angleDOE,
+        hintHtml: "<strong>Hint:</strong> Two steps. First, ∠BOD is vertically opposite ∠AOC, so ∠BOD = " + degreesText(angleAOC) + ". Then ∠DOE is ∠BOD with ∠BOE taken away.",
+        workingHtml: "∠BOD = ∠AOC = " + degreesText(angleAOC) + " " + reasonHtml("vert. opp. ∠s") + "<br>∠DOE = " + degreesText(angleAOC) + " − " + degreesText(angleBOE) +
+          " = <strong>" + degreesText(angleDOE) + "</strong>",
+        diagnose: function (value) {
+          if (value === angleAOC) { return "That is the whole of ∠BOD. Now take away ∠BOE to leave ∠DOE."; }
+          if (value === 180 - angleAOC - angleBOE || value === 180 - angleBOE) { return "∠DOE and ∠BOE are not on a straight line together. Use the vertically opposite angle: ∠BOD = ∠AOC."; }
+          return "";
+        }
+      };
+    }
+
+    function generateCrossAllAnglesQuestion() {
+      var tilt = randomInteger(-18, 18);
+      var angleAOC = randomAngleAvoiding(36, 78, []);
+      var angleAOD = 180 - angleAOC;
+      var directionC = tilt + 180 - angleAOC;
+      return {
+        figure: makeStaticFigure(buildCrossingRays(tilt, angleAOC), [
+          { start: directionC, sweep: angleAOC, text: degreesText(angleAOC), tone: "purple" },
+          { start: 180 + tilt, sweep: angleAOD, text: "?", tone: "unknown" }
+        ]),
+        promptHtml: "Straight lines AB and CD cross at O. ∠AOC = " + degreesText(angleAOC) + ". Find ∠AOD.",
+        kind: "number",
+        answer: angleAOD,
+        hintHtml: "<strong>Hint:</strong> ∠AOD is <em>next to</em> ∠AOC, not opposite it. The two of them sit on straight line CD, so they add up to 180°.",
+        workingHtml: "∠AOD = 180° − " + degreesText(angleAOC) + " = <strong>" + degreesText(angleAOD) + "</strong> " + reasonHtml("∠s on a str. line"),
+        diagnose: function (value) {
+          if (value === angleAOC) { return "∠AOD is <strong>next to</strong> ∠AOC, so they are not equal. Only the angle directly opposite (∠BOD) equals ∠AOC."; }
+          return "";
+        }
+      };
+    }
+
+    /* Eight questions, easy to tricky, each slot drawing from one or two generators. */
+    function buildQuizSet() {
+      return [
+        generateStraightTwoQuestion(),
+        generateVerticallyOppositeQuestion(),
+        generateIsStraightQuestion(),
+        generatePointThreeQuestion(),
+        generateStraightThreeQuestion(),
+        Math.random() < 0.5 ? generatePointFourQuestion() : generatePointEqualQuestion(),
+        Math.random() < 0.5 ? generateCrossAllAnglesQuestion() : generateStraightUnitsQuestion(),
+        Math.random() < 0.6 ? generateCrossPlusRayQuestion() : generateStraightUnitsQuestion()
+      ];
+    }
+
+    /* ===================================================================
+       13. CHECK YOURSELF — the quiz engine
+       =================================================================== */
+
+    var CHECK_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="draw-path" d="M4 12l5 5L20 7"/></svg>';
+    var CROSS_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="draw-path" d="M6 6l12 12"/><path class="draw-path draw-path-second" d="M18 6L6 18"/></svg>';
+
+    /* "48", "48°", " 48 degrees" → 48. Anything that is not a plain number → null. */
+    function parseDegreesInput(rawText) {
+      var cleaned = String(rawText == null ? "" : rawText)
+        .toLowerCase()
+        .replace(/degrees?|deg|°|º/g, "")
+        .replace(/\s+/g, "")
+        .replace(/,/g, ".");
+      if (!/^\d{1,3}(\.\d+)?$/.test(cleaned)) { return null; }
+      return Number(cleaned);
+    }
+
+    function setupQuiz() {
+      var stageElement = byId("quizStage");
+      var dotsElement = byId("quizProgressDots");
+      var scoreElement = byId("quizScoreValue");
+      var scoreTotalElement = byId("quizScoreTotal");
+      var newSetButton = byId("quizNewSetButton");
+      var state = { questions: [], index: 0, score: 0, attempts: 0, locked: false, results: [], timers: [] };
+
+      function schedule(delay, action) {
+        state.timers.push(setTimeout(action, delay));
+      }
+
+      function clearTimers() {
+        state.timers.forEach(function (timer) { clearTimeout(timer); });
+        state.timers = [];
+      }
+
+      function renderDots() {
+        var html = "";
+        for (var index = 0; index < state.questions.length; index++) {
+          var result = state.results[index];
+          var className = "quiz-dot";
+          var content = String(index + 1);
+          if (result) {
+            className += result.scored ? " is-correct" : " is-wrong";
+            content = result.scored ? "✓" : "✗";
+          } else if (index === state.index) {
+            className += " is-current";
+          }
+          html += '<span class="' + className + '">' + content + '</span>';
+        }
+        dotsElement.innerHTML = html;
+      }
+
+      function startNewSet(scrollIntoView) {
+        clearTimers();
+        newSetButton.hidden = false;
+        state.questions = buildQuizSet();
+        state.index = 0;
+        state.score = 0;
+        state.results = [];
+        scoreElement.textContent = "0";
+        scoreTotalElement.textContent = String(state.questions.length);
+        renderQuestion();
+        if (scrollIntoView) {
+          byId("quizBlock").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      function renderQuestion() {
+        clearTimers();
+        state.attempts = 0;
+        state.locked = false;
+        var question = state.questions[state.index];
+        var answerHtml;
+        if (question.kind === "choice") {
+          answerHtml = '<div class="quiz-choice-row" id="quizChoiceRow">' +
+            question.choices.map(function (choice) {
+              return '<button type="button" class="quiz-choice" data-choice="' + choice + '">' + choice + '</button>';
+            }).join("") + '</div>';
+        } else {
+          answerHtml = '<form class="quiz-answer-row" id="quizAnswerForm" novalidate>' +
+            '<div class="quiz-input-wrap" id="quizInputWrap">' +
+            '<input class="quiz-input" id="quizAnswerInput" type="text" inputmode="decimal" autocomplete="off" maxlength="12" aria-label="Your answer in degrees" placeholder="?">' +
+            '<span class="quiz-input-unit" aria-hidden="true">°</span></div>' +
+            '<button type="submit" class="btn btn-primary btn-submit" id="quizCheckButton">Check</button>' +
+            '</form>';
+        }
+        stageElement.innerHTML =
+          '<div class="quiz-card">' +
+          '<div class="quiz-question-number">Question ' + (state.index + 1) + ' of ' + state.questions.length + '</div>' +
+          '<div class="quiz-prompt">' + question.promptHtml + '</div>' +
+          '<div class="figure-panel"><svg class="figure-svg" id="quizFigure" viewBox="0 0 320 250" role="img" aria-label="Figure for question ' + (state.index + 1) + '"></svg></div>' +
+          answerHtml +
+          '<div class="quiz-feedback" aria-live="polite">' +
+          '<div class="feedback-icon" id="quizFeedbackIcon"></div>' +
+          '<div class="feedback-message" id="quizFeedbackMessage"></div>' +
+          '<div class="feedback-message" id="quizFeedbackHint"></div>' +
+          '</div>' +
+          '<div class="quiz-next-row no-print"><button type="button" class="btn btn-primary" id="quizNextButton" hidden>Next question →</button></div>' +
+          '</div>';
+        drawStaticFigure(byId("quizFigure"), question.figure);
+        renderDots();
+
+        if (question.kind === "choice") {
+          byId("quizChoiceRow").addEventListener("click", function (event) {
+            var button = event.target.closest("[data-choice]");
+            if (button) { submitChoice(button); }
+          });
+        } else {
+          byId("quizAnswerForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+            submitNumber();
+          });
+        }
+        byId("quizNextButton").addEventListener("click", goToNext);
+      }
+
+      function resetFeedback() {
+        ["quizFeedbackIcon", "quizFeedbackMessage", "quizFeedbackHint"].forEach(function (elementId) {
+          var element = byId(elementId);
+          element.className = elementId === "quizFeedbackIcon" ? "feedback-icon" : "feedback-message";
+          element.innerHTML = "";
+        });
+      }
+
+      function showIcon(isCorrect) {
+        var icon = byId("quizFeedbackIcon");
+        if (!icon) { return; }
+        icon.innerHTML = isCorrect ? CHECK_ICON_SVG : CROSS_ICON_SVG;
+        icon.className = "feedback-icon is-shown " + (isCorrect ? "is-correct" : "is-wrong");
+        void icon.offsetWidth;
+        icon.classList.add("is-visible");
+      }
+
+      function showMessage(elementId, toneClass, html) {
+        var element = byId(elementId);
+        if (!element) { return; }
+        element.innerHTML = html;
+        element.className = "feedback-message is-shown " + toneClass;
+        void element.offsetWidth;
+        element.classList.add("is-visible");
+      }
+
+      function recordResult(scored, solved) {
+        state.results[state.index] = { scored: scored, solved: solved };
+        if (scored) {
+          state.score += 1;
+          scoreElement.textContent = String(state.score);
+          pulseElement(scoreElement);
+        }
+        renderDots();
+      }
+
+      function revealNextButton() {
+        var nextButton = byId("quizNextButton");
+        if (!nextButton) { return; }
+        nextButton.textContent = state.index === state.questions.length - 1 ? "See my score →" : "Next question →";
+        nextButton.hidden = false;
+        nextButton.classList.add("animate-in");
+        try { nextButton.focus({ preventScroll: true }); } catch (focusError) { /* not essential */ }
+      }
+
+      function showAnswerOnFigure() {
+        /* Replace the "?" (or "x") on the figure with the answer, in green. */
+        var question = state.questions[state.index];
+        if (question.kind !== "number") { return; }
+        question.figure.sectors.forEach(function (sector) {
+          if (sector.tone === "unknown") {
+            sector.tone = "green";
+            sector.text = degreesText(question.answer);
+          }
+        });
+        var figureElement = byId("quizFigure");
+        if (figureElement) { drawStaticFigure(figureElement, question.figure, true); }
+      }
+
+      function submitNumber() {
+        if (state.locked) { return; }
+        var question = state.questions[state.index];
+        var input = byId("quizAnswerInput");
+        var inputWrap = byId("quizInputWrap");
+        var checkButton = byId("quizCheckButton");
+        var value = parseDegreesInput(input.value);
+
+        if (value === null) {
+          resetFeedback();
+          showMessage("quizFeedbackMessage", "is-note", "Type your answer as a number, for example <strong>48</strong>. You do not need to type the ° sign.");
+          inputWrap.classList.remove("shake");
+          void inputWrap.offsetWidth;
+          inputWrap.classList.add("shake");
+          input.focus();
+          return;
+        }
+
+        state.locked = true;
+        state.attempts += 1;
+        var isCorrect = Math.abs(value - question.answer) < 1e-9;
+        var isFirstAttempt = state.attempts === 1;
+        resetFeedback();
+        inputWrap.classList.remove("is-wrong", "is-correct", "shake");
+
+        /* Step 1 — the button reacts. */
+        input.disabled = true;
+        checkButton.disabled = true;
+        checkButton.classList.add("is-checking");
+        checkButton.textContent = "Checking…";
+
+        /* Step 2 — the tick or cross draws itself. */
+        schedule(280, function () {
+          checkButton.classList.remove("is-checking");
+          showIcon(isCorrect);
+          if (isCorrect) {
+            inputWrap.classList.add("is-correct");
+            checkButton.classList.add("is-success");
+            checkButton.textContent = "✓ Correct";
+          } else {
+            inputWrap.classList.add("is-wrong", "shake");
+            checkButton.textContent = "Not yet";
+          }
+        });
+
+        if (isCorrect) {
+          /* Step 3 — the message, then the celebration. */
+          schedule(820, function () {
+            showMessage("quizFeedbackMessage", "is-correct",
+              (isFirstAttempt ? "<strong>Correct!</strong> " : "<strong>Correct on your second try.</strong> ") + question.workingHtml);
+            showAnswerOnFigure();
+          });
+          schedule(980, function () {
+            recordResult(isFirstAttempt, true);
+            launchConfetti(isFirstAttempt ? 22 : 8);
+          });
+          schedule(1300, revealNextButton);
+          return;
+        }
+
+        if (isFirstAttempt) {
+          schedule(820, function () {
+            var diagnosis = question.diagnose(value);
+            showMessage("quizFeedbackMessage", "is-wrong", "<strong>Not quite.</strong> " + (diagnosis || degreesText(value) + " is not right. Have one more try."));
+          });
+          schedule(1240, function () {
+            showMessage("quizFeedbackHint", "is-hint", question.hintHtml);
+          });
+          schedule(1500, function () {
+            state.locked = false;
+            input.disabled = false;
+            checkButton.disabled = false;
+            checkButton.textContent = "Try again";
+            input.select();
+          });
+          return;
+        }
+
+        /* Second wrong answer: show the answer and the full working. */
+        schedule(820, function () {
+          showMessage("quizFeedbackMessage", "is-wrong", "<strong>The answer is " + degreesText(question.answer) + ".</strong> Read the working below, then carry on.");
+          showAnswerOnFigure();
+        });
+        schedule(1240, function () {
+          showMessage("quizFeedbackHint", "is-note", question.workingHtml);
+          recordResult(false, false);
+        });
+        schedule(1500, revealNextButton);
+      }
+
+      function submitChoice(button) {
+        if (state.locked) { return; }
+        state.locked = true;
+        state.attempts += 1;
+        var question = state.questions[state.index];
+        var isCorrect = button.getAttribute("data-choice") === question.answer;
+        resetFeedback();
+        Array.prototype.forEach.call(byId("quizChoiceRow").children, function (other) { other.disabled = true; });
+        button.classList.add(isCorrect ? "is-correct" : "is-wrong");
+
+        schedule(280, function () { showIcon(isCorrect); });
+        schedule(820, function () {
+          showMessage("quizFeedbackMessage", isCorrect ? "is-correct" : "is-wrong",
+            (isCorrect ? "<strong>Correct!</strong> " : "<strong>Not this time.</strong> ") + question.workingHtml);
+        });
+        schedule(980, function () {
+          recordResult(isCorrect, isCorrect);
+          if (isCorrect) { launchConfetti(22); }
+        });
+        schedule(1300, revealNextButton);
+      }
+
+      function goToNext() {
+        if (state.index < state.questions.length - 1) {
+          state.index += 1;
+          renderQuestion();
+          var firstInput = byId("quizAnswerInput");
+          if (firstInput && window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+            try { firstInput.focus({ preventScroll: true }); } catch (focusError) { /* not essential */ }
+          }
+        } else {
+          renderSummary();
+        }
+      }
+
+      function renderSummary() {
+        clearTimers();
+        state.index = state.questions.length;
+        renderDots();
+        var total = state.questions.length;
+        var message;
+        if (state.score === total) {
+          message = "Perfect! You are a true angle detective.";
+        } else if (state.score >= total - 2) {
+          message = "Great work! Look through the ones you missed below.";
+        } else if (state.score >= total / 2) {
+          message = "Good effort. Replay the figures for the facts you missed, then try a new set.";
+        } else {
+          message = "Keep going! Play with the three figures again, then try a new set.";
+        }
+        var listHtml = state.questions.map(function (question, index) {
+          var result = state.results[index] || { scored: false };
+          return '<li><span class="quiz-summary-mark ' + (result.scored ? "is-correct" : "is-wrong") + '">' + (result.scored ? "✓" : "✗") + '</span>' +
+            '<span><strong>Q' + (index + 1) + '.</strong> ' + question.promptHtml + '<br>' + question.workingHtml + '</span></li>';
+        }).join("");
+        stageElement.innerHTML =
+          '<div class="quiz-summary">' +
+          '<div class="label-text">Your score</div>' +
+          '<div class="quiz-summary-score">' + state.score + ' / ' + total + '</div>' +
+          '<div class="quiz-summary-message">' + message + '</div>' +
+          '<ul class="quiz-summary-list">' + listHtml + '</ul>' +
+          '<div class="button-row no-print"><button type="button" class="btn btn-primary" id="quizSummaryNewSet">New set →</button></div>' +
+          '</div>';
+        byId("quizSummaryNewSet").addEventListener("click", function () { startNewSet(true); });
+        newSetButton.hidden = true;   /* the summary has its own, bigger "New set" button */
+        if (state.score >= total - 2) {
+          schedule(400, function () { launchConfetti(state.score === total ? 60 : 30); });
+        }
+      }
+
+      newSetButton.addEventListener("click", function () { startNewSet(false); });
+      startNewSet(false);
+    }
+
+    /* ===================================================================
+       14. PRINTING — open every "Think" box so its answer is on the paper
+       =================================================================== */
+
+    function setupPrintSupport() {
+      var boxesOpenedForPrint = [];
+      window.addEventListener("beforeprint", function () {
+        boxesOpenedForPrint = [];
+        Array.prototype.forEach.call(document.querySelectorAll("details.think-box"), function (box) {
+          if (!box.open) {
+            box.open = true;
+            boxesOpenedForPrint.push(box);
+          }
+        });
+      });
+      window.addEventListener("afterprint", function () {
+        boxesOpenedForPrint.forEach(function (box) { box.open = false; });
+        boxesOpenedForPrint = [];
+      });
+    }
+
+    /* ===================================================================
+       15. TOOLTIPS — one bubble, placed so it always stays on the screen
+       =================================================================== */
+
+    function setupTooltips() {
+      var bubble = document.createElement("div");
+      bubble.className = "tooltip-bubble";
+      bubble.setAttribute("role", "tooltip");
+      document.body.appendChild(bubble);
+      var currentTarget = null;
+      var showTimer = null;
+
+      function hideBubble() {
+        if (showTimer) { clearTimeout(showTimer); showTimer = null; }
+        currentTarget = null;
+        bubble.className = "tooltip-bubble";
+      }
+
+      function showBubble(target) {
+        currentTarget = target;
+        bubble.textContent = target.getAttribute("data-tooltip");
+        bubble.className = "tooltip-bubble is-shown";
+        var targetBox = target.getBoundingClientRect();
+        var bubbleWidth = bubble.offsetWidth;
+        var bubbleHeight = bubble.offsetHeight;
+        var viewportWidth = document.documentElement.clientWidth;
+        var targetMiddle = targetBox.left + targetBox.width / 2;
+        var left = clampNumber(targetMiddle - bubbleWidth / 2, 8, Math.max(8, viewportWidth - bubbleWidth - 8));
+        var top = targetBox.top - bubbleHeight - 10;
+        var placeBelow = top < 8;
+        if (placeBelow) { top = targetBox.bottom + 10; }
+        bubble.style.left = (left + window.pageXOffset) + "px";
+        bubble.style.top = (top + window.pageYOffset) + "px";
+        bubble.style.setProperty("--tooltip-caret-left", clampNumber(targetMiddle - left, 14, bubbleWidth - 14) + "px");
+        if (placeBelow) { bubble.classList.add("is-below"); }
+        void bubble.offsetWidth;
+        bubble.classList.add("is-visible");
+      }
+
+      Array.prototype.forEach.call(document.querySelectorAll("[data-tooltip]"), function (target) {
+        target.addEventListener("mouseenter", function () {
+          if (showTimer) { clearTimeout(showTimer); }
+          showTimer = setTimeout(function () { showBubble(target); }, 200);
+        });
+        target.addEventListener("mouseleave", function () {
+          if (document.activeElement !== target) { hideBubble(); }
+        });
+        target.addEventListener("focus", function () { showBubble(target); });
+        target.addEventListener("blur", hideBubble);
+        target.addEventListener("click", function (event) {
+          event.stopPropagation();
+          if (currentTarget === target && bubble.classList.contains("is-visible") && document.activeElement !== target) {
+            hideBubble();
+          } else {
+            showBubble(target);
+          }
+        });
+      });
+      document.addEventListener("click", function () {
+        if (currentTarget && document.activeElement !== currentTarget) { hideBubble(); }
+      });
+      window.addEventListener("resize", hideBubble);
+    }
+
+    /* ===================================================================
+       16. START EVERYTHING
+       =================================================================== */
+
+    function startApp() {
+      setupTurnToy();
+      setupStraightToy();
+      setupPointToy();
+      setupCrossToy();
+      setupWorkedToy();
+      setupPickerToy();
+      setupQuiz();
+      setupPrintSupport();
+      setupTooltips();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startApp);
+    } else {
+      startApp();
+    }
+  })();
+  </script>
+
+</body>
+</html>
