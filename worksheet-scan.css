@@ -1,0 +1,125 @@
+/* 📸 WORKSHEET SCAN (v1.130.0) — the page that marks a photographed worksheet.
+   Breathing space first: rounded cards on a sensible max-width, one spacing
+   scale (8 / 12 / 16 / 24), comfortable line-height. */
+#page-wscan .wscan-wrap { max-width: 980px; margin: 0 auto; padding: 8px 4px 40px; }
+.wscan-hero { background: linear-gradient(135deg, #ecfdf5, #eff6ff); border: 1px solid #d1fae5; border-radius: 18px; padding: 22px 24px; margin-bottom: 20px; }
+.wscan-hero h3 { margin: 0 0 8px; font-size: 1.3rem; }
+.wscan-hero p { margin: 0 0 16px; color: var(--text-muted, #4b5563); line-height: 1.6; max-width: 70ch; }
+.wscan-hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.wscan-section { background: var(--surface, #fff); border: 1px solid var(--border, #e5e7eb); border-radius: 16px; padding: 20px 22px; margin-bottom: 18px; }
+.wscan-section h4 { margin: 0 0 12px; font-size: 1.05rem; }
+.wscan-section .wscan-lead { margin: -4px 0 14px; color: var(--text-muted, #6b7280); line-height: 1.55; font-size: .92rem; }
+.wscan-tabs { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
+.wscan-tabs button.on { background: var(--primary, #2e7d32); color: #fff; border-color: transparent; }
+
+/* the list of runs */
+.wscan-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.wscan-card { text-align: left; background: #fff; border: 1px solid var(--border, #e5e7eb); border-radius: 14px; padding: 14px 16px; cursor: pointer; font: inherit; color: inherit; transition: box-shadow .15s, transform .15s; }
+.wscan-card:hover, .wscan-card:focus-visible { box-shadow: 0 6px 18px rgba(0,0,0,.08); transform: translateY(-1px); }
+.wscan-card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.wscan-card-top b { line-height: 1.35; }
+.wscan-card-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text-muted, #6b7280); font-size: .82rem; }
+.wscan-card-score { margin-top: 10px; font-size: .95rem; }
+.wscan-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.wscan-chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .8rem; font-weight: 600; margin: 0 6px 6px 0; }
+.wscan-chip.ok { background: #dcfce7; color: #15803d; } .wscan-chip.part { background: #fef3c7; color: #b45309; }
+.wscan-chip.bad { background: #fee2e2; color: #b91c1c; } .wscan-chip.grey { background: #f3f4f6; color: #4b5563; }
+
+/* choosing the sheet */
+.wscan-pick-list { display: grid; gap: 8px; max-height: 360px; overflow: auto; padding: 2px; }
+.wscan-pick { display: flex; justify-content: space-between; gap: 10px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border, #e5e7eb); background: #fff; cursor: pointer; font: inherit; }
+.wscan-pick:hover, .wscan-pick:focus-visible { border-color: var(--primary, #2e7d32); }
+.wscan-pick small { color: var(--text-muted, #6b7280); }
+.wscan-search { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border, #d1d5db); margin-bottom: 10px; font: inherit; }
+
+/* photographing page by page */
+.wscan-sheet-line { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.wscan-sheet-line b { font-size: 1.05rem; }
+.wscan-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.wscan-shot { position: relative; border: 1px solid var(--border, #e5e7eb); border-radius: 12px; overflow: hidden; background: #f9fafb; }
+.wscan-shot img { display: block; width: 100%; height: 190px; object-fit: contain; background: #fff; }
+.wscan-shot-cap { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 10px; font-size: .8rem; }
+.wscan-shot-state { font-weight: 600; }
+.wscan-shot-state.ok { color: #15803d; } .wscan-shot-state.busy { color: #0369a1; } .wscan-shot-state.bad { color: #b91c1c; }
+.wscan-shot-x { border: none; background: transparent; cursor: pointer; font-size: .95rem; color: #6b7280; padding: 2px 4px; }
+.wscan-add { display: grid; place-items: center; min-height: 230px; border: 2px dashed #a7f3d0; border-radius: 12px; background: #f0fdf4; cursor: pointer; text-align: center; padding: 14px; font: inherit; color: #166534; gap: 6px; }
+.wscan-add big { font-size: 2rem; }
+.wscan-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.wscan-tip { color: var(--text-muted, #6b7280); font-size: .86rem; line-height: 1.55; margin: 12px 0 0; }
+
+/* progress */
+.wscan-progress { border-radius: 14px; padding: 16px 18px; background: #f0f9ff; border: 1px solid #bae6fd; margin-bottom: 16px; }
+.wscan-progress.failed { background: #fef2f2; border-color: #fecaca; }
+.wscan-progress-top { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.wscan-bar { height: 10px; border-radius: 999px; background: rgba(0,0,0,.07); overflow: hidden; }
+.wscan-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #22c55e); transition: width .6s ease; }
+.wscan-progress.failed .wscan-bar i { background: #f87171; }
+.wscan-progress-note { margin-top: 10px; font-size: .86rem; color: var(--text-muted, #4b5563); line-height: 1.55; }
+
+/* the report */
+.wscan-report-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.wscan-report-head h3 { margin: 0 0 4px; }
+.wscan-report-head .wscan-sub { color: var(--text-muted, #6b7280); font-size: .88rem; }
+.wscan-score { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; padding: 18px 20px; border-radius: 16px; background: linear-gradient(135deg, #f0fdf4, #eff6ff); border: 1px solid #d1fae5; margin-bottom: 18px; }
+.wscan-score-big { display: grid; place-items: center; min-width: 140px; padding: 12px 18px; border-radius: 14px; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.05); }
+.wscan-score-big b { font-size: 1.9rem; line-height: 1.1; }
+.wscan-score-big span { color: var(--text-muted, #6b7280); font-weight: 600; }
+.wscan-score-side { flex: 1; min-width: 220px; }
+.wscan-score-word { font-weight: 700; font-size: 1.1rem; margin-bottom: 6px; }
+.wscan-score-split { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; color: #374151; }
+.wscan-table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border, #e5e7eb); }
+.wscan-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.wscan-table th { text-align: left; background: #f9fafb; padding: 10px 12px; font-weight: 600; color: #374151; border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+.wscan-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; line-height: 1.45; }
+.wscan-table tfoot td { background: #f9fafb; border-bottom: none; }
+.wscan-row { cursor: pointer; }
+.wscan-row:hover td, .wscan-row:focus-visible td { background: #f8fafc; }
+.wscan-no { font-weight: 700; white-space: nowrap; }
+.wscan-ttl small { display: block; color: var(--text-muted, #6b7280); font-size: .78rem; }
+.wscan-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wscan-na { color: #9ca3af; }
+.wscan-pages { display: grid; gap: 18px; }
+.wscan-page { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border, #e5e7eb); background: #fff; }
+.wscan-page-img { position: relative; line-height: 0; }
+.wscan-page-img img { width: 100%; height: auto; display: block; }
+.wscan-page-img .wscan-ov { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.wscan-page.no-overlay .wscan-ov { display: none; }
+.wscan-page-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; background: #f9fafb; border-top: 1px solid #e5e7eb; flex-wrap: wrap; font-size: .86rem; }
+.wscan-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .82rem; color: #4b5563; margin: 0 0 12px; }
+.wscan-legend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+.wscan-legend i.dash { border-top-style: dashed; }
+.wscan-details { display: grid; gap: 14px; }
+.wscan-detail { border: 1px solid var(--border, #e5e7eb); border-radius: 14px; padding: 16px 18px; background: #fff; scroll-margin-top: 80px; }
+.wscan-detail.flash { box-shadow: 0 0 0 3px rgba(34,197,94,.35); }
+.wscan-detail-head { display: flex; gap: 12px; align-items: flex-start; padding-left: 0; margin-bottom: 12px; }
+.wscan-detail-no { color: #fff; font-weight: 700; border-radius: 10px; padding: 4px 10px; white-space: nowrap; }
+.wscan-detail-marks { color: #4b5563; font-size: .85rem; margin-top: 4px; line-height: 1.5; }
+.wscan-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.wscan-lbl { font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; font-weight: 700; margin-bottom: 4px; }
+.wscan-val { font-weight: 600; line-height: 1.45; }
+.wscan-block { margin-top: 12px; }
+.wscan-block p { margin: 0; line-height: 1.6; }
+.wscan-block ul { margin: 0; padding-left: 20px; line-height: 1.6; }
+.wscan-note { color: #6b7280; font-size: .86rem; margin-top: 4px !important; }
+.wscan-pre { white-space: pre-wrap; }
+.wscan-adjusted { background: #eef2ff; border-radius: 10px; padding: 10px 12px; }
+.wscan-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.wscan-part { font-size: .82rem; padding: 3px 10px; border-radius: 999px; }
+.wscan-part.ok { background: #dcfce7; color: #15803d; } .wscan-part.bad { background: #fee2e2; color: #b91c1c; }
+.wscan-ak { padding-left: 26px; line-height: 1.6; }
+.wscan-ak li { margin-bottom: 12px; }
+.wscan-ak-ans { font-weight: 600; }
+.wscan-ak-guide { white-space: pre-wrap; color: #374151; font-size: .9rem; }
+.wscan-adjust { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-top: 10px; padding: 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #e5e7eb; }
+.wscan-adjust label { display: grid; gap: 4px; font-size: .8rem; color: #4b5563; }
+.wscan-adjust input { width: 90px; padding: 6px 8px; border-radius: 8px; border: 1px solid #d1d5db; font: inherit; }
+.wscan-adjust input[type=text] { width: 240px; }
+
+@media (max-width: 680px) {
+  .wscan-hero, .wscan-section { padding: 16px; border-radius: 14px; }
+  .wscan-detail-grid { grid-template-columns: 1fr; }
+  .wscan-shots { grid-template-columns: repeat(2, 1fr); }
+  .wscan-shot img { height: 150px; }
+  .wscan-add { min-height: 190px; }
+  .wscan-score { padding: 14px; gap: 14px; }
+}

@@ -2,6 +2,50 @@
 
 Guidance for Claude when working in this repo.
 
+## 📸 Mark a worksheet — a pupil photographs the paper, the cloud marks every question (v1.130.0)
+
+`functions/worksheet-scan-core.js` (pure: `SCAN_LIMITS`, `cleanBox`, `splitMarks`, `startPlan`, `nextAfter`,
+`readPrompt`, `cleanRead`, `markPrompt`, `cleanMark`, `mcqResult`, `finishResult`, `adjustResult`, `totalsOf`,
+`publicJob`, …), `functions/worksheet-scan.js` (`createWorksheetScan(deps)` → begin / page / start / get / nudge /
+list / adjust / remove / runStep / onWrite), the exports `worksheetScanBegin|Page|Start|Get|List|Adjust|Delete|Nudge`
+and the Firestore trigger `worksheetScanWorker` in `functions/index.js`; in the browser `worksheet-scan.js` (pure:
+overlays, report model, tables, answer key, CSV, print document), `worksheet-scan.css`, `page-fix.js` (BYTE FOR BYTE
+polymathlc/cer `test/page-fix.js` — flatten + deskew; copy fixes across) and in `index.html` the block
+`📸 WORKSHEET SCAN` (`wscan*`), `#page-wscan`, the 🧾 **Mark a worksheet** nav item, 📸 Mark my paper on a My
+Worksheets card and 📸 Mark my whole paper on the overview page.
+
+Zhi Kai (2026-12-17): pupils photograph a paper worksheet; the system finds each question, marks the working and the
+answer, and gives a report with marks, each question's details and the answer key, with the marks drawn on the photos.
+The /test pipeline in polymathlc/cer was the starting point.
+- **The job is `mathWorksheetScans/{id}`, read and written by the ADMIN SDK only** (the browser goes through the
+  callables), so there is NO rules change — `firestore.rules` is shared with Science. Photos are
+  `math-scans/{uid}/{id}/page-N-*.jpg` with download-token URLs.
+- **Each page is saved the moment it is taken** (`worksheetScanPage`), so a dropped connection loses one photo, never
+  the pile. A retake replaces the file; nothing changes while a run is marking.
+- **The run carries on with the browser closed**: ONE step per write (read a page → mark 4 questions → finish), and
+  every write wakes `worksheetScanWorker` for the next step. A step is CLAIMED by `seq` in a transaction, so two events
+  never run it twice. No Cloud Tasks (the CI account cannot create queues — the rapid-import deploy fails on that).
+- **If the trigger is late or missing, the open page carries the run**: a queued step older than 45 s reads `stale`
+  and the page calls `worksheetScanNudge`, which runs the same claimed step. `get` re-queues only a RUNNING step that
+  died (8 min); it must NOT re-queue a queued one — that reset the clock on every look, hid the staleness from the page
+  and failed the run after three looks (caught by the browser harness).
+- **The reader never sees the answers**; the marker gets the key, the guide and the marks split. An MCQ is marked in
+  CODE against `correctOption`. Marks: MCQ / 1-mark all answer, otherwise 1 answer mark + the rest for working; the
+  marker can never give more than the allocation. A question on two photos is joined (`sightingsOf`).
+- **Answers are revealed only when the run is done** (`reveal`: key, guide, key image, video, apps). Each marked
+  question is recorded as a `mathPerformanceAttempts` row (`via: "worksheet-scan"`) for a pupil, never for staff.
+- **Overlays** (`overlayShapes`): a frame and a score badge per question, a dashed working box with its marks, a tick
+  or cross with the answer marks, drawn on the question's FIRST page (later pages say "(cont.)"). Boxes are
+  [ymin, xmin, ymax, xmax] 0–1000 of the photo AS SAVED (after page-fix), so they line up.
+- **A teacher can change a mark** (`adjust`, admin only); the totals follow and a re-mark keeps it.
+- **Allowance**: pupils 8 runs a Singapore day, staff 120 (`scanDay` / `scanCount` on `serverStats/progress`), charged
+  once per run.
+- A change under `functions/` **needs the functions deploy** the merge triggers.
+- Run `node --test tools/worksheet-scan-tests.mjs`, `node --test tools/page-fix-tests.mjs` and
+  `PLAYWRIGHT_MODULE=… node tools/worksheet-scan-browser.mjs [shots dir]` (the REAL page with Firebase stand-ins and
+  the REAL server factory behind the callables; trigger on, browser closed, no trigger, teacher, phone).
+  CI: `.github/workflows/worksheet-scan.yml`.
+
 ## 🗺️ Syllabus Worksheets — the MOE syllabus in teaching order (v1.126.0)
 
 `syllabus-worksheets.js` (pure ES module: `SW_LEVELS`, `SW_LEVEL_ORDER`, `swTerms`, `swTopicById`, `swValidateTopic`,
