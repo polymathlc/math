@@ -1,0 +1,42 @@
+name: Worksheet scan checks
+on:
+  pull_request:
+    paths: ['worksheet-scan.js', 'worksheet-scan.css', 'page-fix.js', 'index.html', 'functions/worksheet-scan*.js', 'functions/index.js', 'tools/worksheet-scan-*.mjs', 'tools/page-fix-tests.mjs', '.github/workflows/worksheet-scan.yml']
+  push:
+    branches: [main]
+    paths: ['worksheet-scan.js', 'worksheet-scan.css', 'page-fix.js', 'index.html', 'functions/worksheet-scan*.js', 'functions/index.js', 'tools/worksheet-scan-*.mjs', 'tools/page-fix-tests.mjs', '.github/workflows/worksheet-scan.yml']
+permissions:
+  contents: read
+jobs:
+  worksheet-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: |
+          node --check worksheet-scan.js
+          node --check page-fix.js
+          node --check functions/worksheet-scan.js
+          node --check functions/worksheet-scan-core.js
+      - name: Server flow, overlays, report, page wiring
+        run: node --test tools/worksheet-scan-tests.mjs
+      - name: Page straightening (deskew)
+        run: node --test tools/page-fix-tests.mjs
+      - name: Install browser
+        run: |
+          npm install --prefix /tmp/wscan --no-audit --no-fund playwright@1.62.1
+          /tmp/wscan/node_modules/.bin/playwright install --with-deps chromium
+      - name: The real page — photograph, mark, report, teacher, phone
+        env:
+          PLAYWRIGHT_MODULE: /tmp/wscan/node_modules/playwright/index.mjs
+        run: node tools/worksheet-scan-browser.mjs /tmp/wscan-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: worksheet-scan-screens
+          path: /tmp/wscan-shots
+          retention-days: 7

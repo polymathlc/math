@@ -23,6 +23,10 @@
 // =====================================================================
 
 import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
+import { getStorage } from "firebase-admin/storage";
+import { randomUUID } from "node:crypto";
+import { createWorksheetScan, SCANS as WORKSHEET_SCANS } from "./worksheet-scan.js";
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -2633,4 +2637,71 @@ export const grantEmployeeRole = onCall(LIGHT_OPTS, async (request) => {
   claims.employee = true;
   await getAuth().setCustomUserClaims(auth.uid, claims);
   return { granted: true, refreshed: true };
+});
+// =====================================================================
+// 📸 WORKSHEET SCAN — photograph a whole printed worksheet, marked in the
+// cloud (v1.130.0). The logic is in worksheet-scan.js / worksheet-scan-core.js;
+// this is only the wiring: the callables the page uses, and the Firestore
+// trigger that runs ONE step per write of the job document, so the marking
+// carries on with the pupil's browser closed.
+// =====================================================================
+const SCAN_BUCKET = "mathgen--app.firebasestorage.app";
+const scanBucket = () => getStorage().bucket(SCAN_BUCKET);
+// One attempt in the pupil's server-written record (the diagnostic report,
+// the tracker and the review queue read it), like any other marked question.
+async function recordScanAttempt(uid, item, r, job) {
+  const nowIso = new Date().toISOString();
+  const qLike = { id: item.qid, title: item.title, topic: item.topic, topics: item.topic ? [item.topic] : [] };
+  const verdict = r.verdict === "correct" ? "correct" : r.verdict === "partial" ? "partial" : "incorrect";
+  const v = { verdict, marks: r.marks, outOf: r.outOf };
+  const attemptId = `attempt_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  await db.doc(`users/${uid}/mathPerformanceAttempts/${attemptId}`).set({
+    id: attemptId, questionId: item.qid, questionTitle: item.title || "", topic: topicForMemory(qLike), topics: questionTopics(qLike), concept: "",
+    source: "bank", verdict, marks: pointsEarned(v), outOf: pointsPossible(v), credit: attemptCredit(verdict, v),
+    strengths: verdict === "correct" ? [topicForMemory(qLike) + " accuracy"] : [], weaknesses: verdict === "correct" ? [] : (r.mistakes || []).slice(0, 2).map(m => String(m).slice(0, 80)),
+    skillScores: [], learningNote: "", xpAwarded: 0, createdAt: nowIso, markedBy: "server",
+    via: "worksheet-scan", practiceMode: false, scanId: job.id, worksheetId: job.wsId,
+    answerMarks: r.answerMarks, answerOutOf: r.answerOutOf, workingMarks: r.workingMarks, workingOutOf: r.workingOutOf
+  });
+  const progRef = db.doc(`users/${uid}/mathQuestionProgress/${progressDocId(qLike)}`);
+  await db.runTransaction(async tx => {
+    const snap = await tx.get(progRef);
+    const ex = snap.exists ? snap.data() : { questionId: item.qid, attempts: 0, wrongCount: 0, correctStreak: 0 };
+    const progress = Object.assign({}, ex, {
+      questionId: item.qid, title: item.title || "", topic: topicForMemory(qLike), topics: questionTopics(qLike),
+      attempts: (ex.attempts || 0) + 1, pointsEarned: (ex.pointsEarned || 0) + pointsEarned(v), pointsPossible: (ex.pointsPossible || 0) + pointsPossible(v),
+      lastAttemptAt: nowIso, lastVerdict: verdict, lastMarks: pointsEarned(v), lastOutOf: pointsPossible(v),
+      correctStreak: verdict === "correct" ? (ex.correctStreak || 0) + 1 : 0,
+      wrongCount: verdict === "correct" ? (ex.wrongCount || 0) : (ex.wrongCount || 0) + 1
+    });
+    if (verdict !== "correct") progress.lastWrongAt = nowIso;
+    progress.nextReviewAt = new Date(Date.now() + nextReviewDelayMs(verdict, ex)).toISOString();
+    tx.set(progRef, progress, { merge: true });
+  });
+}
+const worksheetScan = createWorksheetScan({
+  db, bucket: scanBucket, HttpsError,
+  askAi: (prompt, media, opts) => askGemini(GEMINI_API_KEY.value(), prompt, media, opts),
+  parseJson: parseAIJson, getAdminUid, isTeacherUid, isAdminAuth, isStaffAuth,
+  questionText, mergeBlockAnswers, answerKeyMedia, publicAnswerKeyImageUrl, cleanVideoOverlays, cleanExplanationApps,
+  recordAttempt: recordScanAttempt, randomToken: () => randomUUID(),
+  log: (...a) => console.warn(...a)
+});
+const SCAN_CALL = { secrets: [GEMINI_API_KEY, OPENAI_API_KEY, MOONSHOT_API_KEY], timeoutSeconds: 120, memory: "512MiB", maxInstances: 10, enforceAppCheck: ENFORCE_APP_CHECK };
+export const worksheetScanBegin = onCall(SCAN_CALL, request => worksheetScan.begin(request));
+export const worksheetScanPage = onCall(SCAN_CALL, request => worksheetScan.page(request));
+export const worksheetScanStart = onCall(SCAN_CALL, request => worksheetScan.start(request));
+export const worksheetScanGet = onCall(SCAN_CALL, request => worksheetScan.get(request));
+export const worksheetScanList = onCall(SCAN_CALL, request => worksheetScan.list(request));
+export const worksheetScanAdjust = onCall(SCAN_CALL, request => worksheetScan.adjust(request));
+export const worksheetScanDelete = onCall(SCAN_CALL, request => worksheetScan.remove(request));
+// The page is open and a step has not moved for a while: run it right here.
+export const worksheetScanNudge = onCall(Object.assign({}, SCAN_CALL, { timeoutSeconds: 540, memory: "1GiB" }), request => worksheetScan.nudge(request));
+// ☁️ One step per write. retry is off: a step that dies is picked up again by
+// the next look at the job (worksheetScanGet / Nudge wake a stale step).
+export const worksheetScanWorker = onDocumentWritten({ document: WORKSHEET_SCANS + "/{id}", region: "us-central1", timeoutSeconds: 540, memory: "1GiB",
+  maxInstances: 10, retry: false, secrets: [GEMINI_API_KEY, OPENAI_API_KEY, MOONSHOT_API_KEY] }, async event => {
+  const after = event.data && event.data.after && event.data.after.exists ? event.data.after.data() : null;
+  if (!after || after.state !== "queued") return;
+  await worksheetScan.onWrite(after);
 });

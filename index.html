@@ -5217,6 +5217,7 @@ body.role-employee #emailBellBtn { display: none !important; }
 <link rel="stylesheet" href="psle-math.css?v=4">
 <link rel="stylesheet" href="question-checker.css?v=1">
 <link rel="stylesheet" href="syllabus-worksheets.css?v=1">
+<link rel="stylesheet" href="worksheet-scan.css?v=1">
 <link rel="stylesheet" href="./tcg-combat.css?v=1">
 <!-- 🎨 The Big M worksheet cover (window.WorksheetCover): the printed cover and
      its editor. A classic script, so it is defined before the module below runs
@@ -5228,7 +5229,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.129.0"></script>
+<script src="explanation-apps.js?v=1.130.0"></script>
 </head>
 <body>
 
@@ -5276,6 +5277,7 @@ body.role-employee #emailBellBtn { display: none !important; }
     <nav class="sidebar-nav">
       <div class="nav-item active" data-page="practice"><span class="ico">✍️</span> Practice</div>
       <div class="nav-item" id="navAiMark"><span class="ico">📸</span> AI Marking</div>
+      <div class="nav-item" data-page="wscan" id="navWscan" title="Photograph a whole printed worksheet, page by page: every question is found and marked (working and answer), with a report, the answer key and the marks drawn on your photos"><span class="ico">🧾</span> Mark a worksheet</div>
       <div class="nav-item" data-page="syllabus" title="The MOE Primary Mathematics syllabus — every learning objective, and the questions filed under each one"><span class="ico">📐</span> Syllabus</div>
       <div class="nav-item" data-page="psle" title="Every past PSLE Mathematics paper — by year or by topic. Practise it, sit it against the clock, or print it in the exam layout"><span class="ico">🎓</span> PSLE Papers</div>
       <a class="nav-item nav-link" id="navTermStarter" href="term-starter.html" target="_blank" rel="noopener" title="Term 1 Starter Pack — five problem sums per level (P1 to P6) from the Term 1 syllabus, each with a step-by-step heuristic app, plus drills and printable worksheets"><span class="ico">🚀</span> Term 1 Starter</a>
@@ -6209,6 +6211,14 @@ arcadeSyncOpen();
          with its video and answer key. This is what the single sheet QR
          opens, so a class stops scanning a code per question. Rendered
          entirely from JS — see renderWorksheetOverview. -->
+    <!-- ================= 📸 MARK A WORKSHEET =================
+         Photograph a printed worksheet page by page; the cloud marks it and
+         the report draws the marks on the photos. Rendered from JS — see
+         📸 WORKSHEET SCAN (wscanRender) and worksheet-scan.js. -->
+    <div class="page" id="page-wscan">
+      <div class="wscan-wrap" id="wscanBody"></div>
+    </div>
+
     <div class="page" id="page-worksheetview">
       <div class="wv-wrap" id="wvWrap"></div>
     </div>
@@ -7306,6 +7316,12 @@ import { SYLLABUS_HIDDEN_TOPICS, SYLLABUS_SHOW_FIELD, syllabusHideReason, syllab
 // 🧪 The question checker's engine — rules, the arithmetic re-work, the verdict. See 🧪 QUESTION CHECKER.
 import { qckRules, qckVerdict, qckReason, qckCounts, qckTally, qckFilterMatch, qckSortRows, qckCsv, qckStoreClean, qckStoreEntry,
   qckConsensus, QCK_FILTERS, QCK_SORTS, QCK_PARTS, QCK_STORE_KEY } from "./question-checker.js?v=1";
+// 📸 Marking a photographed worksheet — overlays, report, list. See 📸 WORKSHEET SCAN.
+import { printedItems as wscanPrinted, fitSize as wscanFitSize, sheetFromQr as wscanSheetFromQr, overlayShapes as wscanOverlayShapes,
+  drawShapes as wscanDrawShapes, reportModel as wscanReportModel, resultsMap as wscanResultsMap, focusList as wscanFocusList,
+  summaryHtml as wscanSummaryHtml, marksTableHtml as wscanMarksTableHtml, questionDetailHtml as wscanQuestionDetailHtml,
+  answerKeyHtml as wscanAnswerKeyHtml, progressHtml as wscanProgressHtml, listHtml as wscanListHtml, marksCsv as wscanMarksCsv,
+  printDocHtml as wscanPrintDocHtml, pageFigureHtml as wscanPageFigureHtml, fmtMarks as wscanFmt } from "./worksheet-scan.js?v=1";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   updateProfile, GoogleAuthProvider, signInWithPopup, signOut, signInAnonymously, browserPopupRedirectResolver }
@@ -12874,7 +12890,7 @@ function navigateTo(page) {
   // everything else is CSS, which is what makes the swap instant and
   // impossible to leave half-applied.
   document.body.classList.toggle("nova-protocol", page === "tcg");
-  const titles = { practice: "Practice", create: currentEditingId ? "Edit Question" : "Create Question", bank: "Question Bank", bin: "Bin", vetting: "Vetting", graph: "Dependency Board", qchart: "Dependency Chart", worksheet: "Create Worksheet", myworksheets: "My Worksheets", worksheetview: "Worksheet Overview", students: "Student Results", diagnostic: "Diagnostic Test", answerkeys: "Answer Key Scanner", qcheck: "Question Checker", sylws: "Syllabus Worksheets", custompaper: "Custom Paper", worksession: "Work Sessions", character: "Character", leaderboard: "Leaderboard", adventure: "Dungeon", tcg: "Aetherfall", syllabus: "Syllabus", psle: "PSLE Papers" };
+  const titles = { practice: "Practice", create: currentEditingId ? "Edit Question" : "Create Question", bank: "Question Bank", bin: "Bin", vetting: "Vetting", graph: "Dependency Board", qchart: "Dependency Chart", worksheet: "Create Worksheet", myworksheets: "My Worksheets", worksheetview: "Worksheet Overview", wscan: "Mark a Worksheet", students: "Student Results", diagnostic: "Diagnostic Test", answerkeys: "Answer Key Scanner", qcheck: "Question Checker", sylws: "Syllabus Worksheets", custompaper: "Custom Paper", worksession: "Work Sessions", character: "Character", leaderboard: "Leaderboard", adventure: "Dungeon", tcg: "Aetherfall", syllabus: "Syllabus", psle: "PSLE Papers" };
   $("topbarTitle").textContent = titles[page] || "";
   $("sidebar").classList.remove("open");
   if (page === "character") rpgRenderCharacterPage();
@@ -12896,6 +12912,8 @@ function navigateTo(page) {
   if (page === "worksheet") { wsPopulateFilters(); renderWsQuestions(); }
   if (page === "myworksheets") renderSavedWorksheets();
   if (page === "worksheetview") renderWorksheetOverview();
+  if (page === "wscan") wscanOnNavigate();   // 📸 mark a photographed worksheet
+  else if (typeof wscanStopWatch === "function") wscanStopWatch();
   // Leaving the sheet takes its address out of the bar with it — a stale `?ws=`
   // would reopen a worksheet nobody asked for on the next refresh.
   if (page !== "worksheetview" && location.search.includes("ws=")) {
@@ -24140,7 +24158,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.129.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.130.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -24221,8 +24239,8 @@ window.termStarterToVetting = termStarterToVetting;
 //   • 📥 Built-in sums go to the bank only through 📋 Vetting (saveVettingDoc),
 //     skipping any id already in the bank or in vetting — never overwritten.
 // =====================================================================
-const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.129.0";
-const SW_TOPIC_VERSION = "1.129.0";
+const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.130.0";
+const SW_TOPIC_VERSION = "1.130.0";
 var _sw = {
   eng: null, loading: null, error: "",
   level: "P5", topicId: "",
@@ -33815,6 +33833,7 @@ function renderSavedWorksheets() {
         <button class="btn btn-green btn-sm" data-ws-overview="${escapeHtml(ws.id)}" title="One shareable page with every question on this sheet, its answer key and its video solution — plus a player that works through all the videos in order. Copy the link from that page to give it to students.">🎬 Solutions &amp; videos</button>
         <button class="btn btn-ghost btn-sm" data-ws-preview="${escapeHtml(ws.id)}">👁️ Preview</button>
         ${_isEmployee() ? "" : `<button class="btn btn-blue btn-sm" data-ws-practise="${escapeHtml(ws.id)}">✍️ Practise</button>`}
+        ${_isEmployee() ? "" : `<button class="btn btn-green btn-sm" data-ws-scan="${escapeHtml(ws.id)}" title="Done this sheet on paper? Photograph each page and the whole sheet is marked — working and answers — with a report and the answer key">📸 Mark my paper</button>`}
         ${canManageQuestions() ? `<button class="btn btn-outline btn-sm" data-ws-akc="${escapeHtml(ws.id)}" title="ChatGPT and Gemini each solve every question on this sheet from scratch, at the same time, and the report compares their answers with your answer key, working and marking guide.">🔍 Check answer keys</button>` : ""}
         ${wsMine(ws) ? `<button class="btn btn-ghost btn-sm" data-ws-cover="${escapeHtml(ws.id)}" title="Edit this worksheet's printed cover: the title, the level pill, the line under the title, the footer, the score box and the artwork">🎨 Cover</button>
         <button class="btn btn-ghost btn-sm" data-ws-edit="${escapeHtml(ws.id)}" title="Change which questions are on this sheet">✎ Questions</button>
@@ -33827,6 +33846,7 @@ function renderSavedWorksheets() {
   grid.querySelectorAll("[data-ws-preview]").forEach(b => b.addEventListener("click", () => openSavedWorksheet(b.dataset.wsPreview, false)));
   grid.querySelectorAll("[data-ws-akc]").forEach(b => b.addEventListener("click", () => akcCheckWorksheet(b.dataset.wsAkc)));
   grid.querySelectorAll("[data-ws-practise]").forEach(b => b.addEventListener("click", () => practiseWorksheet(b.dataset.wsPractise)));
+  grid.querySelectorAll("[data-ws-scan]").forEach(b => b.addEventListener("click", () => wscanStartFromSheet(wsFind(b.dataset.wsScan))));
   grid.querySelectorAll("[data-ws-cover]").forEach(b => b.addEventListener("click", () => wsEditCover("saved", b.dataset.wsCover)));
   grid.querySelectorAll("[data-ws-edit]").forEach(b => b.addEventListener("click", () => wseOpen(b.dataset.wsEdit)));
   grid.querySelectorAll("[data-ws-del]").forEach(b => b.addEventListener("click", () => deleteSavedWorksheet(b.dataset.wsDel)));
@@ -34111,6 +34131,7 @@ function renderWorksheetOverview() {
       <div class="wv-head-actions">
         <button class="btn btn-primary btn-sm" type="button" id="wvRevealAllBtn">🎬 Show every solution</button>
         <button class="btn btn-blue btn-sm" type="button" id="wvPractiseBtn">✍️ Practise this sheet</button>
+        ${_isEmployee() ? "" : `<button class="btn btn-green btn-sm" type="button" id="wvScanBtn" title="Done this sheet on paper? Photograph each page and the whole sheet is marked">📸 Mark my whole paper</button>`}
         <button class="btn btn-ghost btn-sm" type="button" id="wvPrintBtn">🖨️ Print / PDF</button>
         <button class="btn btn-ghost btn-sm" type="button" id="wvBackBtn">← My Worksheets</button>
       </div>
@@ -34150,6 +34171,7 @@ function renderWorksheetOverview() {
   voBindIn(wrap);   // start every solution video's amendment layer
   wvReelWire(questions);
   $("wvPractiseBtn").addEventListener("click", () => practiseWorksheet(ws.id));
+  if ($("wvScanBtn")) $("wvScanBtn").addEventListener("click", () => wscanStartFromSheet(ws));
   $("wvPrintBtn").addEventListener("click", () => openSavedWorksheet(ws.id, true));
   $("wvBackBtn").addEventListener("click", () => navigateTo("myworksheets"));
   wrap.querySelectorAll("[data-wv-reveal]").forEach(b => b.addEventListener("click", () => {
@@ -36694,6 +36716,607 @@ document.addEventListener("paste", e => {
   const items = (e.clipboardData || {}).items || [];
   for (const it of items) { if (it.type && it.type.startsWith("image/")) { e.preventDefault(); aiMarkAcceptFile(it.getAsFile()); return; } }
 });
+
+// =====================================================================
+// 📸 WORKSHEET SCAN — photograph a whole printed worksheet, page by page,
+// and get it marked in the cloud (v1.130.0). Search `📸 WORKSHEET SCAN`.
+//
+// Zhi Kai (2026-12-17): pupils photograph a paper worksheet, the system
+// recognises each question, marks the working and the answer, and produces a
+// report with the marks, each question's details and the answer key; the
+// photos get overlays showing the marks given for working and for answer.
+//
+// 📸 AI Marking (above) marks ONE question from one photo. This marks the
+// whole sheet: the pupil picks the worksheet (or photographs the sheet QR),
+// photographs each page — every page is straightened (page-fix.js, the /test
+// straightener, byte for byte) and SAVED before the next is taken — then
+// presses ✨ Mark it. The cloud reads each page, finds every printed question,
+// marks the working and the answer against the private key and writes the
+// report; the browser only watches, and may be closed (worksheetScanWorker in
+// functions/index.js runs one step per write of the job).
+// The drawing (overlays, report, list) is worksheet-scan.js; the callables
+// are functions/worksheet-scan.js. Nothing here reads Firestore directly.
+// =====================================================================
+const wscanCall = {
+  begin: httpsCallable(cloudFunctions, "worksheetScanBegin", { timeout: 60000 }),
+  page: httpsCallable(cloudFunctions, "worksheetScanPage", { timeout: 120000 }),
+  start: httpsCallable(cloudFunctions, "worksheetScanStart", { timeout: 60000 }),
+  get: httpsCallable(cloudFunctions, "worksheetScanGet", { timeout: 60000 }),
+  list: httpsCallable(cloudFunctions, "worksheetScanList", { timeout: 60000 }),
+  adjust: httpsCallable(cloudFunctions, "worksheetScanAdjust", { timeout: 60000 }),
+  remove: httpsCallable(cloudFunctions, "worksheetScanDelete", { timeout: 60000 }),
+  nudge: httpsCallable(cloudFunctions, "worksheetScanNudge", { timeout: 540000 })
+};
+const WSCAN_MAX_SIDE = 2000;
+const WSCAN_POLL_MS = 4000;
+var _wscan = { view: "home", tab: "mine", list: null, listErr: "", job: null, shots: [], pendingFiles: [], busy: false, timer: null, nudging: false, lastProgressAt: 0, lastSaid: "", search: "", openQ: "", adjusting: "", hideOverlay: {} };
+
+// The questions a saved worksheet PRINTED, with their numbers. A teacher's
+// own browser prints exactly `wsSavedQuestions`; a pupil's may hold fewer
+// (a question not open to them yet is still on the teacher's paper), so a
+// pupil numbers the sheet's ids that are in the bank OR locked for now.
+function wscanItemsFor(ws) {
+  const start = wsStartOf(ws);
+  if (canManageQuestions()) return wscanPrinted(wsSavedQuestions(ws), start);
+  const locked = new Set(wsLockedIds(ws));
+  const ids = (ws.questionIds || []).filter(id => wsQuestionById(id) || locked.has(id));
+  return wscanPrinted(ids.map(id => ({ id })), start);
+}
+
+function wscanOnNavigate() {
+  if (!currentUser) return;
+  if (_wscan.view === "home") wscanLoadList();
+  wscanRender();
+}
+function wscanGo(view) {
+  _wscan.view = view;
+  if (view !== "run") wscanStopWatch();
+  if (view === "home") wscanLoadList();
+  wscanRender();
+  const body = $("wscanBody"); if (body) body.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+async function wscanLoadList() {
+  _wscan.list = _wscan.list || null;
+  _wscan.listErr = "";
+  try {
+    const res = await wscanCall.list({ all: _wscan.tab === "all" && canManageQuestions() });
+    _wscan.list = (res.data && res.data.scans) || [];
+  } catch (e) {
+    console.warn("worksheet scan list", e);
+    _wscan.list = [];
+    _wscan.listErr = wscanErrorText(e);
+  }
+  if (_wscan.view === "home") wscanRender();
+}
+function wscanErrorText(e) {
+  const code = String((e && e.code) || "");
+  if (/not-found/.test(code) && /worksheetScan/.test(String(e && e.message))) return "The worksheet marker is not switched on yet (the cloud part is still deploying). Try again in a few minutes.";
+  return serverErrorMessage(e);
+}
+
+function wscanRender() {
+  const el = $("wscanBody");
+  if (!el) return;
+  const v = _wscan.view;
+  if (v === "pick") el.innerHTML = wscanPickHtml();
+  else if (v === "shoot") el.innerHTML = wscanShootHtml();
+  else if (v === "run") el.innerHTML = wscanRunHtml();
+  else if (v === "report") el.innerHTML = wscanReportHtml();
+  else el.innerHTML = wscanHomeHtml();
+  if (v === "report") { try { voBindIn(el); } catch (_) {} }
+}
+
+// ── Home: what this is, and every worksheet marked so far ──
+function wscanHomeHtml() {
+  const teacher = canManageQuestions();
+  const list = _wscan.list;
+  return `<div class="wscan-hero">
+      <h3>📸 Mark a worksheet from photos</h3>
+      <p>Done a printed worksheet on paper? Photograph each page. Every question is found and marked — the <b>working</b> and the <b>answer</b> separately — and you get a report with your marks, each question's feedback, the worked solutions and the answer key, with the marks drawn on your photos.</p>
+      <div class="wscan-hero-actions">
+        <button class="btn btn-primary" type="button" data-wscan-act="pick">📸 Mark a worksheet</button>
+        ${typeof window.BarcodeDetector === "function" ? `<button class="btn btn-ghost" type="button" data-wscan-act="qr" title="Photograph page 1 with the worksheet's QR code showing — the worksheet is found from the code">🔳 Start from the sheet's QR</button>` : ""}
+      </div>
+    </div>
+    <div class="wscan-section">
+      <h4>🗂️ ${teacher && _wscan.tab === "all" ? "Every pupil's marked worksheets" : "Your marked worksheets"}</h4>
+      ${teacher ? `<div class="wscan-tabs"><button class="btn btn-ghost btn-sm ${_wscan.tab === "mine" ? "on" : ""}" type="button" data-wscan-tab="mine">Mine</button><button class="btn btn-ghost btn-sm ${_wscan.tab === "all" ? "on" : ""}" type="button" data-wscan-tab="all">Every pupil</button></div>` : ""}
+      ${_wscan.listErr ? `<div class="empty-note">${escapeHtml(_wscan.listErr)}</div>` : list === null ? `<div class="empty-note"><span class="spinner"></span> Loading…</div>` : wscanListHtml(list, { teacher: teacher && _wscan.tab === "all" })}
+    </div>`;
+}
+
+// ── Pick: which worksheet is on the paper ──
+function wscanPickHtml() {
+  const term = String(_wscan.search || "").trim().toLowerCase();
+  const sheets = (savedWorksheets || []).filter(ws => ws && (ws.questionIds || []).length)
+    .filter(ws => !term || String(ws.title || "").toLowerCase().includes(term))
+    .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return `<div class="wscan-section">
+      <h4>1️⃣ Which worksheet did you do?</h4>
+      <p class="wscan-lead">Pick the worksheet you are holding. Its questions are matched to the numbers printed on your paper.</p>
+      <input class="wscan-search" id="wscanSearch" type="search" placeholder="Search your worksheets…" value="${escapeHtml(_wscan.search || "")}">
+      <div class="wscan-pick-list">${sheets.length ? sheets.map(ws => {
+        const n = wscanItemsFor(ws).length;
+        return `<button class="wscan-pick" type="button" data-wscan-sheet="${escapeHtml(ws.id)}"><span><b>${escapeHtml(ws.title || "Untitled worksheet")}</b><br><small>${n} question${n === 1 ? "" : "s"}${ws.ownerName && !wsMine(ws) ? " · set by " + escapeHtml(ws.ownerName) : ""}${ws.createdAt ? " · " + escapeHtml(new Date(ws.createdAt).toLocaleDateString()) : ""}</small></span><span>›</span></button>`;
+      }).join("") : `<div class="empty-note">No worksheets here yet. ${canManageQuestions() ? "Save one on <b>Create Worksheet</b> first." : "Ask your teacher to set the worksheet, or scan its QR code."}</div>`}</div>
+      <div class="wscan-actions" style="margin-top:14px;"><button class="btn btn-ghost btn-sm" type="button" data-wscan-act="home">← Back</button>
+      ${_wscan.pendingFiles.length ? `<span class="wscan-tip" style="margin:0;">📸 ${_wscan.pendingFiles.length} photo${_wscan.pendingFiles.length === 1 ? "" : "s"} waiting — they are saved as soon as you pick the worksheet.</span>` : ""}</div>
+    </div>`;
+}
+
+// ── Shoot: page by page, each saved before the next ──
+function wscanShootHtml() {
+  const job = _wscan.job;
+  const shots = _wscan.shots;
+  const saving = shots.some(s => s.state === "saving" || s.state === "preparing");
+  const saved = shots.filter(s => s.state === "saved").length;
+  const max = 12;
+  const sheet = job ? job.sheet || [] : [];
+  return `<div class="wscan-section">
+      <div class="wscan-sheet-line"><div><div class="wscan-lbl">Worksheet</div><b>${escapeHtml(job ? job.title : "Finding the worksheet…")}</b>${sheet.length ? `<div class="wscan-sub" style="color:var(--text-muted);font-size:.86rem;">Questions ${sheet[0].no}–${sheet[sheet.length - 1].no} · ${sheet.length} to mark</div>` : ""}</div>
+        <button class="btn btn-ghost btn-sm" type="button" data-wscan-act="home">← Back</button></div>
+      <h4>2️⃣ Photograph each page</h4>
+      <p class="wscan-lead">Lay the page flat in good light and fill the photo with it. Each photo is straightened and <b>saved before you take the next</b> — if the connection drops, the pages already saved stay saved. A PDF of the scanned pages works too.</p>
+      <div class="wscan-shots">
+        ${shots.map((s, i) => `<div class="wscan-shot">
+          <img src="${s.thumb || ""}" alt="Page ${s.n}">
+          <div class="wscan-shot-cap"><span>Page ${s.n}</span>
+            <span class="wscan-shot-state ${s.state === "saved" ? "ok" : s.state === "failed" ? "bad" : "busy"}">${s.state === "saved" ? "✓ Saved" : s.state === "failed" ? `⚠️ Not saved <button class="btn btn-ghost btn-sm" type="button" data-wscan-retry="${i}">↻</button>` : s.state === "preparing" ? "Straightening…" : `<span class="spinner"></span> Saving…`}</span>
+            ${s.state === "saved" || s.state === "failed" ? `<button class="wscan-shot-x" type="button" title="Remove this photo" data-wscan-drop="${i}">✕</button>` : ""}</div>
+        </div>`).join("")}
+        ${shots.length < max ? `<button class="wscan-add" type="button" data-wscan-act="camera"><big>📷</big><b>${shots.length ? "Next page" : "Photograph page 1"}</b><small>or <u data-wscan-act="files">choose photos / a PDF</u></small></button>` : ""}
+      </div>
+      <div class="wscan-actions">
+        <button class="btn btn-primary" type="button" data-wscan-act="mark" ${!saved || saving || !job ? "disabled" : ""}>✨ Mark it${saved ? ` (${saved} page${saved === 1 ? "" : "s"})` : ""}</button>
+        ${saving ? `<span class="wscan-tip" style="margin:0;"><span class="spinner"></span> Saving your photos…</span>` : ""}
+      </div>
+      <p class="wscan-tip">Tip: one page per photo, the whole page in the frame, nothing covering the answers. Photos are kept with your report so your teacher can see them.</p>
+    </div>`;
+}
+
+// ── Run: the cloud is marking ──
+function wscanRunHtml() {
+  const job = _wscan.job;
+  if (!job) return `<div class="empty-note">Loading…</div>`;
+  return `<div class="wscan-section">
+      <div class="wscan-sheet-line"><div><div class="wscan-lbl">Marking</div><b>${escapeHtml(job.title)}</b></div><button class="btn btn-ghost btn-sm" type="button" data-wscan-act="home">← All marked worksheets</button></div>
+      ${wscanProgressHtml(job)}
+      <div class="wscan-actions">
+        ${job.state === "failed" ? `<button class="btn btn-primary" type="button" data-wscan-act="retry">↻ Try again</button><button class="btn btn-ghost" type="button" data-wscan-act="addpages">📸 Retake or add photos</button>` : ""}
+      </div>
+      ${(job.pages || []).length ? `<div class="wscan-shots" style="margin-top:16px;">${job.pages.map(p => `<div class="wscan-shot"><img src="${escapeHtml(p.url)}" alt="Page ${p.n}" loading="lazy"><div class="wscan-shot-cap"><span>Page ${p.n}</span><span class="wscan-shot-state ${p.failed ? "bad" : p.read ? "ok" : "busy"}">${p.failed ? "⚠️ Unreadable" : p.read ? `✓ ${(p.marks || []).length} found` : "Waiting"}</span></div></div>`).join("")}</div>` : ""}
+    </div>`;
+}
+
+// ── Report ──
+function wscanReportHtml() {
+  const job = _wscan.job;
+  if (!job) return `<div class="empty-note">Loading…</div>`;
+  if (job.state !== "done") return wscanRunHtml();
+  const teacher = canManageQuestions();
+  const model = wscanReportModel(job);
+  const results = wscanResultsMap(job);
+  const focus = wscanFocusList(model);
+  const mine = currentUser && job.ownerUid === currentUser.uid;
+  const extras = x => {
+    const a = x.answer || {};
+    let h = "";
+    if (a.answerKeyImageUrl) h += aiMarkAnswerKeyImageHtml(a.answerKeyImageUrl);
+    if (a.videoExplanationUrl) h += aiMarkVideoHtml(a.videoExplanationUrl, a.videoOverlays);
+    if ((a.explanationApps || []).length) h += xaFeedbackBlockHtml(a.explanationApps);
+    if (teacher && _wscan.adjusting === x.qid && x.r) h += `<div class="wscan-adjust" data-wscan-adjust-form="${escapeHtml(x.qid)}">
+      ${x.r.workingOutOf > 0 ? `<label>✍️ Working (out of ${x.r.workingOutOf})<input type="number" step="0.5" min="0" max="${x.r.workingOutOf}" value="${x.r.workingMarks}" data-wscan-in="working"></label>` : ""}
+      <label>🎯 Answer (out of ${x.r.answerOutOf})<input type="number" step="0.5" min="0" max="${x.r.answerOutOf}" value="${x.r.answerMarks}" data-wscan-in="answer"></label>
+      <label>Note for the pupil<input type="text" maxlength="300" placeholder="Why the mark changed" value="${escapeHtml(x.r.adjustNote || "")}" data-wscan-in="note"></label>
+      <button class="btn btn-primary btn-sm" type="button" data-wscan-save-adjust="${escapeHtml(x.qid)}">💾 Save mark</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-wscan-cancel-adjust="1">Cancel</button></div>`;
+    return h;
+  };
+  const when = job.doneMs ? new Date(job.doneMs).toLocaleString() : "";
+  return `<div class="wscan-section">
+      <div class="wscan-report-head">
+        <div><h3>📸 ${escapeHtml(job.title)}</h3><div class="wscan-sub">${job.ownerName && !mine ? "👤 " + escapeHtml(job.ownerName) + " · " : ""}${when ? "Marked " + escapeHtml(when) : ""} · ${(job.pages || []).length} photo${(job.pages || []).length === 1 ? "" : "s"}</div></div>
+        <div class="wscan-actions">
+          <button class="btn btn-primary btn-sm" type="button" data-wscan-act="print">🖨️ Print report</button>
+          ${teacher ? `<button class="btn btn-ghost btn-sm" type="button" data-wscan-act="csv">⬇ Marks (CSV)</button>` : ""}
+          ${mine || teacher ? `<button class="btn btn-ghost btn-sm" type="button" data-wscan-act="addpages" title="Retake a page or add one you missed, then mark again">📸 Add or retake photos</button>` : ""}
+          ${teacher ? `<button class="btn btn-ghost btn-sm" type="button" data-wscan-act="remark" title="Read every photo again and mark from scratch (your own changed marks are kept)">↻ Mark again</button>` : ""}
+          ${mine || teacher ? `<button class="btn btn-danger btn-sm" type="button" data-wscan-act="delete">🗑 Delete</button>` : ""}
+          <button class="btn btn-ghost btn-sm" type="button" data-wscan-act="home">← All</button>
+        </div>
+      </div>
+      ${wscanSummaryHtml(model)}
+      ${focus.length ? `<div class="wscan-block" style="margin:0 0 16px;"><div class="wscan-lbl">🎯 Look at these first</div><div class="wscan-chips">${focus.map(x => `<a class="wscan-chip ${x.r.marks > 0 ? "part" : "bad"}" href="#wscanq-${escapeHtml(x.qid)}" data-wscan-jump="${escapeHtml(x.qid)}">Q${x.no} · ${wscanFmt(x.r.marks)}/${wscanFmt(x.r.outOf)}</a>`).join("")}</div></div>` : ""}
+      <h4>📊 Marks</h4>
+      ${wscanMarksTableHtml(model, { teacher })}
+    </div>
+    <div class="wscan-section">
+      <h4>📸 Your photos, marked</h4>
+      <div class="wscan-legend"><span><i style="border-color:#15803d"></i>full marks</span><span><i style="border-color:#b45309"></i>part marks</span><span><i style="border-color:#b91c1c"></i>no marks</span><span><i class="dash" style="border-color:#6b7280"></i>working (its marks underneath)</span><span>✓ / ✗ the answer (its marks underneath)</span></div>
+      <div class="wscan-pages">${(job.pages || []).map(p => `<div class="wscan-page${_wscan.hideOverlay[p.n] ? " no-overlay" : ""}" data-wscan-page="${p.n}">
+        ${wscanPageFigureHtml(p, results, { pages: job.pages, alt: "Page " + p.n + ", marked" })}
+        <div class="wscan-page-bar"><span>Photo ${p.n}${p.failed ? " · ⚠️ could not be read" : ` · ${(p.marks || []).length} question${(p.marks || []).length === 1 ? "" : "s"} found`}</span>
+          <span class="wscan-actions"><button class="btn btn-ghost btn-sm" type="button" data-wscan-toggle="${p.n}">${_wscan.hideOverlay[p.n] ? "👁 Show marks" : "🙈 Hide marks"}</button><button class="btn btn-ghost btn-sm" type="button" data-wscan-save="${p.n}">⬇ Save marked photo</button></span></div>
+      </div>`).join("")}</div>
+    </div>
+    <div class="wscan-section">
+      <h4>🔍 Each question</h4>
+      <div class="wscan-details">${model.rows.map(x => wscanQuestionDetailHtml(x, { extrasHtml: extras(x) }).replace('<div class="wscan-detail-head"', teacher ? `<div class="wscan-detail-tools"><button class="btn btn-ghost btn-sm" type="button" data-wscan-adjust="${escapeHtml(x.qid)}" style="float:right;">✎ Change mark</button></div><div class="wscan-detail-head"` : '<div class="wscan-detail-head"')).join("")}</div>
+    </div>
+    <div class="wscan-section">
+      <h4>🔑 Answer key</h4>
+      ${wscanAnswerKeyHtml(model)}
+    </div>`;
+}
+
+// ── Taking the photos ──
+function wscanPageFix() {
+  if (window.PolymathPageFix) return Promise.resolve(window.PolymathPageFix);
+  if (!window.__wscanPageFixP) {
+    window.__wscanPageFixP = new Promise(resolve => {
+      const s = document.createElement("script");
+      s.src = "page-fix.js?v=1.10.0";
+      s.onload = () => resolve(window.PolymathPageFix || null);
+      s.onerror = () => { window.__wscanPageFixP = null; resolve(null); };
+      document.head.appendChild(s);
+    });
+  }
+  return window.__wscanPageFixP;
+}
+function wscanLoadImage(src) {
+  return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error("That picture could not be opened.")); img.src = src; });
+}
+// One picture (a file or a drawn PDF page) → a straightened JPEG, ≤2000 px.
+async function wscanPrepareCanvas(source) {
+  const fit = wscanFitSize(source.width, source.height, WSCAN_MAX_SIDE);
+  let canvas = document.createElement("canvas");
+  canvas.width = fit.w; canvas.height = fit.h;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, fit.w, fit.h);
+  ctx.drawImage(source, 0, 0, fit.w, fit.h);
+  let fixed = "";
+  const F = await wscanPageFix();
+  if (F && !window.__wscanPageFixOff) {
+    try {
+      const r = F.fixCanvas(canvas, { maxSide: WSCAN_MAX_SIDE });
+      canvas = r.canvas;
+      fixed = [r.flattened ? "flattened" : "", r.turned ? "turned " + Math.round(r.turned * 10) / 10 + "°" : ""].filter(Boolean).join(", ");
+    } catch (e) { console.warn("page fix", e); }
+  }
+  const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+  const thumb = (() => {
+    const t = document.createElement("canvas"), k = Math.min(1, 360 / Math.max(canvas.width, canvas.height));
+    t.width = Math.round(canvas.width * k); t.height = Math.round(canvas.height * k);
+    t.getContext("2d").drawImage(canvas, 0, 0, t.width, t.height);
+    return t.toDataURL("image/jpeg", 0.7);
+  })();
+  return { dataUrl, thumb, w: canvas.width, h: canvas.height, fixed, canvas };
+}
+// A file → one or more prepared pages (a PDF gives one per page).
+async function wscanFileToPages(file, onPage) {
+  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name || "");
+  if (isPdf) {
+    const lib = await _loadPdfJs();
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    for (let p = 1; p <= Math.min(pdf.numPages, 12); p++) {
+      const page = await pdf.getPage(p);
+      const r = await _pdfRenderPage(page, WSCAN_MAX_SIDE);
+      const img = await wscanLoadImage("data:image/jpeg;base64," + r.data);
+      await onPage(await wscanPrepareCanvas(img));
+    }
+    return;
+  }
+  if (!String(file.type || "").startsWith("image/") && !/\.(jpe?g|png|heic|webp)$/i.test(file.name || "")) throw new Error("Choose a photo or a PDF.");
+  const url = URL.createObjectURL(file);
+  try { await onPage(await wscanPrepareCanvas(await wscanLoadImage(url))); }
+  finally { URL.revokeObjectURL(url); }
+}
+// The sheet QR on the first photo names the worksheet (when the browser can read QR codes).
+async function wscanQrSheet(canvas) {
+  if (typeof window.BarcodeDetector !== "function" || !canvas) return null;
+  try {
+    const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+    const codes = await det.detect(canvas);
+    for (const c of codes || []) { const s = wscanSheetFromQr(c.rawValue); if (s) return s; }
+  } catch (e) { console.warn("qr read", e); }
+  return null;
+}
+async function wscanFindSheet(ref) {
+  let ws = wsFind(ref.wsId);
+  if (!ws && ref.wsOwner) {
+    try {
+      const snap = await getDoc(doc(db, "users", ref.wsOwner, "mathWorksheets", ref.wsId));
+      if (snap.exists()) { ws = snap.data(); if (!ws.ownerUid) ws.ownerUid = ref.wsOwner; if (!ws.id) ws.id = ref.wsId; if (!wsFind(ws.id)) savedWorksheets.push(ws); }
+    } catch (e) { console.warn("worksheet fetch", e); }
+  }
+  return ws || null;
+}
+async function wscanBeginFor(ws) {
+  if (!ws) return false;
+  if (_wscan.busy) return false;
+  _wscan.busy = true;
+  try {
+    const res = await wscanCall.begin({ wsId: ws.id, wsOwner: ws.ownerUid || (currentUser && currentUser.uid), items: wscanItemsFor(ws) });
+    _wscan.job = res.data.job;
+    _wscan.shots = [];
+    _wscan.view = "shoot";
+    wscanRender();
+    const waiting = _wscan.pendingFiles.splice(0);
+    for (const prepared of waiting) await wscanQueuePrepared(prepared);
+    return true;
+  } catch (e) {
+    console.error(e);
+    toast("Couldn't start: " + wscanErrorText(e), "error");
+    return false;
+  } finally { _wscan.busy = false; }
+}
+function wscanNextPageNo() {
+  const used = new Set(_wscan.shots.map(s => s.n));
+  let n = 1; while (used.has(n)) n++;
+  return n;
+}
+async function wscanAddFiles(files) {
+  const list = [...(files || [])];
+  for (const file of list) {
+    try {
+      await wscanFileToPages(file, async prepared => {
+        if (!_wscan.job) {
+          // No worksheet yet: the first photo's QR may name it.
+          const ref = await wscanQrSheet(prepared.canvas);
+          prepared.canvas = null;
+          _wscan.pendingFiles.push(prepared);
+          if (ref) {
+            const ws = await wscanFindSheet(ref);
+            if (ws) { toast(`Found “${ws.title || "the worksheet"}” from its QR code`, "success"); await wscanBeginFor(ws); return; }
+          }
+          if (_wscan.view !== "pick") { toast("Couldn't read a worksheet QR on that photo — pick the worksheet instead", ""); _wscan.view = "pick"; }
+          wscanRender();
+          return;
+        }
+        prepared.canvas = null;
+        await wscanQueuePrepared(prepared);
+      });
+    } catch (e) { console.error(e); toast((file.name ? file.name + ": " : "") + (e.message || e), "error"); }
+  }
+}
+async function wscanQueuePrepared(prepared) {
+  if (_wscan.shots.length >= 12) { toast("A worksheet can have at most 12 photos", "error"); return; }
+  const shot = { n: wscanNextPageNo(), state: "saving", thumb: prepared.thumb, dataUrl: prepared.dataUrl, w: prepared.w, h: prepared.h, fixed: prepared.fixed };
+  _wscan.shots.push(shot);
+  wscanRender();
+  await wscanSaveShot(shot);
+}
+// Saved before the next: two retries on a dropped line, then ⚠️ with ↻.
+async function wscanSaveShot(shot) {
+  shot.state = "saving"; wscanRender();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await wscanCall.page({ id: _wscan.job.id, n: shot.n, data: shot.dataUrl.split(",")[1], w: shot.w, h: shot.h, fixed: shot.fixed });
+      shot.state = "saved";
+      shot.dataUrl = "";   // the cloud has it; free the memory
+      wscanRender();
+      return true;
+    } catch (e) {
+      console.warn("page save", attempt, e);
+      if (attempt === 2 || /invalid-argument|failed-precondition|permission|not-found/.test(String(e.code || ""))) {
+        shot.state = "failed"; shot.error = wscanErrorText(e);
+        toast(`Page ${shot.n} was not saved: ${shot.error}`, "error");
+        wscanRender();
+        return false;
+      }
+      await new Promise(r => setTimeout(r, 1200 * (attempt + 1)));
+    }
+  }
+  return false;
+}
+async function wscanDropShot(i) {
+  const shot = _wscan.shots[i];
+  if (!shot) return;
+  if (shot.state === "saved") {
+    try { await wscanCall.page({ id: _wscan.job.id, n: shot.n, remove: true }); }
+    catch (e) { toast("Couldn't remove it: " + wscanErrorText(e), "error"); return; }
+  }
+  _wscan.shots.splice(i, 1);
+  wscanRender();
+}
+function wscanOpenPicker(camera) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = camera ? "image/*" : "image/*,application/pdf";
+  if (camera) input.setAttribute("capture", "environment"); else input.multiple = true;
+  input.style.position = "fixed"; input.style.left = "-9999px";
+  input.addEventListener("change", () => { const files = [...(input.files || [])]; input.remove(); if (files.length) wscanAddFiles(files); });
+  document.body.appendChild(input);
+  input.click();
+}
+
+// ── ✨ Mark it, then watch ──
+async function wscanStartRun(opts = {}) {
+  if (!_wscan.job || _wscan.busy) return;
+  _wscan.busy = true;
+  try {
+    const res = await wscanCall.start({ id: _wscan.job.id, remark: !!opts.remark });
+    _wscan.job = res.data.job;
+    _wscan.view = "run";
+    _wscan.lastProgressAt = Date.now(); _wscan.lastSaid = _wscan.job.said;
+    wscanRender();
+    wscanWatch();
+  } catch (e) {
+    console.error(e);
+    toast("Couldn't start the marking: " + wscanErrorText(e), "error");
+  } finally { _wscan.busy = false; }
+}
+function wscanStopWatch() { if (_wscan.timer) { clearTimeout(_wscan.timer); _wscan.timer = null; } }
+function wscanWatch() {
+  wscanStopWatch();
+  const tick = async () => {
+    _wscan.timer = null;
+    const job = _wscan.job;
+    if (!job || _wscan.view !== "run" || !$("page-wscan").classList.contains("active")) return;
+    try {
+      const res = await wscanCall.get({ id: job.id, light: true });
+      const live = res.data.job;
+      if (!_wscan.job || _wscan.job.id !== live.id) return;
+      if (live.said !== _wscan.lastSaid) { _wscan.lastSaid = live.said; _wscan.lastProgressAt = Date.now(); }
+      _wscan.job = live;
+      if (live.state === "done") { await wscanOpen(live.id); return; }
+      // Nothing has moved: run the step from here (the cloud trigger may be late).
+      if (live.stale && !_wscan.nudging) {
+        _wscan.nudging = true;
+        wscanCall.nudge({ id: live.id }).then(r => { if (r.data && r.data.job && _wscan.job && _wscan.job.id === live.id && _wscan.job.state !== "done") _wscan.job = r.data.job; })
+          .catch(e => console.warn("nudge", e)).finally(() => { _wscan.nudging = false; });
+      }
+      wscanRender();
+      if (live.state === "failed") return;
+    } catch (e) { console.warn("watch", e); }
+    _wscan.timer = setTimeout(tick, WSCAN_POLL_MS);
+  };
+  _wscan.timer = setTimeout(tick, 1500);
+}
+async function wscanOpen(id) {
+  try {
+    const res = await wscanCall.get({ id });
+    _wscan.job = res.data.job;
+    _wscan.adjusting = "";
+    if (_wscan.job.state === "done") _wscan.view = "report";
+    else if (_wscan.job.state === "uploading") { _wscan.view = "shoot"; _wscan.shots = (_wscan.job.pages || []).map(p => ({ n: p.n, state: "saved", thumb: p.url, w: p.w, h: p.h })); }
+    else { _wscan.view = "run"; _wscan.lastSaid = _wscan.job.said; wscanWatch(); }
+    wscanRender();
+  } catch (e) { console.error(e); toast("Couldn't open it: " + wscanErrorText(e), "error"); }
+}
+// Back to the camera on a run that exists (retake or add a page, then mark again).
+function wscanAddPages() {
+  const job = _wscan.job;
+  if (!job) return;
+  wscanStopWatch();
+  _wscan.shots = (job.pages || []).map(p => ({ n: p.n, state: "saved", thumb: p.url, w: p.w, h: p.h }));
+  _wscan.view = "shoot";
+  wscanRender();
+}
+async function wscanSaveAdjust(qid) {
+  const form = document.querySelector(`[data-wscan-adjust-form="${CSS.escape(qid)}"]`);
+  if (!form || !_wscan.job) return;
+  const val = k => { const el = form.querySelector(`[data-wscan-in="${k}"]`); return el ? el.value : null; };
+  try {
+    const res = await wscanCall.adjust({ id: _wscan.job.id, qid, answerMarks: Number(val("answer")), workingMarks: val("working") == null ? undefined : Number(val("working")), note: val("note") || "" });
+    const answers = _wscan.job.answers;
+    _wscan.job = Object.assign(res.data.job, { answers });
+    _wscan.adjusting = "";
+    toast("Mark saved — the total is updated", "success");
+    wscanRender();
+  } catch (e) { toast("Couldn't save the mark: " + wscanErrorText(e), "error"); }
+}
+async function wscanDelete() {
+  const job = _wscan.job;
+  if (!job || !confirm(`Delete the marked “${job.title}” and its photos? This cannot be undone.`)) return;
+  try { await wscanCall.remove({ id: job.id }); toast("Deleted", ""); _wscan.job = null; _wscan.list = null; wscanGo("home"); }
+  catch (e) { toast("Couldn't delete: " + wscanErrorText(e), "error"); }
+}
+function wscanPrint() {
+  const job = _wscan.job;
+  if (!job) return;
+  const model = wscanReportModel(job);
+  const results = wscanResultsMap(job);
+  const css = [...document.styleSheets].map(sh => { try { return /worksheet-scan\.css/.test(sh.href || "") ? [...sh.cssRules].map(r => r.cssText).join("\n") : ""; } catch (_) { return ""; } }).join("\n");
+  const html = wscanPrintDocHtml(model, { css, pagesHtml: (job.pages || []).map(p => wscanPageFigureHtml(p, results, { pages: job.pages })) });
+  const w = window.open("", "_blank");
+  if (!w) { toast("Allow pop-ups to print the report", "error"); return; }
+  w.document.open(); w.document.write(html); w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch (_) {} }, 700);
+}
+async function wscanSavePhoto(n) {
+  const job = _wscan.job;
+  const p = job && (job.pages || []).find(x => x.n === n);
+  if (!p) return;
+  const results = wscanResultsMap(job);
+  try {
+    const img = new Image(); img.crossOrigin = "anonymous";
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = p.url; });
+    const c = document.createElement("canvas");
+    c.width = p.w || img.naturalWidth; c.height = p.h || img.naturalHeight;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    wscanDrawShapes(ctx, wscanOverlayShapes(p, results, c.width, c.height, { pages: job.pages }));
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/jpeg", 0.9);
+    a.download = `${String(job.title || "worksheet").replace(/[^\w\- ]+/g, "").trim() || "worksheet"} - page ${n} marked.jpg`;
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) {
+    // The photo's server would not let the page read it back: open it marked instead.
+    console.warn("save marked photo", e);
+    const w = window.open("", "_blank");
+    if (!w) { toast("Allow pop-ups to save the marked photo", "error"); return; }
+    w.document.write(`<!DOCTYPE html><title>Page ${n} marked</title><body style="margin:0">${wscanPageFigureHtml(p, results, { pages: job.pages }).replace('class="wscan-print-fig wscan-page-img"', 'style="position:relative;line-height:0"').replace("<svg ", '<svg style="position:absolute;inset:0;width:100%;height:100%" ').replace("<img ", '<img style="width:100%;display:block" ')}</body>`);
+    w.document.close();
+  }
+}
+function wscanCsv() {
+  const job = _wscan.job;
+  if (!job) return;
+  const blob = new Blob([wscanMarksCsv(wscanReportModel(job))], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${String(job.title || "worksheet").replace(/[^\w\- ]+/g, "").trim() || "worksheet"}${job.ownerName ? " - " + job.ownerName : ""} marks.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+// Opened from a worksheet card, the overview page or the sheet QR.
+function wscanStartFromSheet(ws) {
+  if (!currentUser) { toast("Sign in to mark a worksheet", "error"); return; }
+  _wscan.view = "pick"; _wscan.job = null; _wscan.shots = []; _wscan.pendingFiles = [];
+  navigateTo("wscan");
+  if (ws) wscanBeginFor(ws);
+}
+
+// One delegated handler for the whole page.
+function wscanWire() {
+  const root = $("wscanBody");
+  if (!root || root.__wired) return;
+  root.__wired = true;
+  root.addEventListener("click", e => {
+    const t = e.target.closest("[data-wscan-act],[data-wscan-tab],[data-wscan-sheet],[data-wscan-open],[data-wscan-retry],[data-wscan-drop],[data-wscan-toggle],[data-wscan-save],[data-wscan-adjust],[data-wscan-save-adjust],[data-wscan-cancel-adjust],[data-wscan-jump],.wscan-row");
+    if (!t) return;
+    const act = t.dataset.wscanAct;
+    if (act) {
+      e.preventDefault(); e.stopPropagation();
+      if (act === "home") { _wscan.job = null; _wscan.shots = []; _wscan.pendingFiles = []; wscanGo("home"); }
+      else if (act === "pick") { _wscan.job = null; _wscan.shots = []; _wscan.pendingFiles = []; wscanGo("pick"); }
+      else if (act === "qr") { _wscan.job = null; _wscan.shots = []; _wscan.pendingFiles = []; _wscan.view = "shoot"; wscanRender(); wscanOpenPicker(true); }
+      else if (act === "camera") wscanOpenPicker(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      else if (act === "files") wscanOpenPicker(false);
+      else if (act === "mark") wscanStartRun();
+      else if (act === "retry") wscanStartRun();
+      else if (act === "remark") { if (confirm("Read every photo again and mark the whole worksheet from scratch? Marks you changed by hand are kept.")) wscanStartRun({ remark: true }); }
+      else if (act === "addpages") wscanAddPages();
+      else if (act === "print") wscanPrint();
+      else if (act === "csv") wscanCsv();
+      else if (act === "delete") wscanDelete();
+      return;
+    }
+    if (t.dataset.wscanTab) { _wscan.tab = t.dataset.wscanTab; _wscan.list = null; wscanRender(); wscanLoadList(); return; }
+    if (t.dataset.wscanSheet) { wscanBeginFor(wsFind(t.dataset.wscanSheet)); return; }
+    if (t.dataset.wscanOpen) { wscanOpen(t.dataset.wscanOpen); return; }
+    if (t.dataset.wscanRetry != null) { const s = _wscan.shots[Number(t.dataset.wscanRetry)]; if (s && s.dataUrl) wscanSaveShot(s); else toast("Take that photo again", ""); return; }
+    if (t.dataset.wscanDrop != null) { wscanDropShot(Number(t.dataset.wscanDrop)); return; }
+    if (t.dataset.wscanToggle) { const n = Number(t.dataset.wscanToggle); _wscan.hideOverlay[n] = !_wscan.hideOverlay[n]; wscanRender(); return; }
+    if (t.dataset.wscanSave) { wscanSavePhoto(Number(t.dataset.wscanSave)); return; }
+    if (t.dataset.wscanSaveAdjust) { wscanSaveAdjust(t.dataset.wscanSaveAdjust); return; }
+    if (t.dataset.wscanCancelAdjust) { _wscan.adjusting = ""; wscanRender(); return; }
+    if (t.dataset.wscanAdjust) { e.stopPropagation(); _wscan.adjusting = t.dataset.wscanAdjust; wscanRender(); const f = document.getElementById("wscanq-" + t.dataset.wscanAdjust); if (f) f.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+    const qid = t.dataset.wscanJump || t.dataset.wscanQ;
+    if (qid) {
+      e.preventDefault();
+      const d = document.getElementById("wscanq-" + qid);
+      if (d) { d.scrollIntoView({ block: "start", behavior: "smooth" }); d.classList.add("flash"); setTimeout(() => d.classList.remove("flash"), 1600); }
+    }
+  });
+  root.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList && e.target.classList.contains("wscan-row")) e.target.click(); });
+  root.addEventListener("input", e => { if (e.target.id === "wscanSearch") { _wscan.search = e.target.value; const pos = e.target.selectionStart; wscanRender(); const s = $("wscanSearch"); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch (_) {} } } });
+  // A photo dropped on the page goes in like a picked one.
+  root.addEventListener("dragover", e => { if (_wscan.view === "shoot") e.preventDefault(); });
+  root.addEventListener("drop", e => { if (_wscan.view !== "shoot") return; e.preventDefault(); wscanAddFiles(e.dataTransfer.files); });
+}
+wscanWire();
 
 // =====================================================================
 // TOAST / STATUS
@@ -40627,7 +41250,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.129.0 · 2026-12-13";
+const APP_VERSION = "v1.130.0 · 2026-12-17";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)
