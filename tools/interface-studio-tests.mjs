@@ -149,7 +149,7 @@ test('integration retains auth cleanup, role synchronization and subject-isolate
   const science = html.includes('id="appWrapper"');
   const source = science ? readFileSync(new URL('../app.js', import.meta.url), 'utf8') : html;
   const sync = source.slice(source.indexOf('function syncInterfaceStudio()'), source.indexOf('interfaceStudio.setUser(currentUser);') + 'interfaceStudio.setUser(currentUser);'.length);
-  assert.match(html, /href="arcade-ui\.css\?v=2"/);
+  assert.match(html, /href="arcade-ui\.css\?v=3"/);
   assert.match(source, /import \{ mountInterfaceStudio \} from "\.\/interface-studio\.mjs\?v=2"/);
   assert.match(source, /interfaceStudio\?\.setUser\(null\)/);
   assert.match(source, /syncInterfaceStudio\(\);/);

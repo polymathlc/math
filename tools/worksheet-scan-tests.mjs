@@ -442,7 +442,7 @@ test('the page is wired in: nav item, page, imports, version, and no direct Fire
   assert.match(html, /id="page-wscan"/);
   assert.match(html, /from "\.\/worksheet-scan\.js\?v=1"/);
   assert.match(html, /worksheet-scan\.css\?v=1/);
-  assert.match(html, /const APP_VERSION = "v1\.130\.0/);
+  assert.match(html, /const APP_VERSION = "v1\.131\.0/);
   assert.doesNotMatch(html, /collection\(db, "mathWorksheetScans"/, 'the page goes through the callables only');
   for (const name of ['worksheetScanBegin', 'worksheetScanPage', 'worksheetScanStart', 'worksheetScanGet', 'worksheetScanList', 'worksheetScanAdjust', 'worksheetScanDelete', 'worksheetScanNudge'])
     assert.ok(html.includes(`"${name}"`), name + ' is called by the page');

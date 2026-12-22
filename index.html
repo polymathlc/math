@@ -27,29 +27,30 @@
 <style>
 /* ========== CSS VARIABLES (shared palette with the Science app) ========== */
 :root {
-  --bg: #f4f1ec;
+  /* The premium look (22 Dec 2026): the same neutrals and Math green as arcade-ui.css. */
+  --bg: #f7f8fa;
   --surface: #ffffff;
-  --surface-alt: #faf8f5;
-  --border: #e2ddd5;
-  --border-focus: #4a7c59;
-  --text: #2c2a27;
-  --text-muted: #7a756d;
-  --text-light: #a09a91;
-  --primary: #4a7c59;
-  --primary-hover: #3d6a4b;
-  --primary-light: #e8f0ea;
-  --accent-red: #d94f4f;
-  --accent-red-light: #fef0f0;
-  --accent-blue: #4a6fa5;
-  --accent-blue-light: #edf2f9;
-  --accent-orange: #d4882a;
-  --accent-orange-light: #fef6e8;
-  --accent-purple: #7b5ea7;
-  --accent-green: #3a9e5f;
-  --accent-green-light: #e6f5ec;
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
-  --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+  --surface-alt: #f7f8fa;
+  --border: #e5e9ee;
+  --border-focus: #1f6b45;
+  --text: #16212f;
+  --text-muted: #4a5768;
+  --text-light: #637082;
+  --primary: #1f6b45;
+  --primary-hover: #185638;
+  --primary-light: #e9f4ee;
+  --accent-red: #b3322f;
+  --accent-red-light: #fceeed;
+  --accent-blue: #1d5b9e;
+  --accent-blue-light: #eaf2fb;
+  --accent-orange: #a86a10;
+  --accent-orange-light: #fbf4e2;
+  --accent-purple: #5a41a5;
+  --accent-green: #1b7a4c;
+  --accent-green-light: #eaf5ef;
+  --shadow-sm: 0 1px 2px rgba(22,33,47,0.04);
+  --shadow-md: 0 1px 2px rgba(22,33,47,0.04), 0 8px 24px rgba(22,33,47,0.07);
+  --shadow-lg: 0 2px 6px rgba(22,33,47,0.06), 0 24px 64px rgba(22,33,47,0.16);
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -74,32 +75,33 @@ a { color: var(--primary); }
 /* ========== AUTH / LANDING ========== */
 .auth-screen {
   min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
-  background: radial-gradient(circle at 20% 20%, #eef3ee 0, var(--bg) 55%);
+  background: var(--bg);
 }
 .auth-card {
   width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-xl); box-shadow: var(--shadow-lg); padding: 32px;
+  border-radius: var(--radius-xl); box-shadow: none; padding: 36px 32px 30px;
 }
 .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
 .auth-brand img { width: 46px; height: 46px; border-radius: 10px; object-fit: contain; }
 .auth-brand h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-.auth-brand span { font-family: 'Space Mono', monospace; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.auth-brand span { font-size: 0.84rem; color: var(--text-muted); }
+.auth-card .btn { min-height: 48px; border-radius: 11px; }
 .auth-sub { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 20px; }
 .field { margin-bottom: 14px; }
 .field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
 .field input {
-  width: 100%; padding: 11px 13px; font-size: 0.98rem; font-family: inherit;
-  border: 1.5px solid var(--border); border-radius: var(--radius-md); background: var(--surface-alt);
+  width: 100%; min-height: 48px; padding: 11px 13px; font-size: 1.07rem; font-family: inherit;
+  border: 1px solid #cfd6de; border-radius: 11px; background: #fff;
 }
-.field input:focus { outline: none; border-color: var(--border-focus); background: #fff; }
+.field input:focus { outline: 3px solid rgba(31,107,69,0.18); border-color: var(--border-focus); background: #fff; }
 .auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--text-light); font-size: 0.8rem; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
 .auth-toggle { text-align: center; font-size: 0.86rem; color: var(--text-muted); margin-top: 16px; }
 .auth-toggle a { cursor: pointer; font-weight: 600; }
 .google-btn {
   width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
-  padding: 11px; border: 1.5px solid var(--border); border-radius: var(--radius-md);
-  background: #fff; cursor: pointer; font-weight: 600; font-size: 0.92rem; font-family: inherit;
+  min-height: 48px; padding: 11px; border: 1px solid #cfd6de; border-radius: 11px;
+  background: #fff; cursor: pointer; font-weight: 600; font-size: 0.98rem; font-family: inherit;
 }
 .google-btn:hover { background: var(--surface-alt); }
 .google-btn svg { width: 18px; height: 18px; }
@@ -148,13 +150,7 @@ body.role-employee .nav-arcade { display: none !important; }
 .sidebar-level label { display: block; margin-bottom: 8px; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.55); }
 .sidebar-level select { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.16);
   background: rgba(0,0,0,0.28); color: #fff; font-family: inherit; font-size: 0.84rem; cursor: pointer; }
-/* arcade-ui.css recolours EVERY select at specificity (0,6,2) to the navy
-   --text, which on this dark sidebar is navy on near-black: the pupil's own
-   level became unreadable and looked blank. An id outranks that without
-   editing the shared theme file. The options get their own colours because the
-   open dropdown is drawn by the OS on white, where white text vanishes too. */
-body.arcade-ui .sidebar-level :is(select, #studentLevelSelect) { color: #fff; background: rgba(0,0,0,0.28); border-color: rgba(255,255,255,0.16); }
-body.arcade-ui .sidebar-level :is(select, #studentLevelSelect) option { color: #172542; background: #fff; }
+/* arcade-ui.css colours this select for both the light menu and a game's dark one. */
 .sidebar-level p { margin: 9px 0 0; font-size: 0.72rem; line-height: 1.5; color: rgba(255,255,255,0.5); }
 .logout-btn { width: 100%; padding: 9px; background: rgba(255,255,255,0.08); color: #fff; border: none; border-radius: var(--radius-md); cursor: pointer; font-family: inherit; font-size: 0.86rem; font-weight: 600; }
 .logout-btn:hover { background: rgba(255,255,255,0.16); }
@@ -5212,7 +5208,7 @@ body.role-employee #emailBellBtn { display: none !important; }
   .sylh-act .btn { width: 100%; }
 }
 </style>
-<link rel="stylesheet" href="arcade-ui.css?v=2">
+<link rel="stylesheet" href="arcade-ui.css?v=3">
 <link rel="stylesheet" href="consult-answer.css?v=1">
 <link rel="stylesheet" href="psle-math.css?v=4">
 <link rel="stylesheet" href="question-checker.css?v=1">
@@ -5229,7 +5225,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.130.0"></script>
+<script src="explanation-apps.js?v=1.131.0"></script>
 </head>
 <body>
 
@@ -24158,7 +24154,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.130.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.131.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -24239,8 +24235,8 @@ window.termStarterToVetting = termStarterToVetting;
 //   • 📥 Built-in sums go to the bank only through 📋 Vetting (saveVettingDoc),
 //     skipping any id already in the bank or in vetting — never overwritten.
 // =====================================================================
-const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.130.0";
-const SW_TOPIC_VERSION = "1.130.0";
+const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.131.0";
+const SW_TOPIC_VERSION = "1.131.0";
 var _sw = {
   eng: null, loading: null, error: "",
   level: "P5", topicId: "",
@@ -41250,7 +41246,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.130.0 · 2026-12-17";
+const APP_VERSION = "v1.131.0 · 2026-12-22";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)

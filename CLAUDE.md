@@ -2,6 +2,12 @@
 
 Guidance for Claude when working in this repo.
 
+## The premium look of Science and Math: `arcade-ui.css` (22 Dec 2026)
+
+- Zhi Kai: "improve UI, make everything sleek and minimalist but premium". The navy menu, dotted canvas, yellow buttons and thick button ledges are gone.
+- `arcade-ui.css` is the SAME FILE in polymathlc/cer and polymathlc/math: change both together and bump `arcade-ui.css?v=` (now 3) in both `index.html` files and `tools/interface-studio-tests.mjs`. Math green `#1F6B45`, also in this app's `:root`.
+- White menu and cards, 1px `#E5E9EE` lines, one filled button (`.btn-primary`) per card. Menu colours are the `--side-*` variables, so a game's dark theme (`nova-protocol`) swaps them instead of fighting the rules.
+
 ## 📸 Mark a worksheet — a pupil photographs the paper, the cloud marks every question (v1.130.0)
 
 `functions/worksheet-scan-core.js` (pure: `SCAN_LIMITS`, `cleanBox`, `splitMarks`, `startPlan`, `nextAfter`,
