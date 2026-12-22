@@ -300,12 +300,15 @@ test('revision still goes through the level gate: an above-level mistake never c
 });
 
 // ---- source pins: the parts nothing above can reach ----
-test('the sidebar level picker is readable on the arcade theme', () => {
-  assert.match(html, /body\.arcade-ui \.sidebar-level :is\(select, #studentLevelSelect\) \{[^}]*color:\s*#fff/);
-  assert.match(html, /body\.arcade-ui \.sidebar-level :is\(select, #studentLevelSelect\) option \{[^}]*color:\s*#172542/);
+test('the sidebar level picker is readable on the light menu and in a game\'s dark one', () => {
   assert.match(html, /id="studentLevelSelect"/);
   const css = fs.readFileSync(new URL('../arcade-ui.css', import.meta.url), 'utf8');
-  assert.match(css, /select/, 'the arcade rule this overrides is still there to override');
+  // The picker takes the menu's own ink and background, so the two always go together.
+  assert.match(css, /body\.arcade-ui \.sidebar-level :is\(select, #studentLevelSelect\) \{[^}]*color:\s*var\(--side-ink\);[^}]*background-color:\s*var\(--side-bg\)/);
+  assert.match(css, /--side-bg:\s*#fff;[^}]*--side-ink:\s*#16212f/, 'dark ink on the white menu');
+  assert.match(css, /\.nova-protocol\) \{\s*--side-bg:\s*#0b1226;[^}]*--side-ink:\s*#f3f5fa/, 'light ink on a game\'s dark menu');
+  // The open dropdown is drawn by the OS on white.
+  assert.match(css, /body\.arcade-ui \.sidebar-level :is\(select, #studentLevelSelect\) option \{[^}]*color:\s*#16212f[^}]*background:\s*#fff/);
 });
 
 test('the ready-render no longer forces every empty feed to "fit"', () => {

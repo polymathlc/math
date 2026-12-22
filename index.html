@@ -5225,7 +5225,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.130.0"></script>
+<script src="explanation-apps.js?v=1.131.0"></script>
 </head>
 <body>
 
@@ -24154,7 +24154,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.130.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.131.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -24235,8 +24235,8 @@ window.termStarterToVetting = termStarterToVetting;
 //   • 📥 Built-in sums go to the bank only through 📋 Vetting (saveVettingDoc),
 //     skipping any id already in the bank or in vetting — never overwritten.
 // =====================================================================
-const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.130.0";
-const SW_TOPIC_VERSION = "1.130.0";
+const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.131.0";
+const SW_TOPIC_VERSION = "1.131.0";
 var _sw = {
   eng: null, loading: null, error: "",
   level: "P5", topicId: "",
