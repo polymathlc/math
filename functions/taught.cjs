@@ -70,6 +70,17 @@ function cleanAsk(raw) {
   return { app, use, subject: subjectOf(raw.subject), topic: String(raw.topic || '').slice(0, 120), text: String(raw.text || '').slice(0, LIMITS.query) };
 }
 
+/**
+ * The pages say what a call is for with a small mark inside the prompt they already build, where
+ * their own teaching notes go in: `mark()` makes it, `take()` lifts it out again. It holds no lesson.
+ */
+const MARK = /\u2063\[\[taught:([^\]]*)\]\]\u2063/g;
+function take(text) {
+  let ask = null;
+  const rest = String(text == null ? '' : text).replace(MARK, (_, v) => { try { ask = ask || JSON.parse(decodeURIComponent(v)); } catch (e) { /* not ours */ } return ''; });
+  return { text: rest, ask };
+}
+
 /* ---------------- the words for the model ---------------- */
 const NOTHING = Object.freeze({ text: '', secret: [], lessons: 0, examples: 0 });
 const HEAD = `FROM MR CHUNG, THE TEACHER, FOR YOU ONLY
@@ -86,13 +97,14 @@ function build(doc, ask) {
   const name = plain(ask.topic), known = !!name && (s.topics || []).some((t) => plain(t) === name), off = new Set((s.off || []).map(plain));
   if (known && off.has(name)) return NOTHING;
   const mine = (x) => !x.topic || (!off.has(plain(x.topic)) && (!known || plain(x.topic) === name));
-  const like = (list, textOf, most, floor) => (ask.text.trim() ? nearest(ask.topic + ' ' + ask.text, list.filter(mine), textOf, most, floor).map((x) => x.item) : []);
+  // The newest first, so that they win a tie.
+  const like = (list, textOf, most, floor) => nearest(ask.topic + ' ' + ask.text, list.filter(mine).reverse(), textOf, most, floor).map((x) => x.item);
 
   if (ask.use === 'mark') {
     const on = (s.markOn || []).filter((t) => !off.has(plain(t)));
     if (!on.length || (known && !on.some((t) => plain(t) === name))) return NOTHING;
     const lessons = (s.marking || []).filter(mine).filter((l) => !l.topic || on.some((t) => plain(t) === plain(l.topic))).slice(-LIMITS.marking);
-    const seen = like((s.marks || []).filter((m) => on.some((t) => plain(t) === plain(m.topic))), (m) => m.ask + ' ' + m.text + ' ' + (m.why || ''), LIMITS.marks, 0.08);
+    const seen = like((s.marks || []).filter((m) => on.some((t) => plain(t) === plain(m.topic))), (m) => m.ask + ' ' + m.text + ' ' + (m.why || ''), LIMITS.marks, known ? -1 : 0.08);
     if (!lessons.length && !seen.length) return NOTHING;
     return { lessons: lessons.length, examples: seen.length, secret: [...lessons.map((l) => l.text), ...seen.map((m) => m.why || '')], text: HEAD + `
 
@@ -132,11 +144,15 @@ function createTaught({ read, now = Date.now, freshMs = 60000, oldMs = 600000, w
     return Promise.race([k.going.then(usable), new Promise((r) => { timer = setTimeout(() => r(null), waitMs); })]).finally(() => clearTimeout(timer));
   }
   return {
-    /** raw: { app, use, subject, topic, text }. uid: the self-test account reads its own made-up lessons. Never throws. */
-    async notes(raw, { uid = '', claims = {} } = {}) {
+    /**
+     * raw: { app, use, subject, topic, text }. prompt: the request itself, searched when the page named no question.
+     * uid: the self-test account reads its own made-up lessons. Never throws.
+     */
+    async notes(raw, { uid = '', claims = {}, prompt = '' } = {}) {
       try {
         const ask = cleanAsk(raw);
         if (!ask) return NOTHING;
+        if (!ask.text.trim()) ask.text = String(prompt || '').slice(-LIMITS.query);
         return build(await get(uid === SELF_TEST_UID && claims.chungTrainerSelfTest ? selfTestDoc(claims.chungTrainerSelfTest) : DOC), ask);
       } catch (_) { return NOTHING; }
     },
@@ -191,4 +207,4 @@ function createScrubber(secret, asked = '') {
 }
 const scrub = (reply, notes, asked) => { const s = createScrubber(notes.secret, asked); return s.push(String(reply)) + s.end(); };
 
-module.exports = { VERSION: '1.0.0', DOC, selfTestDoc, SELF_TEST_UID, APPS, USES, LIMITS, NOTHING, words, nearest, subjectOf, cleanAsk, build, createTaught, createScrubber, scrub };
+module.exports = { VERSION: '1.0.0', DOC, selfTestDoc, SELF_TEST_UID, APPS, USES, LIMITS, NOTHING, words, nearest, subjectOf, cleanAsk, take, build, createTaught, createScrubber, scrub };

@@ -42,7 +42,7 @@ const db = getFirestore();
 // polymathlc/cer trainer-function: change it there first. Nothing taught, or not read in time, and
 // the call is exactly what it was before.
 const taughtStore = Taught.createTaught({ read: async path => { const s = await db.doc(path).get(); return s.exists ? s.data() : null; } });
-const taughtFor = (d, auth) => d.taught ? taughtStore.notes(d.taught, { uid: auth.uid, claims: auth.token }) : Promise.resolve(Taught.NOTHING);
+const taughtFor = (d, auth) => d.taught ? taughtStore.notes(d.taught, { uid: auth.uid, claims: auth.token, prompt: String(d.prompt || "") }) : Promise.resolve(Taught.NOTHING);
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 // The BACKUP engine's key. It lives here — as a Firebase secret, on the
