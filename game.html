@@ -1328,8 +1328,8 @@ const firebaseConfig = {
   measurementId: "G-0MWZFG211D"
 };
 const RECAPTCHA_SITE_KEY = "6Le98gwtAAAAAAzkjJTZXFM5D8tpjx_P4rtRuhuH";
-const AI_MODEL = "gemini-3.8-flash";
-const AI_FALLBACK_MODELS = ["gemini-2.5-flash"]; // tried in order when the primary model is overloaded or unreachable
+const AI_MODEL = "gemini-4-neon";
+const AI_FALLBACK_MODELS = ["gemini-3.8-flash"]; // tried in order when the primary model is overloaded or unreachable
 const AI_IMAGE_MODELS = ["gemini-3.1-flash-image-preview", "gemini-2.5-flash-image"];
 // Thinking is configured differently on either side of the 3.x line and the
 // fallback list spans it: 2.5 Flash takes a numeric thinkingBudget and 400s on
@@ -1337,6 +1337,7 @@ const AI_IMAGE_MODELS = ["gemini-3.1-flash-image-preview", "gemini-2.5-flash-ima
 // dropped the "minimal" level, so the floor of its low / medium / high scale
 // is "low". Keep this in step with index.html. (See _thinkingConfigFor there.)
 const AI_THINK_MIN = "low";
+const AI_THINK_ROOM = 4096;
 const AI_LEGACY_THINK_RE = /^gemini-[12]\./; // 2.5 Flash and older: numeric budget
 function _thinkingConfigFor(modelName, budget) {
   if (AI_LEGACY_THINK_RE.test(String(modelName || ""))) return { thinkingBudget: budget };
@@ -1428,7 +1429,7 @@ const AI_ENGINE_STORE_LEGACY = { engine: 'mq_ai_engine', key: 'mq_openai_key', m
     });
   } catch (e) { /* private browsing: the panel still works, it just won't persist */ }
 })();
-const OPENAI_DEFAULT_MODEL = 'gpt-6.1-sol';
+const OPENAI_DEFAULT_MODEL = 'gpt-6.3-astra';
 /* A REASONING MODEL IS A FAMILY, NOT ONE ID, and this is the one place the
    family is named. gpt-5.x and gpt-6-astra behave identically where the
    request SHAPE is concerned — both take `reasoning_effort` and both REFUSE a
@@ -1444,8 +1445,8 @@ const OPENAI_REASONING_RE = /^(gpt-[5-9]|o[1-9])/;
    that was only ever a default is lifted to the new one ONCE, per device, and
    the flag is what makes a DELIBERATE pick of the old model stick: it is still
    in the dropdown, and choosing it there has to mean something. */
-const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra'];
-const OPENAI_MODEL_GEN = 'sol61';
+const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol'];
+const OPENAI_MODEL_GEN = 'astra63';
 (function _openAiLiftDefaultOnce() {
   try {
     if (localStorage.getItem(AI_ENGINE_STORE.modelGen) === OPENAI_MODEL_GEN) return;
@@ -1586,7 +1587,9 @@ async function askGeminiVision(prompt, media, { maxOutputTokens = 1024, json = t
   return runTextEngines(prompt, media, { maxOutputTokens, json, thinkingBudget, skipOpenAi, temperature, reasoningEffort }, async () => {
     if (!models.length) throw new Error('Gemini is not configured yet');
     const parts = [{ text: prompt }, ...(media || []).map(m => ({ inlineData: { mimeType: m.mimeType, data: m.data } }))];
-    const baseConfig = { maxOutputTokens, temperature };
+    // Neon always thinks a little and its thinking is counted inside this cap, so the
+    // answer is given room of its own. Only tokens really written are paid for.
+    const baseConfig = { maxOutputTokens: maxOutputTokens + AI_THINK_ROOM, temperature };
     if (json) baseConfig.responseMimeType = 'application/json';
     let lastError;
     for (let i = 0; i < models.length; i++) {

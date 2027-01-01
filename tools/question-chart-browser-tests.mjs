@@ -233,7 +233,7 @@ await scenario('an app is generated with Sol at the chosen effort and size, prev
   await page.waitForSelector('#qcAppPreviewWrap', { state: 'visible' });
   const gen = await page.evaluate(() => window.__fx.calls.filter(c => c.op === 'gen').map(c => c.data));
   assert.equal(gen.length, 1);
-  assert.deepEqual([gen[0].model, gen[0].effort, gen[0].size], ['gpt-6.1-sol', 'high', 'rich']);
+  assert.deepEqual([gen[0].model, gen[0].effort, gen[0].size], ['gpt-6.3-astra', 'high', 'rich']);
   assert.match(gen[0].prompt, /THE QUESTION \(solve exactly this one\):\n[^\n]*Find 2\/5 of 30/, 'the step it was made for is the question it solves');
   assert.match(gen[0].prompt, /Never set up a different, hypothetical/, 'no parallel story');
   assert.doesNotMatch(gen[0].prompt, /use different numbers|Never solve the original/i, 'the old rule is gone');
@@ -242,7 +242,7 @@ await scenario('an app is generated with Sol at the chosen effort and size, prev
   await page.click('#qcAppSaveBtn');
   await page.waitForSelector('.qc-node.qc-app');
   const app = await page.evaluate(() => { const k = [...window.__fx.db.keys()].find(x => x.includes('/app__')); return window.__fx.db.get(k); });
-  assert.equal(app.model, 'gpt-6.1-sol'); assert.equal(app.effort, 'high'); assert.equal(app.size, 'rich');
+  assert.equal(app.model, 'gpt-6.3-astra'); assert.equal(app.effort, 'high'); assert.equal(app.size, 'rich');
   assert.match(app.html, /Bar model/);
   await page.waitForTimeout(900);
   const chart = await page.evaluate(() => window.__fx.db.get('users/teacher/mathQuestionGraph/chart__q1'));

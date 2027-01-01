@@ -523,8 +523,16 @@ through Study Buddy's `studyBuddyConsult` endpoint) and every video answer. Anon
 Run `node --test tools/consult-bridge-tests.mjs` after touching any of it.
 
 
-## Current AI defaults — v1.91.0
-- GPT 6.1 Sol (`gpt-6.1-sol`) is the default text, vision and thinking model.
+## Current AI defaults — v1.132.0 (2 Jan 2027)
+- Zhi Kai: "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon
+  models", with every student screen unchanged. GPT 6.3 Astra (`gpt-6.3-astra`, $8/$40 per million tokens) is the
+  default text, vision and thinking model. `OPENAI_MODEL` in `functions/index.js` answers the pupils of EVERY Polymath
+  app, so putting `gpt-6.1-sol` back there is the way back.
+- Gemini is `gemini-4-neon` with `gemini-3.8-flash` behind it. Neon takes low / medium / high / xhigh, refuses
+  `minimal` and `thinkingBudget`, ignores temperature and ALWAYS thinks: `AI_THINK_ROOM` is added to every output cap
+  so the thinking never cuts the answer off.
+- Measured on made-up pages first with cer's "Try a newer AI model" workflow (`tools/model-trial`). Do that again
+  before the next model.
   The default provider order is OpenAI, Gemini, Kimi. The earlier stack notes
   below describe the history; they do not override this current policy.
 - Browser text calls try the authenticated `askOpenAi` server route first.
@@ -3730,7 +3738,7 @@ step from the working, and the climb back up come next.
   origin. A linked page gets forms and popups too, and an *Open in a new tab*.
 - **`generateChartApp` is its own callable for TIME** (540 s; `askOpenAi` gives
   up at 180 s, too short for a Rich page at high effort). Teacher only, its own
-  throttle fields (`chartAppDay` …), the model one of `gpt-6.1-sol` (with an
+  throttle fields (`chartAppDay` …), the model one of `gpt-6.3-astra` (with an
   effort) or `gpt-6-luna` (size only), and the size → token budget decided on
   the SERVER (`CHART_APP_SIZES` + `CHART_APP_REASONING`, clamped). Until it is
   deployed the page falls back to `askOpenAi` with the same model and effort.
