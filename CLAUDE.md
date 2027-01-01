@@ -2,6 +2,12 @@
 
 Guidance for Claude when working in this repo.
 
+## 🧠 What Mr Chung taught ChungGPT, in `askOpenAi` and `askKimi` (2 Jan 2027)
+
+- Zhi Kai: the trainer "should be for all apps whether generating answers, marking, live help, /tutor, /paper /cer all implement". The Science portal, Study Buddy and Papers send `taught: { app, use: 'answer'|'help'|'mark', subject, topic, text }`; `functions/taught.cjs` (BYTE FOR BYTE polymathlc/cer `trainer-function/functions/taught.cjs`, change it there first) reads `onlineSettings/trainer/private/taught` and the words go in as one more system message. **No browser ever holds them**: never return them, log them or put them in code (cer is public).
+- Nothing taught, a topic not switched on, or not read within 0.6 s = the request is byte for byte what it was. `tools/ai-provider-tests.mjs` pins that. Maths has no lessons yet; the document is by subject, so it can join.
+- `engine: 'gemini'` with `taught` runs the Gemini backup HERE, because the apps' own Gemini runs in the browser. `{ untaught: true }` tells the page to ask its own Gemini as always. Same daily allowance as ChatGPT.
+
 ## The premium look of Science and Math: `arcade-ui.css` (22 Dec 2026)
 
 - Zhi Kai: "improve UI, make everything sleek and minimalist but premium". The navy menu, dotted canvas, yellow buttons and thick button ledges are gone.

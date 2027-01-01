@@ -4,6 +4,9 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import Taught from '../functions/taught.cjs';
+const LESSON = 'Name what gains the heat before you say that the water in it evaporates.';
+const TAUGHT = { apps: { papers: false }, subjects: { science: { topics: ['Heat'], off: [], writing: [{ text: LESSON, topic: '' }], pairs: [], markOn: [], marking: [], marks: [] } } };
 const read = name => fs.readFileSync(new URL('../' + name, import.meta.url), 'utf8');
 const app = read('index.html'), server = read('functions/index.js'), worker = read('rapid-import/functions/index.js');
 function cut(source, from, to) {
@@ -176,7 +179,7 @@ function backend({ configured = ['openai', 'gemini', 'kimi'], failed = [], prefe
       if (failed.includes(engine)) return { ok: false, status: 429, json: async () => ({}) };
       return { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: engine + ' answer' } }] }) };
     },
-    OPENAI_OPTS: {}, KIMI_OPTS: {}, onCall: (opts, fn) => { options.callable = opts; return fn; },
+    GEMINI_API_KEY: { value: () => 'gemini-key' }, OPENAI_OPTS: {}, KIMI_OPTS: {}, OPENAI_SLOT: {}, Taught, taughtFor: async d => d.taught ? Taught.build(TAUGHT, Taught.cleanAsk(d.taught)) : Taught.NOTHING, onCall: (opts, fn) => { options.callable = opts; return fn; },
     requireAuth: r => r.auth, isAdminAuth: a => a.token.admin === true,
     cleanText: x => String(x || ''), reserveOpenAiSlot: async () => {}, reserveBackupSlot: async () => {}, MAX_IMAGE_B64: 9500000, MAX_TOTAL_B64: 14000000,
     HttpsError: class extends Error { constructor(code, message) { super(message); this.code = code; } },
@@ -188,6 +191,25 @@ function backend({ configured = ['openai', 'gemini', 'kimi'], failed = [], prefe
   vm.runInContext(helper + callable + kimiCallable + '\nglobalThis.api = { askGemini, askOpenAi, askKimi, effectiveAiEngine };', context);
   return { api: context.api, calls, payloads, options, get elapsed() { return clock - 10000; } };
 }
+// 🧠 What Mr Chung taught ChungGPT (functions/taught.cjs), with a made-up lesson.
+test('a call that says what it is for is answered his way; every other call is exactly as before', async () => {
+  const h = backend(), pupil = { uid: 'pupil', token: {} }, taught = { app: 'cer', use: 'answer', subject: 'Science', topic: 'Heat', text: 'Why did the towel dry?' };
+  await h.api.askOpenAi({ auth: pupil, data: { prompt: 'Write it', system: 'SYS' } });
+  await h.api.askOpenAi({ auth: pupil, data: { prompt: 'Write it', system: 'SYS', taught } });
+  const [plain, his] = h.payloads.map(p => p.request);
+  assert.equal(JSON.stringify(plain.messages.map(m => m.role)), '["system","user"]'); assert.equal(JSON.stringify(his.messages.map(m => m.role)), '["system","system","user"]');
+  assert.ok(his.messages[1].content.includes(LESSON)); assert.equal(JSON.stringify({ ...his, messages: 0 }), JSON.stringify({ ...plain, messages: 0 })); assert.deepEqual(JSON.stringify(his.messages[2]), JSON.stringify(plain.messages[1]));
+  for (const t of [{ ...taught, use: 'mark' }, { ...taught, subject: 'Maths' }, { ...taught, app: 'papers' }, 'x']) await h.api.askOpenAi({ auth: pupil, data: { prompt: 'Write it', system: 'SYS', taught: t } });
+  for (const p of h.payloads.slice(2)) assert.equal(JSON.stringify(p.request), JSON.stringify(plain), 'nothing taught for it: the same request');
+  const k = backend(); await k.api.askKimi({ auth: pupil, data: { prompt: 'Write it', taught } }); assert.ok(k.payloads[0].request.messages[0].content.includes(LESSON));
+});
+test('the Gemini backup of such a call runs on the server, and says so when there is nothing to add', async () => {
+  const h = backend(), pupil = { uid: 'pupil', token: {} }, taught = { app: 'tutor', use: 'help', subject: 'Science' };
+  assert.equal((await h.api.askOpenAi({ auth: pupil, data: { prompt: 'Explain', system: 'SYS', engine: 'gemini', taught } })).text, 'gemini answer');
+  const sent = h.payloads[0].request; assert.equal(sent.model, 'gemini-4-neon'); assert.ok(sent.config.systemInstruction.startsWith('SYS') && sent.config.systemInstruction.includes(LESSON)); assert.equal('responseMimeType' in sent.config, false);
+  const n = await h.api.askOpenAi({ auth: pupil, data: { prompt: 'Explain', engine: 'gemini', taught: { ...taught, use: 'mark' } } }); assert.equal(n.untaught, true); assert.equal(h.calls.length, 1);
+  const f = backend({ failed: ['gemini'] }); await assert.rejects(f.api.askOpenAi({ auth: pupil, data: { prompt: 'Explain', engine: 'gemini', taught } }), e => e.code === 'unavailable' && !e.message.includes(LESSON)); assert.deepEqual(f.calls, ['gemini']);
+});
 test('server marking uses OpenAI first and reaches Kimi after Gemini failure', async () => {
   const h = backend({ failed: ['openai', 'gemini'] });
   assert.equal(await h.api.askGemini('gemini-key', 'Mark JSON', [{ mimeType: 'image/png', data: 'WORKING' }]), 'kimi answer');
