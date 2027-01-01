@@ -19,7 +19,7 @@
 // tools/worksheet-scan-tests.mjs runs every function here in node.
 // =====================================================================
 
-export const WSCAN_VERSION = "1.132.0";
+export const WSCAN_VERSION = "1.133.0";
 
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = n => {

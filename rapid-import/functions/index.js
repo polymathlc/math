@@ -19,7 +19,7 @@ const bucket = () => getStorage().bucket('mathgen--app.firebasestorage.app');
 const key = defineSecret('GEMINI_API_KEY');
 const openaiKey = defineSecret('OPENAI_API_KEY');
 const kimiKey = defineSecret('MOONSHOT_API_KEY');
-const openaiModel = defineString('MATH_RAPID_IMPORT_OPENAI_MODEL', {default:'gpt-6.3-astra'});
+const openaiModel = defineString('MATH_RAPID_IMPORT_OPENAI_MODEL', {default:'gpt-6.1-sol'});
 const model = defineString('MATH_RAPID_IMPORT_MODEL', {default:'gemini-4-neon'});
 const JOBS = 'mathRapidImports';
 const callOpts = {region:'us-central1', timeoutSeconds:120, memory:'512MiB', maxInstances:4};

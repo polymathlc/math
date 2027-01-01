@@ -137,7 +137,7 @@ test('a model reply is cut down to the document inside it', () => {
 // ---------------------------------------------------------------------------
 test('clean keeps known fields only, and makes ids safe and unique', () => {
   const out = A.clean([
-    { id: 'xa_abcd_1', title: '  Sweets  ', html: PAGE, height: 9999, source: 'uploaded', evil: '<script>', brief: 'b', model: 'gpt-6.1-sol', effort: 'high', size: 'rich', chartAppId: 'app_1', updatedAt: '2026-11-11T00:00:00Z' },
+    { id: 'xa_abcd_1', title: '  Sweets  ', html: PAGE, height: 9999, source: 'uploaded', evil: '<script>', brief: 'b', model: 'gpt-6.3-astra', effort: 'high', size: 'rich', chartAppId: 'app_1', updatedAt: '2026-11-11T00:00:00Z' },
     { id: 'xa_abcd_1', html: '<p>two</p>', height: 'abc', source: 'hacker' },
     { id: '"><img onerror=1>', html: '<p>three</p>', height: 100 }
   ]);
@@ -165,7 +165,7 @@ test('clean drops rows with no page, stops at MAX_APPS, and never cuts an app in
 });
 
 test('forPupil hands over the page and nothing of the teacher\'s notes', () => {
-  const out = A.forPupil([{ html: PAGE, brief: 'secret plan', model: 'gpt-6.1-sol', chartAppId: 'app_1', source: 'generated', title: 'T' }]);
+  const out = A.forPupil([{ html: PAGE, brief: 'secret plan', model: 'gpt-6.3-astra', chartAppId: 'app_1', source: 'generated', title: 'T' }]);
   assert.deepEqual(Object.keys(out[0]).sort(), ['height', 'html', 'id', 'title']);
 });
 
@@ -327,7 +327,7 @@ test('the server\'s limits are the page\'s limits', () => {
 
 test('the server sends a pupil ONLY id, title, html and height, and drops what it cannot send whole', () => {
   const out = serverClean([
-    { id: 'xa_srv_ok1', title: 'T', html: PAGE, height: 2000, brief: 'notes', model: 'gpt-6.1-sol', chartAppId: 'a' },
+    { id: 'xa_srv_ok1', title: 'T', html: PAGE, height: 2000, brief: 'notes', model: 'gpt-6.3-astra', chartAppId: 'a' },
     { html: '' },
     { html: 'x'.repeat(A.HTML_MAX + 1) },
     { id: 'xa_srv_ok1', html: '<p>b</p>', height: 10 },

@@ -526,6 +526,9 @@ Run `node --test tools/consult-bridge-tests.mjs` after touching any of it.
 ## Current AI defaults — v1.132.0 (2 Jan 2027)
 - Zhi Kai: "update all chatgpt models to astra 6.3 except decision and image models. gemini update to latest neon
   models", with every student screen unchanged. GPT 6.3 Astra (`gpt-6.3-astra`, $8/$40 per million tokens) is the
+
+**Since v1.133.0 ChatGPT is GPT-6.1 Sol again** (value test, 2 Jan 2027: same marks as GPT-6.3 Astra at about a quarter of the price); what is written here about Astra as the default is older.
+
   default text, vision and thinking model. `OPENAI_MODEL` in `functions/index.js` answers the pupils of EVERY Polymath
   app, so putting `gpt-6.1-sol` back there is the way back.
 - Gemini is `gemini-4-neon` with `gemini-3.8-flash` behind it. Neon takes low / medium / high / xhigh, refuses

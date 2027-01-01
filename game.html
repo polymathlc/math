@@ -1429,7 +1429,7 @@ const AI_ENGINE_STORE_LEGACY = { engine: 'mq_ai_engine', key: 'mq_openai_key', m
     });
   } catch (e) { /* private browsing: the panel still works, it just won't persist */ }
 })();
-const OPENAI_DEFAULT_MODEL = 'gpt-6.3-astra';
+const OPENAI_DEFAULT_MODEL = 'gpt-6.1-sol';
 /* A REASONING MODEL IS A FAMILY, NOT ONE ID, and this is the one place the
    family is named. gpt-5.x and gpt-6-astra behave identically where the
    request SHAPE is concerned — both take `reasoning_effort` and both REFUSE a
@@ -1445,8 +1445,8 @@ const OPENAI_REASONING_RE = /^(gpt-[5-9]|o[1-9])/;
    that was only ever a default is lifted to the new one ONCE, per device, and
    the flag is what makes a DELIBERATE pick of the old model stick: it is still
    in the dropdown, and choosing it there has to mean something. */
-const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol'];
-const OPENAI_MODEL_GEN = 'astra63';
+const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.3-astra'];
+const OPENAI_MODEL_GEN = 'sol61b';
 (function _openAiLiftDefaultOnce() {
   try {
     if (localStorage.getItem(AI_ENGINE_STORE.modelGen) === OPENAI_MODEL_GEN) return;

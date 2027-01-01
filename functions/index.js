@@ -307,7 +307,7 @@ async function withAiTimeLimit(run, timeout) {
   } finally { clearTimeout(timer); }
 }
 const SERVER_TEXT_ENGINES = ['openai', 'gemini', 'kimi'];
-const OPENAI_ALLOWED_MODELS = ['gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-astra-fast', 'gpt-5.6-sol', 'gpt-6-luna', 'gpt-4o-mini', 'gpt-4o', 'gpt-4.1', 'o3', 'o4-mini'];
+const OPENAI_ALLOWED_MODELS = ['gpt-6.1-sol', 'gpt-6.3-astra', 'gpt-6-astra', 'gpt-6-astra-fast', 'gpt-5.6-sol', 'gpt-6-luna', 'gpt-4o-mini', 'gpt-4o', 'gpt-4.1', 'o3', 'o4-mini'];
 // THE LIGHT TIER: any signed-in caller may name these, because each costs LESS
 // than OPENAI_MODEL — a pupil naming one cannot raise the bill. The apps use it
 // for jobs the code already checks (a topic pick, a grammar fix, a paper's
@@ -1592,8 +1592,9 @@ const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 // Pupils use the server default; teachers may choose a reviewed allowlisted
 // model without exposing the centre's key or accepting arbitrary model ids.
 // Zhi Kai, 2 Jan 2027: "update all chatgpt models to astra 6.3 except decision and image models".
-// To go back, put "gpt-6.1-sol" here: every app's pupils are answered by this one line.
-const OPENAI_MODEL = "gpt-6.3-astra";
+// Back to Sol on his pick after the value test: same marks, about a quarter of the price.
+// For Astra, put "gpt-6.3-astra" here: every app's pupils are answered by this one line.
+const OPENAI_MODEL = "gpt-6.1-sol";
 // A REASONING MODEL IS A FAMILY, NOT ONE ID. gpt-5.x and gpt-6-astra want the
 // same request SHAPE — `reasoning_effort` yes, `temperature` never — so a gate
 // written as /^gpt-5/ would send the newer model a temperature it answers with
@@ -1929,8 +1930,8 @@ export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
 // one allows nine. Everything else follows `askOpenAi`'s rules:
 //  • THE TEACHER ONLY. A pupil never generates an app, and the bill is the
 //    centre's.
-//  • THE MODEL IS ONE OF TWO, chosen on the client — GPT 6.3 Astra (with
-//    a reasoning effort) or GPT 6 Luna (size only). Anything else is Astra.
+//  • THE MODEL IS ONE OF TWO, chosen on the client — GPT 6.1 Sol (with
+//    a reasoning effort) or GPT 6 Luna (size only). Anything else is Sol.
 //  • THE SIZE IS A KEY and the token budget is decided HERE, so a client
 //    cannot ask for an unbounded answer. The budget is the page; the effort's
 //    reasoning headroom is added on top, and the whole is clamped to what the
@@ -1939,7 +1940,7 @@ export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
 //    apps never closes the text engine for marking, and the other way round.
 // =====================================================================
 const CHART_APP_OPTS = { secrets: [OPENAI_API_KEY], timeoutSeconds: 540, memory: "512MiB", maxInstances: 5, enforceAppCheck: ENFORCE_APP_CHECK };
-const CHART_APP_MODELS = ["gpt-6.3-astra", "gpt-6-luna"];
+const CHART_APP_MODELS = ["gpt-6.1-sol", "gpt-6-luna"];
 const CHART_APP_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const CHART_APP_SIZES = { compact: 7000, standard: 14000, rich: 24000 };
 const CHART_APP_REASONING = { low: 3000, medium: 6000, high: 12000, xhigh: 18000, max: 24000 };

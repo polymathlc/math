@@ -5225,7 +5225,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.132.0"></script>
+<script src="explanation-apps.js?v=1.133.0"></script>
 </head>
 <body>
 
@@ -6384,7 +6384,7 @@ arcadeSyncOpen();
   <div class="overlay-card">
     <div class="overlay-head"><h3>🧠 AI Engine</h3><button class="close" data-close="aiEngineOverlay">×</button></div>
     <div class="overlay-body">
-      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:18px;line-height:1.65;">GPT 6.3 Astra powers text, images you upload, and thinking tasks by default. Gemini takes over if ChatGPT fails, followed by Kimi. The teacher’s engine choice is shared with signed-in devices. Speech and picture generation keep their own specialist models.</p>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:18px;line-height:1.65;">GPT 6.1 Sol powers text, images you upload, and thinking tasks by default. Gemini takes over if ChatGPT fails, followed by Kimi. The teacher’s engine choice is shared with signed-in devices. Speech and picture generation keep their own specialist models.</p>
       <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:18px;line-height:1.65;">🔗 <b>One key covers all four subjects.</b> Maths, Science, English and Chinese share this browser's storage, so a key saved here is saved for all of them — and 🔍 <b>Check answer keys</b> can put ChatGPT and Gemini side by side in whichever app you are in.</p>
       <div class="editor-field"><label>Engine</label>
         <label class="ai-engine-opt">
@@ -6393,7 +6393,7 @@ arcadeSyncOpen();
         </label>
         <label class="ai-engine-opt">
           <input type="radio" name="aiEngineChoice" value="openai" checked>
-          <span><b>ChatGPT</b> <span class="dim">— GPT 6.3 Astra · default for text, vision and thinking · server key</span></span>
+          <span><b>ChatGPT</b> <span class="dim">— GPT 6.1 Sol · default for text, vision and thinking · server key</span></span>
         </label>
         <label class="ai-engine-opt">
           <input type="radio" name="aiEngineChoice" value="kimi">
@@ -6402,8 +6402,8 @@ arcadeSyncOpen();
       </div>
       <div class="editor-field"><label>ChatGPT model</label>
         <select id="aiEngineModel">
-          <option value="gpt-6.3-astra" selected>gpt-6.3-astra — default for text, vision and thinking</option>
-          <option value="gpt-6.1-sol">gpt-6.1-sol — a quarter of the price</option>
+          <option value="gpt-6.1-sol" selected>gpt-6.1-sol — default for text, vision and thinking</option>
+          <option value="gpt-6.3-astra">gpt-6.3-astra — faster, four times the price</option>
           <option value="gpt-6-astra">gpt-6-astra</option>
           <option value="gpt-6-astra-fast">gpt-6-astra-fast — same model, quicker, less thinking</option>
           <option value="gpt-5.6-sol">gpt-5.6-sol — the previous flagship</option>
@@ -7084,7 +7084,7 @@ arcadeSyncOpen();
         <div class="qc-gen-row">
           <div class="editor-field"><label>Model</label>
             <div class="qc-radio-row">
-              <label class="qc-radio"><input type="radio" name="qcAppModel" value="gpt-6.3-astra" checked> GPT 6.3 Astra</label>
+              <label class="qc-radio"><input type="radio" name="qcAppModel" value="gpt-6.1-sol" checked> GPT 6.1 Sol</label>
               <label class="qc-radio"><input type="radio" name="qcAppModel" value="gpt-6-luna"> GPT 6 Luna</label>
             </div>
           </div>
@@ -7757,7 +7757,7 @@ const AI_ENGINE_STORE_LEGACY = { engine: 'mq_ai_engine', key: 'mq_openai_key', m
     });
   } catch (e) { /* private browsing: the panel still works, it just won't persist */ }
 })();
-const OPENAI_DEFAULT_MODEL = 'gpt-6.3-astra';
+const OPENAI_DEFAULT_MODEL = 'gpt-6.1-sol';
 /* A REASONING MODEL IS A FAMILY, NOT ONE ID, and this is the one place the
    family is named. gpt-5.x and gpt-6-astra behave identically where the
    request SHAPE is concerned — both take `reasoning_effort` and both REFUSE a
@@ -7773,8 +7773,8 @@ const OPENAI_REASONING_RE = /^(gpt-[5-9]|o[1-9])/;
    that was only ever a default is lifted to the new one ONCE, per device, and
    the flag is what makes a DELIBERATE pick of the old model stick: it is still
    in the dropdown, and choosing it there has to mean something. */
-const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.1-sol'];
-const OPENAI_MODEL_GEN = 'astra63';
+const OPENAI_SUPERSEDED_MODELS = ['gpt-5.6-sol', 'gpt-6-astra', 'gpt-6.3-astra'];
+const OPENAI_MODEL_GEN = 'sol61b';
 (function _openAiLiftDefaultOnce() {
   try {
     if (localStorage.getItem(AI_ENGINE_STORE.modelGen) === OPENAI_MODEL_GEN) return;
@@ -24158,7 +24158,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.132.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.133.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -24239,8 +24239,8 @@ window.termStarterToVetting = termStarterToVetting;
 //   • 📥 Built-in sums go to the bank only through 📋 Vetting (saveVettingDoc),
 //     skipping any id already in the bank or in vetting — never overwritten.
 // =====================================================================
-const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.132.0";
-const SW_TOPIC_VERSION = "1.132.0";
+const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.133.0";
+const SW_TOPIC_VERSION = "1.133.0";
 var _sw = {
   eng: null, loading: null, error: "",
   level: "P5", topicId: "",
@@ -41250,7 +41250,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.132.0 · 2027-01-02";
+const APP_VERSION = "v1.133.0 · 2027-01-02";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)
@@ -42087,13 +42087,13 @@ const QC_COMMENT_MAX = 200;
 const QC_APP_TITLE_MAX = 120;
 const QC_APP_BRIEF_MAX = 4000;
 const QC_APP_HTML_MAX = 600000;        // well under Firestore's 1 MB document cap
-// The two engines Zhi Kai asked for (Astra took Sol's place in January 2027). Astra takes a reasoning effort; Luna is the
+// The two engines Zhi Kai asked for (Astra stood in for Sol on 2 January 2027). Sol takes a reasoning effort; Luna is the
 // light model and takes a size only.
 const QC_APP_MODELS = {
-  "gpt-6.3-astra": { label: "GPT 6.3 Astra", effort: true },
+  "gpt-6.1-sol": { label: "GPT 6.1 Sol", effort: true },
   "gpt-6-luna":  { label: "GPT 6 Luna",  effort: false },
 };
-const QC_APP_DEFAULT_MODEL = "gpt-6.3-astra";
+const QC_APP_DEFAULT_MODEL = "gpt-6.1-sol";
 const QC_APP_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const QC_APP_DEFAULT_EFFORT = "medium";
 // SIZE is how much app the model is asked to write: the length of the page it

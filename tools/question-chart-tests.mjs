@@ -494,9 +494,9 @@ test('an app needs a page or an https link — nothing else', () => {
 });
 test('generator settings: Luna has no effort, unknowns fall to Sol / medium / standard', () => {
   eq(M.qcAppRequestShape('gpt-6-luna', 'max', 'rich'), { model: 'gpt-6-luna', effort: '', size: 'rich' }, 'luna');
-  eq(M.qcAppRequestShape('gpt-6.3-astra', 'xhigh', 'compact'), { model: 'gpt-6.3-astra', effort: 'xhigh', size: 'compact' }, 'sol');
-  eq(M.qcAppRequestShape('gpt-4o', 'nope', 'giant'), { model: 'gpt-6.3-astra', effort: 'medium', size: 'standard' }, 'unknowns');
-  eq(Object.keys(M.QC_APP_MODELS), ['gpt-6.3-astra', 'gpt-6-luna'], 'the two models asked for');
+  eq(M.qcAppRequestShape('gpt-6.1-sol', 'xhigh', 'compact'), { model: 'gpt-6.1-sol', effort: 'xhigh', size: 'compact' }, 'sol');
+  eq(M.qcAppRequestShape('gpt-4o', 'nope', 'giant'), { model: 'gpt-6.1-sol', effort: 'medium', size: 'standard' }, 'unknowns');
+  eq(Object.keys(M.QC_APP_MODELS), ['gpt-6.1-sol', 'gpt-6-luna'], 'the two models asked for');
   eq(Object.keys(M.QC_APP_SIZES), ['compact', 'standard', 'rich'], 'sizes');
 });
 test('the page is taken out of a fenced or chatty reply, and a non-page is refused', () => {
@@ -512,9 +512,9 @@ test('server and page extract the same page from the same reply', () => {
 });
 test('the server decides the budget: Luna runs at low effort, nothing exceeds the cap', () => {
   eq(S.chartAppShape({ model: 'gpt-6-luna', effort: 'max', size: 'rich' }).effort, 'low', 'luna effort');
-  eq(S.chartAppShape({ model: 'evil-model' }).model, 'gpt-6.3-astra', 'unknown model');
+  eq(S.chartAppShape({ model: 'evil-model' }).model, 'gpt-6.1-sol', 'unknown model');
   eq(S.chartAppShape({ size: '__proto__' }).size, 'standard', 'prototype key');
-  const big = S.chartAppShape({ model: 'gpt-6.3-astra', effort: 'max', size: 'rich' });
+  const big = S.chartAppShape({ model: 'gpt-6.1-sol', effort: 'max', size: 'rich' });
   ok(big.budget <= S.CHART_APP_MAX_TOKENS, 'clamped');
   ok(S.chartAppShape({ size: 'compact', effort: 'low' }).budget < S.chartAppShape({ size: 'rich', effort: 'low' }).budget, 'size grows the budget');
   ok(S.chartAppShape({ size: 'standard', effort: 'low' }).budget < S.chartAppShape({ size: 'standard', effort: 'high' }).budget, 'effort grows the budget');
@@ -570,7 +570,7 @@ test('a pasted app is marked as the teacher\'s code, and only a page can be', ()
   eq(a.source, 'pasted'); eq(M.qcAppMetaLabel(a), 'Your code');
   eq(M.qcNormalizeApp({ title: 'x', html: '<html></html>', source: 'evil' }, 'a2').source, '', 'unknown source');
   eq(M.qcNormalizeApp({ title: 'x', url: 'https://x.org', source: 'pasted' }, 'a3').source, '', 'a link is not pasted code');
-  ok(M.qcAppMetaLabel(M.qcNormalizeApp({ title: 'x', html: '<html></html>', model: 'gpt-6.3-astra' }, 'a4')) !== 'Your code', 'a generated app');
+  ok(M.qcAppMetaLabel(M.qcNormalizeApp({ title: 'x', html: '<html></html>', model: 'gpt-6.1-sol' }, 'a4')) !== 'Your code', 'a generated app');
 });
 test('the paste-code frame is sandboxed like a generated one, and its tab is wired', () => {
   ok(/<iframe class="qc-app-frame" id="qcAppCodeFrame" sandbox="allow-scripts"/.test(src), 'sandbox');
