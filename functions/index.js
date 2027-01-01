@@ -55,7 +55,11 @@ const ADMIN_EMAILS = ["chungzhikai@gmail.com", "abigail.yew@stanfordmanpower.com
 // else: the claim is `employee: true`, which no function here treats as admin.
 const EMPLOYEE_EMAILS = ["pkeertana21@gmail.com"];
 
-const AI_TEXT_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash"];
+// Zhi Kai, 2 Jan 2027: "gemini update to latest neon models". The model Neon replaced stands behind it.
+const AI_TEXT_MODELS = ["gemini-4-neon", "gemini-3.8-flash"];
+// Neon always thinks a little, and its thinking is counted inside the output cap. This is added to
+// what each call asked for, so a short answer is never cut off. Only tokens really written are paid for.
+const AI_THINK_ROOM = 4096;
 // How much the model may think is configured differently on either side of the
 // 3.x line, and the list above deliberately spans it: 2.5 Flash takes a numeric
 // thinkingBudget (0 = off) and 400s on a named level, while 3.x takes the named
@@ -275,7 +279,7 @@ async function askGeminiOnly(apiKey, prompt, media, { maxOutputTokens = 1500, de
         return withAiTimeLimit(() => ai.models.generateContent({
           model: AI_TEXT_MODELS[i],
           contents: [{ role: "user", parts }],
-          config: { responseMimeType: "application/json", maxOutputTokens, temperature: 0.2, thinkingConfig: thinkingConfigFor(AI_TEXT_MODELS[i], 0), httpOptions: { timeout } }
+          config: { responseMimeType: "application/json", maxOutputTokens: maxOutputTokens + AI_THINK_ROOM, temperature: 0.2, thinkingConfig: thinkingConfigFor(AI_TEXT_MODELS[i], 0), httpOptions: { timeout } }
         }), timeout);
       });
       const text = (res.text || "").trim();
@@ -303,7 +307,7 @@ async function withAiTimeLimit(run, timeout) {
   } finally { clearTimeout(timer); }
 }
 const SERVER_TEXT_ENGINES = ['openai', 'gemini', 'kimi'];
-const OPENAI_ALLOWED_MODELS = ['gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-astra-fast', 'gpt-5.6-sol', 'gpt-6-luna', 'gpt-4o-mini', 'gpt-4o', 'gpt-4.1', 'o3', 'o4-mini'];
+const OPENAI_ALLOWED_MODELS = ['gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-6-astra', 'gpt-6-astra-fast', 'gpt-5.6-sol', 'gpt-6-luna', 'gpt-4o-mini', 'gpt-4o', 'gpt-4.1', 'o3', 'o4-mini'];
 // THE LIGHT TIER: any signed-in caller may name these, because each costs LESS
 // than OPENAI_MODEL — a pupil naming one cannot raise the bill. The apps use it
 // for jobs the code already checks (a topic pick, a grammar fix, a paper's
@@ -318,7 +322,7 @@ function effectiveAiEngine(data = {}) {
 async function serverTextOrder() {
   let selected = 'openai';
   try { const snap = await withAiTimeLimit(() => db.doc('config/aiEngine').get(), 3000); selected = effectiveAiEngine(snap.exists ? snap.data() : {}); }
-  catch (e) { console.warn('Shared AI preference unavailable; using GPT 6.1 Sol:', e.message || e); }
+  catch (e) { console.warn('Shared AI preference unavailable; using ChatGPT:', e.message || e); }
   return [...new Set([selected, ...SERVER_TEXT_ENGINES])];
 }
 async function askServerChat(engine, prompt, media, { maxOutputTokens = 1500, reasoningEffort = 'low', json = true, deadline = Date.now() + AI_PROVIDER_BUDGET_MS } = {}) {
@@ -1587,7 +1591,9 @@ async function isTeacherUid(uid) {
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 // Pupils use the server default; teachers may choose a reviewed allowlisted
 // model without exposing the centre's key or accepting arbitrary model ids.
-const OPENAI_MODEL = "gpt-6.1-sol";
+// Zhi Kai, 2 Jan 2027: "update all chatgpt models to astra 6.3 except decision and image models".
+// To go back, put "gpt-6.1-sol" here: every app's pupils are answered by this one line.
+const OPENAI_MODEL = "gpt-6.3-astra";
 // A REASONING MODEL IS A FAMILY, NOT ONE ID. gpt-5.x and gpt-6-astra want the
 // same request SHAPE — `reasoning_effort` yes, `temperature` never — so a gate
 // written as /^gpt-5/ would send the newer model a temperature it answers with
@@ -1923,8 +1929,8 @@ export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
 // one allows nine. Everything else follows `askOpenAi`'s rules:
 //  • THE TEACHER ONLY. A pupil never generates an app, and the bill is the
 //    centre's.
-//  • THE MODEL IS ONE OF TWO, chosen on the client — GPT 6.1 Sol (with a
-//    reasoning effort) or GPT 6 Luna (size only). Anything else is Sol.
+//  • THE MODEL IS ONE OF TWO, chosen on the client — GPT 6.3 Astra (with
+//    a reasoning effort) or GPT 6 Luna (size only). Anything else is Astra.
 //  • THE SIZE IS A KEY and the token budget is decided HERE, so a client
 //    cannot ask for an unbounded answer. The budget is the page; the effort's
 //    reasoning headroom is added on top, and the whole is clamped to what the
@@ -1933,7 +1939,7 @@ export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
 //    apps never closes the text engine for marking, and the other way round.
 // =====================================================================
 const CHART_APP_OPTS = { secrets: [OPENAI_API_KEY], timeoutSeconds: 540, memory: "512MiB", maxInstances: 5, enforceAppCheck: ENFORCE_APP_CHECK };
-const CHART_APP_MODELS = ["gpt-6.1-sol", "gpt-6-luna"];
+const CHART_APP_MODELS = ["gpt-6.3-astra", "gpt-6-luna"];
 const CHART_APP_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 const CHART_APP_SIZES = { compact: 7000, standard: 14000, rich: 24000 };
 const CHART_APP_REASONING = { low: 3000, medium: 6000, high: 12000, xhigh: 18000, max: 24000 };
@@ -2415,11 +2421,11 @@ export const aiEngineConfig = onCall(LIGHT_OPTS, async (request) => {
     if (!AI_ENGINES.includes(wanted)) throw new HttpsError("invalid-argument", "Unknown engine.");
     await db.doc(AI_ENGINE_DOC).set({
       engine: wanted,
-      modelPolicyVersion: "gpt-6.1-sol",
+      modelPolicyVersion: OPENAI_MODEL,
       updatedAt: new Date().toISOString(),
       updatedBy: auth.token && auth.token.email ? auth.token.email : auth.uid
     }, { merge: true });
-    return { engine: wanted, modelPolicyVersion: "gpt-6.1-sol", updatedAt: new Date().toISOString() };
+    return { engine: wanted, modelPolicyVersion: OPENAI_MODEL, updatedAt: new Date().toISOString() };
   }
 
   const snap = await db.doc(AI_ENGINE_DOC).get();
@@ -2427,7 +2433,7 @@ export const aiEngineConfig = onCall(LIGHT_OPTS, async (request) => {
   // Unset or implicit old defaults use OpenAI. Explicit teacher preferences
   // remain valid and still have both other providers as backups.
   const engine = effectiveAiEngine(data);
-  return { engine, modelPolicyVersion: "gpt-6.1-sol", updatedAt: data.updatedAt || null, updatedBy: data.updatedBy || null };
+  return { engine, modelPolicyVersion: OPENAI_MODEL, updatedAt: data.updatedAt || null, updatedBy: data.updatedBy || null };
 });
 
 export const getWorksheetSolutions = onCall(LIGHT_OPTS, async (request) => {

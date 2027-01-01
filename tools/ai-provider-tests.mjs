@@ -22,7 +22,7 @@ function browser({ saved = {}, signedIn = true, failures = {}, empty = [], direc
       const engine = name === 'askOpenAi' ? 'openai' : name === 'askKimi' ? 'kimi' : 'config';
       calls.push(engine); payloads.push({ engine, request });
       if (failures[engine]) throw new Error(failures[engine]);
-      if (engine === 'config') return configDeferred ? await configDeferred : { data: { engine: 'openai', modelPolicyVersion: 'gpt-6.1-sol' } };
+      if (engine === 'config') return configDeferred ? await configDeferred : { data: { engine: 'openai', modelPolicyVersion: 'gpt-6.3-astra' } };
       return { data: { text: empty.includes(engine) ? '' : engine + ' answer' } };
     },
     fetch: async (url, options) => {
@@ -36,20 +36,20 @@ function browser({ saved = {}, signedIn = true, failures = {}, empty = [], direc
       if (failures.gemini) throw new Error(failures.gemini);
       return { response: { text: () => empty.includes('gemini') ? '' : 'gemini answer' } };
     } }],
-    AI_TEXT_MODEL_NAMES: ['gemini-3.8-flash'], _thinkingConfigFor: (_, budget) => ({ thinkingLevel: budget < 0 ? 'high' : 'low' }),
+    AI_THINK_ROOM: 4096, AI_TEXT_MODEL_NAMES: ['gemini-4-neon'], _thinkingConfigFor: (_, budget) => ({ thinkingLevel: budget < 0 ? 'high' : 'low' }),
     withAiRetry: run => run(), console: { warn() {} }, AbortSignal,
   });
   vm.runInContext(browserCore + browserVision + '\nglobalThis.api = { getAiEngine, getOpenAiModel, askGeminiVision, askOpenAI, askKimiEngine, syncAiEngineConfig, textEngineOrder };', context);
   return { api: context.api, calls, payloads, storage, context };
 }
 
-test('signed-in pupil with no browser key starts with GPT 6.1 Sol', async () => {
+test('signed-in pupil with no browser key starts with GPT 6.3 Astra', async () => {
   const h = browser();
   assert.equal(h.api.getAiEngine(), 'openai');
-  assert.equal(h.api.getOpenAiModel(), 'gpt-6.1-sol');
+  assert.equal(h.api.getOpenAiModel(), 'gpt-6.3-astra');
   assert.equal(await h.api.askGeminiVision('Read the picture', [{ mimeType: 'image/png', data: 'PICTURE' }]), 'openai answer');
   assert.deepEqual(h.calls, ['openai']);
-  assert.equal(h.payloads[0].request.model, 'gpt-6.1-sol');
+  assert.equal(h.payloads[0].request.model, 'gpt-6.3-astra');
   assert.equal(h.payloads[0].request.reasoningEffort, 'low');
   assert.equal(h.payloads[0].request.media[0].data, 'PICTURE');
 });
@@ -73,7 +73,7 @@ test('all provider failures retain actionable provider names', async () => {
 });
 test('extended thinking uses the same Sol model with high effort', async () => {
   const h = browser(); await h.api.askGeminiVision('Check arithmetic', [], { thinkingBudget: -1 });
-  assert.equal(h.payloads[0].request.model, 'gpt-6.1-sol');
+  assert.equal(h.payloads[0].request.model, 'gpt-6.3-astra');
   assert.equal(h.payloads[0].request.reasoningEffort, 'high');
 });
 test('none and minimal are normalised to the supported low effort', async () => {
@@ -84,8 +84,8 @@ test('none and minimal are normalised to the supported low effort', async () => 
 });
 test('old defaults migrate once and later manual choices remain', () => {
   const h = browser({ saved: { sq_ai_engine: 'gemini', sq_openai_model: 'gpt-6-astra', sq_openai_model_gen: 'astra' } });
-  assert.equal(h.api.getAiEngine(), 'openai'); assert.equal(h.api.getOpenAiModel(), 'gpt-6.1-sol');
-  const manual = browser({ saved: { sq_ai_engine: 'gemini', sq_ai_engine_gen: 'sol61', sq_openai_model: 'gpt-6-astra', sq_openai_model_gen: 'sol61' } });
+  assert.equal(h.api.getAiEngine(), 'openai'); assert.equal(h.api.getOpenAiModel(), 'gpt-6.3-astra');
+  const manual = browser({ saved: { sq_ai_engine: 'gemini', sq_ai_engine_gen: 'sol61', sq_openai_model: 'gpt-6-astra', sq_openai_model_gen: 'astra63' } });
   assert.equal(manual.api.getAiEngine(), 'gemini'); assert.equal(manual.api.getOpenAiModel(), 'gpt-6-astra');
 });
 test('a delayed config response cannot apply the previous account’s preference', async () => {
@@ -127,7 +127,7 @@ test('direct OpenAI requests omit temperature and retain image/PDF content', asy
   const h = browser({ signedIn: false, saved: { sq_openai_key: 'test-key' } });
   await h.api.askOpenAI('Read it', [{ mimeType: 'image/png', data: 'IMAGE' }, { mimeType: 'application/pdf', data: 'PDF' }], { temperature: 0.2, json: true });
   const body = h.payloads[0].request;
-  assert.equal(body.model, 'gpt-6.1-sol'); assert.equal(body.reasoning_effort, 'low');
+  assert.equal(body.model, 'gpt-6.3-astra'); assert.equal(body.reasoning_effort, 'low');
   assert.equal('temperature' in body, false); assert.ok(body.max_completion_tokens >= 4096);
   assert.equal(body.messages[0].content[1].type, 'image_url'); assert.equal(body.messages[0].content[2].type, 'file');
   assert.equal(body.messages[0].content.at(-1).text, 'Reply with JSON only.');
@@ -157,12 +157,12 @@ function backend({ configured = ['openai', 'gemini', 'kimi'], failed = [], prefe
   const calls = [], payloads = [], options = {};
   let clock = 10000;
   const context = vm.createContext({
-    OPENAI_MODEL: 'gpt-6.1-sol', OPENAI_REASONING_RE: /^(gpt-[5-9]|o[1-9])/,
+    OPENAI_MODEL: 'gpt-6.3-astra', OPENAI_REASONING_RE: /^(gpt-[5-9]|o[1-9])/,
     OPENAI_MAX_OUTPUT: 32000, OPENAI_URL: 'https://api.openai.com/v1/chat/completions',
     KIMI_MODEL: 'kimi-k3', KIMI_MODEL_RE: /^(kimi|moonshot)[A-Za-z0-9._-]*$/, KIMI_SLOT: {}, KIMI_MAX_OUTPUT: 32000, KIMI_URL: 'https://api.moonshot.ai/v1/chat/completions',
     OPENAI_API_KEY: { value: () => configured.includes('openai') ? 'test-key' : '' },
     MOONSHOT_API_KEY: { value: () => configured.includes('kimi') ? 'test-key' : '' },
-    AI_TEXT_MODELS: ['gemini-3.8-flash', 'gemini-2.5-flash'], thinkingConfigFor: () => ({ thinkingLevel: 'low' }),
+    AI_THINK_ROOM: 4096, AI_TEXT_MODELS: ['gemini-4-neon', 'gemini-3.8-flash'], thinkingConfigFor: () => ({ thinkingLevel: 'low' }),
     GoogleGenAI: class { models = { generateContent: async request => {
       calls.push('gemini'); payloads.push({ engine: 'gemini', request });
       clock += elapsed.gemini || 0;
@@ -213,7 +213,7 @@ test('shared OpenAI callable honours validated teacher model/effort overrides', 
 test('pupils cannot choose a different billed model and explicit total budget stays exact', async () => {
   const h = backend();
   await h.api.askOpenAi({ auth: { uid: 'pupil', token: {} }, data: { prompt: 'Compute', model: 'gpt-6-astra', reasoningEffort: 'minimal', maxOutputTokens: 8000, exactOutputBudget: true } });
-  const body = h.payloads[0].request; assert.equal(body.model, 'gpt-6.1-sol'); assert.equal(body.reasoning_effort, 'low'); assert.equal(body.max_completion_tokens, 8000);
+  const body = h.payloads[0].request; assert.equal(body.model, 'gpt-6.3-astra'); assert.equal(body.reasoning_effort, 'low'); assert.equal(body.max_completion_tokens, 8000);
 });
 test('any signed-in caller may ask for the cheaper light model, and nothing dearer', async () => {
   const h = backend();
@@ -221,7 +221,7 @@ test('any signed-in caller may ask for the cheaper light model, and nothing dear
   const body = h.payloads[0].request;
   assert.equal(body.model, 'gpt-6-luna'); assert.equal(body.reasoning_effort, 'low'); assert.equal('temperature' in body, false);
   await h.api.askOpenAi({ auth: { uid: 'pupil', token: {} }, data: { prompt: 'Compute', model: 'gpt-6-astra' } });
-  assert.equal(h.payloads[1].request.model, 'gpt-6.1-sol');
+  assert.equal(h.payloads[1].request.model, 'gpt-6.3-astra');
   await h.api.askOpenAi({ auth: { uid: 'teacher', token: { admin: true } }, data: { prompt: 'Fix grammar', model: 'gpt-6-luna' } });
   assert.equal(h.payloads[2].request.model, 'gpt-6-luna');
 });
@@ -250,18 +250,18 @@ test('an exhausted chain deadline starts no further billable provider request', 
   assert.deepEqual(h.calls, []);
 });
 
-test('online worker uses GPT 6.1 Sol and has three-provider image fallback', async () => {
+test('online worker uses GPT 6.3 Astra and has three-provider image fallback', async () => {
   const calls = [], payloads = [];
   const context = vm.createContext({
     openaiKey: { value: () => 'test' }, kimiKey: { value: () => 'test' }, key: { value: () => 'test' },
-    openaiModel: { value: () => 'gpt-6.1-sol' }, model: { value: () => 'gemini-2.5-flash' }, AbortSignal,
+    openaiModel: { value: () => 'gpt-6.3-astra' }, model: { value: () => 'gemini-4-neon' }, AbortSignal,
     fetch: async (url, options) => { const provider = url.includes('moonshot') ? 'kimi' : 'openai'; calls.push(provider); payloads.push(JSON.parse(options.body)); return provider === 'openai' ? { ok: false, status: 429 } : { ok: true, json: async () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"answer":3}' } }] }) }; },
     GoogleGenAI: class { models = { generateContent: async () => { calls.push('gemini'); throw new Error('busy'); } }; },
   });
   vm.runInContext(cut(worker, 'async function ask(', '\nasync function checkQuestion(') + '\nglobalThis.ask = ask;', context);
   const result = await context.ask('Read the figure', ['IMAGE'], {});
   assert.deepEqual(calls, ['openai', 'gemini', 'kimi']); assert.equal(result.text, '{"answer":3}');
-  assert.equal(payloads[0].model, 'gpt-6.1-sol'); assert.equal(payloads[0].reasoning_effort, 'medium');
+  assert.equal(payloads[0].model, 'gpt-6.3-astra'); assert.equal(payloads[0].reasoning_effort, 'medium');
   assert.equal(payloads[1].messages[0].content[1].image_url.url, 'data:image/jpeg;base64,IMAGE');
   assert.equal(payloads[1].reasoning_effort, 'high'); assert.equal(payloads[1].max_completion_tokens, 24000);
   assert.equal('max_tokens' in payloads[1], false); assert.equal('temperature' in payloads[1], false);
@@ -619,4 +619,17 @@ test('the card says so when the page thinks admin but the server billed a pupil'
   assert.equal(mismatchNote({ uid: 'kid', email: 'kid@example.com', role: 'student' }, { cap: 120, staff: false }), '', 'a pupil at the pupil cap is told nothing extra');
   assert.equal(mismatchNote(admin, undefined), '');
   assert.equal(mismatchNote(null, { staff: false }), '');
+});
+// Zhi Kai, 2 Jan 2027: every ChatGPT model on Astra 6.3 except decision and image models, Gemini on Neon.
+test('the page, the game and the server name the same newest models, with an older one behind Gemini', () => {
+  for (const file of ['index.html', 'game.html']) {
+    const page = read(file);
+    assert.match(page, /const OPENAI_DEFAULT_MODEL = 'gpt-6\.3-astra';/, file);
+    assert.match(page, /const AI_MODEL = "gemini-4-neon";\nconst AI_FALLBACK_MODELS = \["gemini-3\.8-flash"\];/, file);
+    assert.match(page, /maxOutputTokens: maxOutputTokens \+ AI_THINK_ROOM/, file + ': room for thinking');
+  }
+  const server = read('functions/index.js');
+  assert.match(server, /const OPENAI_MODEL = "gpt-6\.3-astra";/);
+  assert.match(server, /const OPENAI_ALLOWED_MODELS = \['gpt-6\.3-astra', 'gpt-6\.1-sol'/);
+  assert.match(server, /const AI_TEXT_MODELS = \["gemini-4-neon", "gemini-3\.8-flash"\];/);
 });
