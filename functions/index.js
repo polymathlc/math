@@ -30,11 +30,19 @@ import { createWorksheetScan, SCANS as WORKSHEET_SCANS } from "./worksheet-scan.
 import { defineSecret } from "firebase-functions/params";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import Taught from "./taught.cjs";
 import { getAuth } from "firebase-admin/auth";
 import { GoogleGenAI } from "@google/genai";
 
 initializeApp();
 const db = getFirestore();
+// 🧠 What Mr Chung has taught ChungGPT on polymathlc.com.sg/trainer (2 Jan 2027). The Science portal,
+// Study Buddy and Papers say what a call is for (`taught: { app, use, subject, topic, text }`) and
+// the words are added HERE, so no browser ever holds them. taught.cjs is the same file as in
+// polymathlc/cer trainer-function: change it there first. Nothing taught, or not read in time, and
+// the call is exactly what it was before.
+const taughtStore = Taught.createTaught({ read: async path => { const s = await db.doc(path).get(); return s.exists ? s.data() : null; } });
+const taughtFor = (d, auth) => d.taught ? taughtStore.notes(d.taught, { uid: auth.uid, claims: auth.token }) : Promise.resolve(Taught.NOTHING);
 
 const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY");
 // The BACKUP engine's key. It lives here — as a Firebase secret, on the
@@ -267,19 +275,19 @@ async function withAiRetry(run, { tries = 2, baseDelayMs = 1000 } = {}) {
     }
   }
 }
-async function askGeminiOnly(apiKey, prompt, media, { maxOutputTokens = 1500, deadline = Date.now() + 60000 } = {}) {
+async function askGeminiOnly(apiKey, prompt, media, { maxOutputTokens = 1500, deadline = Date.now() + 60000, system = "", json = true, each = 15000, models = AI_TEXT_MODELS } = {}) {
   const ai = new GoogleGenAI({ apiKey });
   const parts = [{ text: prompt }];
   (media || []).forEach(m => parts.push({ inlineData: { mimeType: m.mimeType, data: m.data } }));
   let lastErr = null;
-  for (let i = 0; i < AI_TEXT_MODELS.length; i++) {
+  for (let i = 0; i < models.length; i++) {
     try {
       const res = await withAiRetry(() => {
-        const timeout = remainingAiTime(deadline, 15000);
+        const timeout = remainingAiTime(deadline, each);
         return withAiTimeLimit(() => ai.models.generateContent({
-          model: AI_TEXT_MODELS[i],
+          model: models[i],
           contents: [{ role: "user", parts }],
-          config: { responseMimeType: "application/json", maxOutputTokens: maxOutputTokens + AI_THINK_ROOM, temperature: 0.2, thinkingConfig: thinkingConfigFor(AI_TEXT_MODELS[i], 0), httpOptions: { timeout } }
+          config: { ...(json ? { responseMimeType: "application/json" } : {}), ...(system ? { systemInstruction: system } : {}), maxOutputTokens: maxOutputTokens + AI_THINK_ROOM, temperature: 0.2, thinkingConfig: thinkingConfigFor(models[i], 0), httpOptions: { timeout } }
         }), timeout);
       });
       const text = (res.text || "").trim();
@@ -1829,7 +1837,7 @@ const OPENAI_SLOT = {
 };
 function reserveOpenAiSlot(uid, auth) { return reserveBackupSlot(uid, OPENAI_SLOT, auth); }
 
-export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
+export const askOpenAi = onCall({ ...OPENAI_OPTS, secrets: [OPENAI_API_KEY, GEMINI_API_KEY] }, async (request) => {
   const auth = requireAuth(request);
   const key = (OPENAI_API_KEY.value() || "").trim();
   // Named precisely, because the app in front of this has to be able to tell
@@ -1863,7 +1871,22 @@ export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
     parts.push({ mimeType, data, isPdf });
   }
 
-  await reserveOpenAiSlot(auth.uid, auth);
+  // 🧠 The Gemini backup of a call that carries what Mr Chung taught runs here too: the apps' own
+  // Gemini runs in the browser, which must never see it. With nothing to add, the page is told so
+  // at once and asks its own Gemini as always. It counts on the same daily allowance.
+  const askedFor = prompt + " " + system;
+  if (d.engine === "gemini") {
+    const his = await taughtFor(d, auth);
+    if (!his.text) return { text: "", untaught: true };
+    await reserveBackupSlot(auth.uid, { ...OPENAI_SLOT, interval: 0 }, auth);
+    try {
+      const text = await askGeminiOnly(GEMINI_API_KEY.value(), prompt, parts, { system: [system, his.text].filter(Boolean).join("\n\n"), json: !!d.json,
+        maxOutputTokens: Math.min(Number(d.maxOutputTokens) || 512, 32000), each: 120000, deadline: Date.now() + 180000, models: AI_TEXT_MODELS.slice(0, 1) });
+      return { text: Taught.scrub(text, his, askedFor).trim(), model: AI_TEXT_MODELS[0] };
+    } catch (e) { throw new HttpsError("unavailable", "The backup could not answer just now."); }
+  }
+
+  const [his] = await Promise.all([taughtFor(d, auth), reserveOpenAiSlot(auth.uid, auth)]);
 
   const content = [{ type: "text", text: prompt }];
   parts.forEach((m, i) => {
@@ -1872,6 +1895,7 @@ export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
   });
   const messages = [];
   if (system) messages.push({ role: "system", content: system });
+  if (his.text) messages.push({ role: "system", content: his.text });
   messages.push({ role: "user", content });
 
   const body = {
@@ -1914,7 +1938,7 @@ export const askOpenAi = onCall(OPENAI_OPTS, async (request) => {
   const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (typeof text !== "string" || !text.trim()) throw new HttpsError("internal", "ChatGPT returned an unexpected response shape.");
   if (data.choices[0].finish_reason === "length") throw new HttpsError("internal", "ChatGPT response was incomplete.");
-  return { text: text.trim(), model };
+  return { text: Taught.scrub(text, his, askedFor).trim(), model };
 });
 
 // =====================================================================
@@ -2331,12 +2355,13 @@ export const askKimi = onCall(KIMI_OPTS, async (request) => {
     parts.push({ mimeType, data });
   }
 
-  await reserveBackupSlot(auth.uid, KIMI_SLOT, auth);
+  const [his] = await Promise.all([taughtFor(d, auth), reserveBackupSlot(auth.uid, KIMI_SLOT, auth)]);
 
   const content = [{ type: "text", text: prompt }];
   parts.forEach(m => content.push({ type: "image_url", image_url: { url: `data:${m.mimeType};base64,${m.data}` } }));
   const messages = [];
   if (system) messages.push({ role: "system", content: system });
+  if (his.text) messages.push({ role: "system", content: his.text });
   messages.push({ role: "user", content });
 
   const body = {
@@ -2381,7 +2406,7 @@ export const askKimi = onCall(KIMI_OPTS, async (request) => {
   const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
   if (typeof text !== "string" || !text.trim()) throw new HttpsError("internal", "Kimi returned an unexpected response shape.");
   if (data.choices[0].finish_reason === "length") throw new HttpsError("internal", "Kimi response was incomplete.");
-  return { text: text.trim(), model };
+  return { text: Taught.scrub(text, his, prompt + " " + system).trim(), model };
 });
 
 // =====================================================================
