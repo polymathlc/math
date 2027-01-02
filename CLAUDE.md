@@ -2,6 +2,14 @@
 
 Guidance for Claude when working in this repo.
 
+## 🚫 Secondary 1 questions are hidden (v1.134.0, 2 Jan 2027)
+
+- Zhi Kai: "For the /trainer, do not show [Sec 1] questions. And in CER and Tutor, whatever app that involves [Sec 1] question, do not show [Sec 1] questions anymore. Hide them."
+- **A second row in `syllabus-hide.js`** (`key: 'sec1'`, `isLevel: true`), beside Speed, so it is applied at every door Speed is: the bank, vetting, practice, worksheets, the games, PSLE Papers. It goes by the question's LEVEL label (`levelRe`), an `S1.` objective or a "Sec 1 …" topic label; never by the words of the question. Nothing is deleted: 👁 View hidden lists them and ↩ Show this one brings one back.
+- **Bring Sec 1 back**: `enabled: false` on that row and bump the import's `?v=` in index.html AND game.html.
+- The same rule for the Science bank is `sec1.cjs` / `sec1.js` in cer, tutor and anskey.
+- Run `node --test tools/syllabus-hide-tests.mjs` and `tools/syllabus-hide-browser.mjs`.
+
 ## 🧠 What Mr Chung taught ChungGPT, in `askOpenAi` and `askKimi` (2 Jan 2027)
 
 - Zhi Kai: the trainer "should be for all apps whether generating answers, marking, live help, /tutor, /paper /cer all implement". The Science portal, Study Buddy and Papers send `taught: { app, use: 'answer'|'help'|'mark', subject, topic, text }`; `functions/taught.cjs` (BYTE FOR BYTE polymathlc/cer `trainer-function/functions/taught.cjs`, change it there first) reads `onlineSettings/trainer/private/taught` and the words go in as one more system message. **No browser ever holds them**: never return them, log them or put them in code (cer is public).

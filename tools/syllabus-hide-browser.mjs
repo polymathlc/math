@@ -318,6 +318,29 @@ await scenario('🧒 a pupil session never shows a speed question', async page =
   assert.equal(await page.isVisible('#bankHiddenNote'), false, 'the teacher note is never shown to a pupil');
 });
 
+await scenario('🏫 a Secondary 1 question is hidden from the teacher and the pupil, and still stored', async page => {
+  const sec1 = Q('sec1a', 'Solving a linear equation', 'Sec 1', 'Algebra', 'Solve 3x + 4 = 19.');
+  await boot(page, 'teacher', sec1);
+  await nav(page, 'bank');
+  await page.waitForSelector('#bankList [data-bank-row]');
+  const ids = await bankIds(page);
+  assert.ok(!ids.includes('sec1a'), 'not in the bank list');
+  ['ok1', 'ok2', 'ok3'].forEach(id => assert.ok(ids.includes(id), id + ' is still listed'));
+  assert.match(await text(page, '#bankHiddenNote'), /5 speed and secondary 1 questions hidden/);
+  assert.ok(await dbGet(page, 'users/teacher/mathQuestions/sec1a'), 'still stored');
+});
+
+await scenario('🏫 a pupil is never shown a Secondary 1 question', async page => {
+  await boot(page, 'pupil', Q('sec1a', 'Solving a linear equation', 'Sec 1', 'Algebra', 'Solve 3x + 4 = 19.'));
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 4; i++) {
+    const seen = (await page.innerText('#appShell')) || '';
+    assert.ok(!/Solving a linear equation|3x \+ 4/.test(seen), 'never shown');
+    await page.evaluate(() => document.querySelector('#nextQBtn, [data-practice-next], #practiceNextBtn')?.click());
+    await page.waitForTimeout(150);
+  }
+});
+
 await browser.close();
 if (failed) { console.log(`\n${failed} scenario(s) failed`); process.exit(1); }
 console.log('\nall out-of-syllabus scenarios passed');

@@ -20,6 +20,7 @@
 //      still taught, and is never touched.
 //   2. A topic / concept / PSLE topic label naming the topic ("Speed",
 //      "Average speed", "Distance and time", "Distance-Time-Speed" …).
+//      … or its LEVEL label naming a level that is hidden (Secondary 1, below).
 //   3. The question's own WORDS: the word "speed", or a speed unit with a
 //      number in front of it (60 km/h, 12 m/s, 80 m/min, 5 cm/s), or a
 //      speed written out ("metres per minute", "kilometres an hour").
@@ -35,7 +36,7 @@
 //     `syllabusShow: true` on the question. That flag always wins.
 // =====================================================================
 
-export const SYLLABUS_HIDE_VERSION = '1.0.0';
+export const SYLLABUS_HIDE_VERSION = '1.1.0';
 
 // The stored per-question override. Public half of the question (it is not an
 // answer), so a pupil's browser honours it too.
@@ -85,6 +86,26 @@ export const SYLLABUS_HIDDEN_TOPICS = Object.freeze([
       // written out: "kilometres per hour", "metres a minute", "cm per second"
       /\b(?:kilomet(?:re|er)s?|met(?:re|er)s?|centimet(?:re|er)s?|km|cm)\s+(?:per|an|a|each|every)\s+(?:hour|minute|second)\b/i
     ])
+  }),
+  // 🚫 SECONDARY 1 (2 Jan 2027). Zhi Kai: whatever app has Sec 1 questions, do
+  // not show them any more, hide them. A LEVEL, not a topic: it goes by the
+  // question's level label ("Sec 1", "S1", "Secondary 1", "P6 / Sec 1") and by
+  // an `S1.` objective. Its words are never read: a P6 question that only
+  // mentions a secondary school is a P6 question. The Science app, Study Buddy,
+  // Ans Key and the trainer have the same rule in their own sec1 file.
+  Object.freeze({
+    key: 'sec1',
+    label: 'Secondary 1',
+    icon: '🏫',
+    enabled: true,
+    isLevel: true,
+    since: '2027-01-02',
+    note: 'Secondary 1 questions are hidden. This app is for primary school.',
+    loRe: /^(?:S[1-5]|JC[12])\./i,
+    levelRe: /(?:^|[^a-z0-9])(?:s\s*-?\s*[1-5]|sec(?:ondary)?\.?\s*-?\s*[1-5]?|jc\s*-?\s*[12]?)(?![a-z0-9])/i,
+    // a topic filed as "Sec 1 Algebra" says the level too; "secondary" alone
+    // ("Secondary colours") does not
+    tagRes: Object.freeze([/\b(?:s|sec(?:ondary)?\.?)\s*-?\s*1\b/i])
   })
 ]);
 
@@ -177,6 +198,13 @@ export function syllabusQuestionLos(q) {
   return out;
 }
 
+// The level a question says it is for: one label, or a list of them.
+export function syllabusQuestionLevels(q) {
+  if (!q || typeof q !== 'object') return [];
+  return [].concat(q.level == null ? [] : q.level, q.levels == null ? [] : q.levels)
+    .map(v => String(v == null ? '' : v).normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g, '-').trim()).filter(Boolean);
+}
+
 export function syllabusActiveTopics(topics = SYLLABUS_HIDDEN_TOPICS) {
   return (Array.isArray(topics) ? topics : []).filter(t => t && t.enabled !== false);
 }
@@ -185,7 +213,7 @@ export function syllabusActiveTopics(topics = SYLLABUS_HIDDEN_TOPICS) {
 // The verdict
 // ---------------------------------------------------------------------
 // Why a question is hidden, or null when it is not.
-//   { key, label, icon, by: 'objective' | 'topic' | 'wording', detail, note }
+//   { key, label, icon, by: 'level' | 'objective' | 'topic' | 'wording', detail, note }
 // `opts.topics` overrides the table (tests); `opts.ignoreOverride` reads past
 // the teacher's ↩ Show this one (the hidden-list's own count of matches).
 export function syllabusHideReason(q, opts = {}) {
@@ -195,9 +223,14 @@ export function syllabusHideReason(q, opts = {}) {
   if (!topics.length) return null;
   const los = syllabusQuestionLos(q);
   const labels = syllabusQuestionLabels(q);
+  const levels = syllabusQuestionLevels(q);
   let text = null;   // computed lazily — the slowest of the three
   for (const t of topics) {
     const base = { key: t.key, label: t.label, icon: t.icon || '🚫', note: t.note || '' };
+    if (t.levelRe) {
+      const hit = levels.find(l => t.levelRe.test(l));
+      if (hit) return Object.assign(base, { by: 'level', detail: hit });
+    }
     if (t.loRe) {
       const hit = los.find(id => t.loRe.test(id));
       if (hit) return Object.assign(base, { by: 'objective', detail: hit });
@@ -236,6 +269,7 @@ export function syllabusPartition(list, opts) {
 // A one-line human reason, for a tooltip or the hidden list.
 export function syllabusReasonText(r) {
   if (!r) return '';
+  if (r.by === 'level') return `Level “${r.detail}”`;
   if (r.by === 'objective') return `Filed under syllabus objective ${r.detail}`;
   if (r.by === 'topic') return `Topic “${r.detail}”`;
   return `Wording: “${r.detail}”`;
@@ -305,6 +339,12 @@ export function syllabusPruneTree(tree, opts = {}) {
 export function syllabusPromptRule(opts = {}) {
   const topics = syllabusActiveTopics(opts.topics || SYLLABUS_HIDDEN_TOPICS);
   if (!topics.length) return '';
-  const names = topics.map(t => t.label).join(', ');
-  return `Out of syllabus: ${names}. Never write a question about ${names.toLowerCase()} and never use ${names.toLowerCase()} as a topic.`;
+  const subjects = topics.filter(t => !t.isLevel), levels = topics.filter(t => t.isLevel);
+  const out = [];
+  if (subjects.length) {
+    const names = subjects.map(t => t.label).join(', ');
+    out.push(`Out of syllabus: ${names}. Never write a question about ${names.toLowerCase()} and never use ${names.toLowerCase()} as a topic.`);
+  }
+  if (levels.length) out.push(`Never write a ${levels.map(t => t.label).join(' or ')} question: these are for primary school.`);
+  return out.join(' ');
 }
