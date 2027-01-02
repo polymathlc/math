@@ -26,9 +26,10 @@ const textQ = (content, extra = {}) => Object.assign({ id: 'q' + Math.random().t
 // ---------------------------------------------------------------------
 // The table
 // ---------------------------------------------------------------------
-test('Speed is the one hidden topic, switched on', () => {
+test('Speed is the one hidden topic and Secondary 1 the one hidden level, both switched on', () => {
   const active = syllabusActiveTopics();
-  assert.equal(active.length, 1);
+  assert.deepEqual(active.map(t => t.key), ['speed', 'sec1']);
+  assert.equal(active[1].isLevel, true);
   assert.equal(active[0].key, 'speed');
   assert.equal(active[0].label, 'Speed');
   assert.ok(Object.isFrozen(SYLLABUS_HIDDEN_TOPICS));
@@ -41,6 +42,47 @@ test('turning the row off brings everything back (reversible)', () => {
   assert.equal(syllabusHidden(q), true);
   assert.equal(syllabusHidden(q, { topics: off }), false);
   assert.equal(syllabusPromptRule({ topics: off }), '');
+});
+
+// ---------------------------------------------------------------------
+// 🚫 Secondary 1 (v1.134.0): a level, by its label or its objective
+// ---------------------------------------------------------------------
+test('a Secondary 1 question is hidden whichever way the level is written', () => {
+  for (const level of ['S1', 's1', 'Sec 1', 'sec1', 'Sec. 1', 'SEC-1', 'Secondary 1', 'Secondary', 'Lower Secondary', 'P6 / Sec 1', 'P6/S1', ['P6', 'Sec 1'], 'S 1']) {
+    const r = syllabusHideReason(textQ('Solve 3x + 4 = 19.', { level }));
+    assert.equal(r && r.key, 'sec1', JSON.stringify(level));
+    assert.equal(r.by, 'level');
+  }
+  assert.equal(syllabusHideReason({ id: 'x', title: 'Algebra', los: ['S1.N.1.1'] }).by, 'objective');
+  assert.equal(syllabusHideReason({ id: 'x', title: 'Algebra', topics: ['Sec 1 Algebra'] }).by, 'topic');
+  assert.match(syllabusReasonText(syllabusHideReason({ id: 'x', level: 'Sec 1' })), /Sec 1/);
+});
+
+test('no primary question is hidden by the Secondary 1 rule', () => {
+  for (const level of ['P3', 'P4', 'P5', 'P6', 'Primary 6', 'PSLE', 'P5/P6', 'P5 - P6', '', null, undefined, '6', 'P6 Standard', 'P6 Section 1', 'P6 Set 1']) {
+    assert.equal(syllabusHidden(textQ('A baker sold 3/5 of his buns.', { level, topics: ['Fractions'] })), false, JSON.stringify(level));
+  }
+  // the WORDS never decide a level
+  assert.equal(syllabusHidden(textQ('There are 1200 pupils in Secondary 1 and 900 in Secondary 2. Find the ratio.', { level: 'P6', topics: ['Ratio'] })), false);
+  assert.equal(syllabusHidden(textQ('Each hall seats 1 s1 group.', { level: 'P5', topics: ['Secondary colours'] })), false);
+});
+
+test('Secondary 1 is one switch, and one question can be brought back', () => {
+  const back = SYLLABUS_HIDDEN_TOPICS.map(t => (t.key === 'sec1' ? Object.assign({}, t, { enabled: false }) : t));
+  const q = textQ('Solve 3x + 4 = 19.', { level: 'Sec 1' });
+  const before = JSON.stringify(q);
+  assert.equal(syllabusHidden(q), true);
+  assert.equal(JSON.stringify(q), before, 'the question itself is never changed');
+  assert.equal(syllabusHidden(q, { topics: back }), false);
+  assert.equal(syllabusHidden(Object.assign({}, q, { [SYLLABUS_SHOW_FIELD]: true })), false);
+  assert.match(syllabusPromptRule(), /Speed/);
+  assert.match(syllabusPromptRule(), /Never write a Secondary 1 question/);
+  assert.doesNotMatch(syllabusPromptRule({ topics: back }), /Secondary/);
+  // both pages load the rule that has this row, and neither suggests the level
+  for (const page of [HTML, GAME]) {
+    assert.match(page, /syllabus-hide\.js\?v=2"/);
+    assert.doesNotMatch(page, /e\.g\. P5 or Sec 1/);
+  }
 });
 
 // ---------------------------------------------------------------------

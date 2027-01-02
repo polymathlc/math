@@ -5225,7 +5225,7 @@ body.role-employee #emailBellBtn { display: none !important; }
      frame every app runs in. A classic script for the same reason as the cover:
      resetEditor() runs while the module is still being evaluated and draws the
      editor's 🧩 card, so the helpers must already be there. -->
-<script src="explanation-apps.js?v=1.133.0"></script>
+<script src="explanation-apps.js?v=1.134.0"></script>
 </head>
 <body>
 
@@ -7309,7 +7309,7 @@ import { PSLE_PAPERS, PSLE_DIFFS, PSLE_TOPICS, pslePaper, psleOf, psleClean, psl
   PSLE_EXPORT_ONLY, PSLE_EXPORT_ORDERS, psleExportClean, psleExportFilter, psleExportCounts, psleExportTitle } from "./psle-math.js?v=3";
 // 🚫 Topics taken out of the syllabus (Speed) — the ONE rule for what is hidden. See 🚫 OUT OF SYLLABUS.
 import { SYLLABUS_HIDDEN_TOPICS, SYLLABUS_SHOW_FIELD, syllabusHideReason, syllabusHidden, syllabusPartition, syllabusReasonText,
-  syllabusActiveTopics, syllabusPruneTree, syllabusPromptRule } from "./syllabus-hide.js?v=1";
+  syllabusActiveTopics, syllabusPruneTree, syllabusPromptRule } from "./syllabus-hide.js?v=2";
 // 🧪 The question checker's engine — rules, the arithmetic re-work, the verdict. See 🧪 QUESTION CHECKER.
 import { qckRules, qckVerdict, qckReason, qckCounts, qckTally, qckFilterMatch, qckSortRows, qckCsv, qckStoreClean, qckStoreEntry,
   qckConsensus, QCK_FILTERS, QCK_SORTS, QCK_PARTS, QCK_STORE_KEY } from "./question-checker.js?v=1";
@@ -10933,7 +10933,7 @@ async function generateWeaknessPractice() {
     const q = questionFromWeaknessAi(data, target);
     if (!q.expected || !q.markingGuide) throw new Error("AI generated an incomplete question");
     if (!currentUser || currentUser.uid !== studentUid || studentLevel !== requestedLevel) return;
-    if (syllabusHideQ(q)) throw new Error("The AI wrote a " + syllabusHideQ(q).label.toLowerCase() + " question, which is no longer in the syllabus. It has not been added — try again.");
+    if (syllabusHideQ(q)) throw new Error("The AI wrote a " + syllabusHideQ(q).label.toLowerCase() + " question, which is hidden in this app. It has not been added — try again.");
     if (!_studentFeedCandidates([q]).questions.length) throw new Error("The generated question is not suitable for your current school level and mastery. It has not been added.");
     await setDoc(doc(db, "users", currentUser.uid, "generatedPracticeQuestions", q.id), q);
     studentGeneratedQuestions.unshift(q);
@@ -13528,7 +13528,7 @@ function syllabusSweep(opts = {}) {
     }
   } catch (e) { console.warn("syllabus sweep", e); }
   if (moved && _syllabusSweepLoaded && !opts.quiet && canManageQuestions()) {
-    toast(`🚫 ${moved} question${moved > 1 ? "s" : ""} hidden — ${syllabusHiddenTopicLabels().join(", ")} is out of the syllabus. See 🚫 Hidden on the Question Bank.`, "");
+    toast(`🚫 ${moved} question${moved > 1 ? "s" : ""} hidden — ${syllabusHiddenTopicLabels().join(", ")} is not used any more. See 🚫 Hidden on the Question Bank.`, "");
   }
   if (moved || opts.paint) syllabusPaintNotes();
   return moved;
@@ -13541,9 +13541,13 @@ function syllabusNoteHtml(where) {
   const nBank = _syllabusHiddenBank.size, nVet = _syllabusHiddenVetting.size;
   const n = where === "vetting" ? nVet : nBank;
   if (!n) return "";
-  const names = syllabusHiddenTopicLabels().join(", ") || "Out-of-syllabus";
+  // Name only what is really in this list: a bank with no Sec 1 question
+  // never says it is hiding some.
+  const held = Array.from((where === "vetting" ? _syllabusHiddenVetting : _syllabusHiddenBank).values());
+  const byKey = new Set(held.map(q => { const r = syllabusHideReason(q, { ignoreOverride: true }); return r && r.key; }));
+  const names = syllabusActiveTopics().filter(t => byKey.has(t.key)).map(t => t.label).join(" and ") || "Out-of-syllabus";
   return `<span class="sylh-note-icon" aria-hidden="true">🚫</span>
-    <span class="sylh-note-text"><b>${n} ${escapeHtml(names.toLowerCase())} question${n > 1 ? "s" : ""} hidden</b> — ${escapeHtml(names)} is no longer in the syllabus, so ${n > 1 ? "they appear" : "it appears"} nowhere for pupils or on any sheet. Nothing was deleted.</span>
+    <span class="sylh-note-text"><b>${n} ${escapeHtml(names.toLowerCase())} question${n > 1 ? "s" : ""} hidden</b>: ${n > 1 ? "they appear" : "it appears"} nowhere for pupils or on any sheet. Nothing was deleted.</span>
     <button type="button" class="btn btn-ghost btn-sm" data-sylh-open="${where === "vetting" ? "vetting" : "bank"}">👁 View hidden</button>`;
 }
 function syllabusPaintNotes() {
@@ -13587,7 +13591,7 @@ function syllabusRenderHidden() {
     .sort((a, b) => String(a.q.level || "").localeCompare(String(b.q.level || "")) || String(a.q.title || "").localeCompare(String(b.q.title || "")));
   const tab = (key, label, n) => `<button type="button" class="sylh-tab${_sylhTab === key ? " on" : ""}" data-sylh-tab="${key}">${label} <span class="sylh-count">${n}</span></button>`;
   body.innerHTML = `
-    <p class="sylh-lead">${escapeHtml(names)} ${syllabusActiveTopics().length > 1 ? "are" : "is"} no longer in the syllabus. These questions are <b>hidden, not deleted</b>: pupils never meet them in practice, the games, worksheets or the PSLE Papers page, and a sheet that already holds one prints without it. Any new question about ${escapeHtml(names.toLowerCase())} is hidden the moment it arrives.</p>
+    <p class="sylh-lead">${escapeHtml(names)}: not used any more. These questions are <b>hidden, not deleted</b>: pupils never meet them in practice, the games, worksheets or the PSLE Papers page, and a sheet that already holds one prints without it. Any new question about ${escapeHtml(names.toLowerCase())} is hidden the moment it arrives.</p>
     <div class="sylh-tabs">
       ${tab("bank", "📚 Question Bank", _syllabusHiddenBank.size)}
       ${tab("vetting", "📋 Vetting", _syllabusHiddenVetting.size)}
@@ -20899,7 +20903,7 @@ function aiBlamesInput(e) {
 function aiQuestionReadPrompt(isPdf, withBox = false, many = false, run = null) {
   const nImg = (run && Number(run.images)) || 0;
   const one =
-    `{"title":"<short title>","level":"<e.g. P5 or Sec 1>","topics":["<e.g. Fractions>","<optional second topic>"],"concept":"<teacher-only concept or strategy label, or empty string>",` +
+    `{"title":"<short title>","level":"<e.g. P5>","topics":["<e.g. Fractions>","<optional second topic>"],"concept":"<teacher-only concept or strategy label, or empty string>",` +
     `"questionText":"<the full question text, cleaned up>","expected":"<the correct final answer, with units>",` +
     `"markingGuide":"<concise worked solution / what to look for in the working>","hasDiagram":<true if the question relies on a figure/diagram, else false>,` +
     (withBox ? `"diagramBox":[<ymin>,<xmin>,<ymax>,<xmax>] or null,"blocks":[{"type":"text","content":"<wording before the figure>"},{"type":"image","diagramBox":[<ymin>,<xmin>,<ymax>,<xmax>],"page":1},{"type":"text","content":"<wording after the figure>"}],` : ``) +
@@ -24158,7 +24162,7 @@ $("rapidAddBtn").addEventListener("click", openRapidAdd);
 //   • The app rides in `explanationApps`, cleaned by ExplanationApps.clean, so
 //     approving it lands in the admin-only half like any other app.
 // =====================================================================
-const TERM_STARTER_MODULE = "./term-starter.js?v=1.133.0";
+const TERM_STARTER_MODULE = "./term-starter.js?v=1.134.0";
 let _termStarterRunning = false;
 async function termStarterToVetting() {
   if (!canManageQuestions()) { toast("Only admin accounts can add questions", "error"); return; }
@@ -24239,8 +24243,8 @@ window.termStarterToVetting = termStarterToVetting;
 //   • 📥 Built-in sums go to the bank only through 📋 Vetting (saveVettingDoc),
 //     skipping any id already in the bank or in vetting — never overwritten.
 // =====================================================================
-const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.133.0";
-const SW_TOPIC_VERSION = "1.133.0";
+const SW_ENGINE_MODULE = "./syllabus-worksheets.js?v=1.134.0";
+const SW_TOPIC_VERSION = "1.134.0";
 var _sw = {
   eng: null, loading: null, error: "",
   level: "P5", topicId: "",
@@ -41250,7 +41254,7 @@ resetEditor();
 refreshAiStatus(); setTimeout(refreshAiStatus, 1500);
 
 // Build version — bump this on every change so it's easy to see what's deployed.
-const APP_VERSION = "v1.133.0 · 2027-01-02";
+const APP_VERSION = "v1.134.0 · 2027-01-02";
 
 // =====================================================================
 // THE SUBJECT SWITCHER — one student, four subjects (v1.36.0)
