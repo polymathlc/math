@@ -319,11 +319,8 @@ await scenario('🧒 a pupil session never shows a speed question', async page =
 });
 
 await scenario('🏫 a Secondary 1 question is hidden from the teacher and the pupil, and still stored', async page => {
-  await boot(page);
-  // a Sec 1 question saved with its level, then the app opened again on the same bank
-  await page.evaluate(() => window.__fx.db.set('users/teacher/mathQuestions/sec1a', { id: 'sec1a', title: 'Solving a linear equation', level: 'Sec 1', topics: ['Algebra'], blocks: [{ id: 'b1', type: 'text', content: 'Solve 3x + 4 = 19.' }], createdAt: '2026-12-01' }));
-  await page.evaluate(() => window.__fx.authCb(window.__fx.user));
-  await page.waitForTimeout(900);
+  const sec1 = Q('sec1a', 'Solving a linear equation', 'Sec 1', 'Algebra', 'Solve 3x + 4 = 19.');
+  await boot(page, 'teacher', sec1);
   await nav(page, 'bank');
   await page.waitForSelector('#bankList [data-bank-row]');
   const ids = await bankIds(page);
@@ -331,6 +328,17 @@ await scenario('🏫 a Secondary 1 question is hidden from the teacher and the p
   ['ok1', 'ok2', 'ok3'].forEach(id => assert.ok(ids.includes(id), id + ' is still listed'));
   assert.match(await text(page, '#bankHiddenNote'), /5 speed and secondary 1 questions hidden/);
   assert.ok(await dbGet(page, 'users/teacher/mathQuestions/sec1a'), 'still stored');
+});
+
+await scenario('🏫 a pupil is never shown a Secondary 1 question', async page => {
+  await boot(page, 'pupil', Q('sec1a', 'Solving a linear equation', 'Sec 1', 'Algebra', 'Solve 3x + 4 = 19.'));
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 4; i++) {
+    const seen = (await page.innerText('#appShell')) || '';
+    assert.ok(!/Solving a linear equation|3x \+ 4/.test(seen), 'never shown');
+    await page.evaluate(() => document.querySelector('#nextQBtn, [data-practice-next], #practiceNextBtn')?.click());
+    await page.waitForTimeout(150);
+  }
 });
 
 await browser.close();
